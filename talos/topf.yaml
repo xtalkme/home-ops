@@ -1,0 +1,23 @@
+---
+clusterName: kubernetes
+clusterEndpoint: https://10.42.15.200:6443
+
+# renovate: datasource=github-releases depName=siderolabs/talos
+talosVersion: v1.14.7
+# renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
+kubernetesVersion: v1.37.3
+
+secretsPath: secrets.sops.yaml
+
+nodes:
+  - host: "k8s-0"
+    ip: "10.42.15.46"
+    role: control-plane
+    schematicId: "f1aa4c421d3bba2369469636b3efcca4b2b098f3b0f90f4d02f2ac433d92d70e"
+    data:
+      installDisk: "/dev/nvme0n1"
+      installDiskSerial: ""
+      macAddr: "58:47:ca:74:ea:f0"
+      mtu: 1500
+      encryptDisk: false
+      kernelModules: []

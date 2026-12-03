@@ -1,0 +1,9 @@
+machine:
+  certSANs:
+    - "127.0.0.1"
+    - "10.42.15.200"
+---
+apiVersion: v1alpha1
+kind: KubeNetworkConfig
+podSubnets: ["10.242.0.0/16"]
+serviceSubnets: ["10.243.0.0/16"]
