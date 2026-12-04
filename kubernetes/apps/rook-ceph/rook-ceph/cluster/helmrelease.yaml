@@ -1,0 +1,196 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: rook-ceph-cluster
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/rook/rook-ceph-cluster
+      ref:
+        tag: 1.21.3
+  interval: 1h
+  values:
+    operatorNamespace: rook-ceph
+    toolbox:
+      enabled: true
+    monitoring:
+      enabled: true
+      createPrometheusRules: true
+    # Single-node cluster: every pool below uses size 1, so there is NO redundancy.
+    # When adding nodes: mon count 3, mgr count 2, allowMultiplePerNode false,
+    # pool sizes 3 with requireSafeReplicaSize true, and drop the cephConfig overrides.
+    cephClusterSpec:
+      mon:
+        count: 1
+        allowMultiplePerNode: true
+      mgr:
+        count: 1
+        allowMultiplePerNode: true
+        modules:
+          - name: pg_autoscaler
+            enabled: true
+          - name: rook
+            enabled: true
+      dashboard:
+        enabled: true
+        ssl: false
+      cephConfig:
+        global:
+          bdev_async_discard_threads: "1"
+          bdev_enable_discard: "true"
+          mon_warn_on_pool_no_redundancy: "false"
+          osd_pool_default_size: "1"
+      crashCollector:
+        disable: false
+      resources:
+        mgr:
+          limits:
+            memory: 1Gi
+          requests:
+            cpu: 100m
+            memory: 512Mi
+        mon:
+          limits:
+            memory: 1Gi
+          requests:
+            cpu: 100m
+            memory: 512Mi
+        osd:
+          limits:
+            memory: 4Gi
+          requests:
+            cpu: 250m
+            memory: 1Gi
+      storage:
+        useAllNodes: false
+        useAllDevices: false
+        nodes:
+          # Selected by model: the by-id link is nvme-<model>_<serial>. The Talos disk on
+          # nvme0n1 is a PNY CS1030, so only the Samsung 980 PRO 2TB matches. The end anchor
+          # skips the "_1" namespace link and any "-partN" links.
+          - name: k8s-0
+            devicePathFilter: ^/dev/disk/by-id/nvme-Samsung_SSD_980_PRO_2TB_[A-Z0-9]+$
+    route:
+      dashboard:
+        host:
+          name: rook.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+    cephBlockPools:
+      - name: ceph-blockpool
+        spec:
+          failureDomain: host
+          replicated:
+            size: 1
+            requireSafeReplicaSize: false
+        storageClass:
+          enabled: true
+          name: ceph-block
+          isDefault: true
+          reclaimPolicy: Delete
+          allowVolumeExpansion: true
+          volumeBindingMode: Immediate
+          parameters:
+            imageFormat: "2"
+            imageFeatures: layering
+            csi.storage.k8s.io/provisioner-secret-name: rook-csi-rbd-provisioner
+            csi.storage.k8s.io/provisioner-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/controller-expand-secret-name: rook-csi-rbd-provisioner
+            csi.storage.k8s.io/controller-expand-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/controller-publish-secret-name: rook-csi-rbd-provisioner
+            csi.storage.k8s.io/controller-publish-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/node-stage-secret-name: rook-csi-rbd-node
+            csi.storage.k8s.io/node-stage-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/controller-modify-secret-name: rook-csi-rbd-provisioner
+            csi.storage.k8s.io/controller-modify-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/node-publish-secret-name: rook-csi-rbd-node
+            csi.storage.k8s.io/node-publish-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/fstype: ext4
+    cephBlockPoolsVolumeSnapshotClass:
+      enabled: true
+      name: csi-ceph-blockpool
+      isDefault: true
+      deletionPolicy: Delete
+    cephFileSystems:
+      - name: ceph-filesystem
+        spec:
+          metadataPool:
+            replicated:
+              size: 1
+              requireSafeReplicaSize: false
+          dataPools:
+            - name: data0
+              failureDomain: host
+              replicated:
+                size: 1
+                requireSafeReplicaSize: false
+          metadataServer:
+            activeCount: 1
+            activeStandby: false
+            priorityClassName: system-cluster-critical
+            resources:
+              limits:
+                memory: 1Gi
+              requests:
+                cpu: 100m
+                memory: 512Mi
+        storageClass:
+          enabled: true
+          name: ceph-filesystem
+          isDefault: false
+          pool: data0
+          reclaimPolicy: Delete
+          allowVolumeExpansion: true
+          volumeBindingMode: Immediate
+          parameters:
+            csi.storage.k8s.io/provisioner-secret-name: rook-csi-cephfs-provisioner
+            csi.storage.k8s.io/provisioner-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/controller-expand-secret-name: rook-csi-cephfs-provisioner
+            csi.storage.k8s.io/controller-expand-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/controller-publish-secret-name: rook-csi-cephfs-provisioner
+            csi.storage.k8s.io/controller-publish-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/node-stage-secret-name: rook-csi-cephfs-node
+            csi.storage.k8s.io/node-stage-secret-namespace: "{{ .Release.Namespace }}"
+            csi.storage.k8s.io/fstype: ext4
+    cephFileSystemVolumeSnapshotClass:
+      enabled: true
+      name: csi-ceph-filesystem
+      isDefault: false
+      deletionPolicy: Delete
+    cephObjectStores:
+      - name: ceph-objectstore
+        spec:
+          metadataPool:
+            failureDomain: host
+            replicated:
+              size: 1
+              requireSafeReplicaSize: false
+          dataPool:
+            failureDomain: host
+            replicated:
+              size: 1
+              requireSafeReplicaSize: false
+            parameters:
+              bulk: "true"
+          preservePoolsOnDelete: true
+          gateway:
+            port: 80
+            instances: 1
+            priorityClassName: system-cluster-critical
+            resources:
+              limits:
+                memory: 1Gi
+              requests:
+                cpu: 100m
+                memory: 256Mi
+        storageClass:
+          enabled: true
+          name: ceph-bucket
+          reclaimPolicy: Delete
+          volumeBindingMode: Immediate
+          parameters:
+            region: us-east-1
