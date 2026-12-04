@@ -48,6 +48,12 @@ spec:
       podMonitor:
         enabled: true
       customConfig:
+        sources:
+          k8s:
+            # Skip log files not written to in the last hour, so a fresh start
+            # (new node, lost checkpoints) doesn't read the whole backlog at
+            # once; that burst OOM-killed Vector even at 1Gi
+            ignore_older_secs: 3600
         transforms:
           parser:
             source: |
