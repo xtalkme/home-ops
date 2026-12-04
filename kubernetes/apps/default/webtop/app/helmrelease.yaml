@@ -20,7 +20,8 @@ spec:
           app:
             image:
               repository: ghcr.io/linuxserver/webtop
-              tag: ubuntu-xfce-afda9145-ls13@sha256:99049bc2d3e486ddcd843f3f5f27115dadb72876e303a520f6b9af843e2f4779
+              # Selkies-based build (Ubuntu + XFCE); tags are <commit>-ls<N>, and N restarts per release
+              tag: ubuntu-xfce-9e7f69a8-ls14@sha256:4718e6027d91fe589f92e07794e7f9693426a6c42f8d65eaf5c742e32d231e0b
             env:
               PUID: 1000
               PGID: 1000
