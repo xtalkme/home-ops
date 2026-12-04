@@ -58,13 +58,6 @@ data:
           target: !KeyOf email-setup-flow
           stage: !KeyOf email-setup
           order: 0
-      # The e-mail stage always sends codes to the account's address, so that address
-      # is the MFA mailbox. Set from authentik-secret (MFA_EMAIL); overrides UI edits.
-      - model: authentik_core.user
-        identifiers:
-          username: akadmin
-        attrs:
-          email: !Env MFA_EMAIL
       # After the password, require a passkey or an e-mail code; enrol one if the user has neither
       - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
         identifiers:
@@ -137,13 +130,29 @@ data:
           provider: !KeyOf webtop-provider
           meta_launch_url: https://webtop.${SECRET_DOMAIN}
           policy_engine_mode: any
+      # Day-to-day user: not an admin, so a leaked work login (password + mailbox)
+      # only reaches webtop, never Authentik itself. No password here: set it via a
+      # one-time recovery link (ak create_recovery_key 60 stefan; minutes).
+      # E-mail codes always go to the account's address, so that is the MFA mailbox
+      # (MFA_EMAIL in authentik-secret; overrides edits in the UI).
+      - model: authentik_core.user
+        id: stefan
+        identifiers:
+          username: stefan
+        attrs:
+          name: Stefan
+          email: !Env MFA_EMAIL
+          type: internal
+          is_active: true
       - model: authentik_core.group
         id: webtop-users
         identifiers:
           name: webtop-users
         attrs:
           users:
+            # akadmin stays until stefan has logged in; removed in a follow-up
             - !Find [authentik_core.user, [username, akadmin]]
+            - !KeyOf stefan
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
         identifiers:
