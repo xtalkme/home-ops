@@ -37,12 +37,13 @@ spec:
         grafana_dashboard: "1"
     vector:
       enabled: true
+      # 256Mi was OOM-killed on every start while catching up on existing logs
       resources:
         requests:
           cpu: 20m
-          memory: 64Mi
+          memory: 128Mi
         limits:
-          memory: 256Mi
+          memory: 1Gi
       # Feeds the bundled Vector dashboard
       podMonitor:
         enabled: true
@@ -62,7 +63,7 @@ spec:
                 # codes, so store the path only, and give the line a message
                 if exists(.log.response_code) {
                   .log.path = replace(string(.log.path) ?? "", r'\?.*', "")
-                  .log.msg = join!([
+                  .log.msg = join([
                     string(.log.method) ?? "-",
                     string(.log.authority) ?? "-",
                     .log.path,
