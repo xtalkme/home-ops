@@ -1,0 +1,23 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: bambuddy
+spec:
+  # The login provider must exist before the route is opened
+  dependsOn:
+    - name: authentik
+      namespace: security
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/default/bambuddy/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: bambuddy
+  targetNamespace: default
+  wait: true
