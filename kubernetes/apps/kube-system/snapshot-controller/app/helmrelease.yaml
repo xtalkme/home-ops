@@ -1,0 +1,19 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: snapshot-controller
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/piraeusdatastore/helm-charts/snapshot-controller
+      ref:
+        tag: 5.4.1
+  interval: 1h
+  values:
+    controller:
+      serviceMonitor:
+        create: true
+    # Keep the VolumeSnapshot CRDs on uninstall, or every VolumeSnapshot is deleted with them
+    keepCRDs: true

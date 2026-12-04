@@ -1,0 +1,47 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: rook-ceph
+spec:
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/rook-ceph/rook-ceph/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: rook-ceph
+  targetNamespace: rook-ceph
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: rook-ceph-cluster
+spec:
+  # Both read one artifact, so this waits for the operator to apply the same commit
+  dependsOn:
+    - name: rook-ceph
+  healthChecks:
+    - apiVersion: ceph.rook.io/v1
+      kind: CephCluster
+      name: rook-ceph
+      namespace: rook-ceph
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/rook-ceph/rook-ceph/cluster
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  # Deleting this Kustomization deletes the CephCluster; cleanupPolicy is unset, so data stays on disk
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: rook-ceph
+  targetNamespace: rook-ceph
+  timeout: 15m

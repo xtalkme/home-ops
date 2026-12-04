@@ -1,0 +1,29 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: rook-ceph
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/rook/rook-ceph
+      ref:
+        tag: 1.21.3
+  interval: 1h
+  values:
+    # Never disable once installed: the CephCluster and its data go with the CRDs
+    crds:
+      enabled: true
+    csi:
+      serviceMonitor:
+        enabled: true
+    enableDiscoveryDaemon: false
+    monitoring:
+      enabled: true
+    resources:
+      limits:
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
