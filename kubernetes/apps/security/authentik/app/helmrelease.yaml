@@ -33,6 +33,12 @@ spec:
         user: authentik
       error_reporting:
         enabled: false
+      # Sends the e-mail sign-in codes. Username, app password and from address
+      # are AUTHENTIK_EMAIL__* keys in authentik-secret
+      email:
+        host: smtp.gmail.com
+        port: 587
+        use_tls: true
       # Required since 2026.11: the server refuses to start without it
       web:
         base_url: https://auth.${SECRET_DOMAIN}
