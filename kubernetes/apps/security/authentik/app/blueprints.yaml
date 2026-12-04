@@ -6,13 +6,13 @@ kind: ConfigMap
 metadata:
   name: authentik-blueprints
 data:
-  # Phase A of passkey-only login: a passkey becomes mandatory. The first login
-  # (bootstrap password) forces you to enrol one. Phase B, in a later change,
-  # removes password login entirely.
+  # Login: password, then a second factor. A passkey (preferred) or, on machines
+  # where a passkey can't be used, a code sent by e-mail. The first login forces
+  # enrolment of one; enrol the other via Settings > MFA Devices.
   login-passkey.yaml: |
     version: 1
     metadata:
-      name: home-ops - Login requires a passkey
+      name: home-ops - Login requires a passkey or e-mail code
     entries:
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
@@ -32,16 +32,44 @@ data:
         attrs:
           resident_key_requirement: required
           user_verification: required
-      # After the password, require a passkey; enrol one if the user has none
+      # E-mail codes, sent through the global SMTP settings (AUTHENTIK_EMAIL__*)
+      - model: authentik_flows.flow
+        id: email-setup-flow
+        identifiers:
+          slug: default-authenticator-email-setup
+        attrs:
+          name: Default Email Authenticator Flow
+          title: Setup e-mail sign-in codes
+          designation: stage_configuration
+          authentication: require_authenticated
+      - model: authentik_stages_authenticator_email.authenticatoremailstage
+        id: email-setup
+        identifiers:
+          name: default-authenticator-email-setup
+        attrs:
+          # Makes it enrollable from the user settings page
+          configure_flow: !KeyOf email-setup-flow
+          friendly_name: E-mail code
+          use_global_settings: true
+          token_expiry: minutes=10
+          subject: Webtop sign-in code
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          target: !KeyOf email-setup-flow
+          stage: !KeyOf email-setup
+          order: 0
+      # After the password, require a passkey or an e-mail code; enrol one if the user has neither
       - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
         identifiers:
           name: default-authentication-mfa-validation
         attrs:
           device_classes:
             - webauthn
+            - email
           not_configured_action: configure
           configuration_stages:
             - !KeyOf webauthn-setup
+            - !KeyOf email-setup
           webauthn_user_verification: required
 
   # OIDC client for Envoy Gateway in front of webtop. Only webtop-users may use it.
