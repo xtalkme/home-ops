@@ -149,9 +149,8 @@ data:
         identifiers:
           name: webtop-users
         attrs:
+          # Only the day-to-day user; akadmin (superuser) is for administration only
           users:
-            # akadmin stays until stefan has logged in; removed in a follow-up
-            - !Find [authentik_core.user, [username, akadmin]]
             - !KeyOf stefan
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
