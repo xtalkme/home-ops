@@ -1,0 +1,43 @@
+---
+# Since Rook v1.20 the operator chart only installs the ceph-csi-operator; this chart
+# creates the RBD and CephFS Driver CRs (and their RBAC) that run the CSI plugins.
+# Values follow Rook's recommended deploy/charts/ceph-csi-drivers/values.yaml.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ceph-csi-drivers
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/ceph-csi-drivers
+      ref:
+        # Keep in step with the ceph-csi-operator subchart of the rook-ceph chart
+        tag: 1.1.0
+  interval: 1h
+  values:
+    operatorConfig:
+      namespace: rook-ceph
+      driverSpecDefaults:
+        imageSet:
+          name: rook-csi-operator-image-set-configmap
+        nodePlugin:
+          priorityClassName: system-node-critical
+        controllerPlugin:
+          priorityClassName: system-cluster-critical
+    # Driver names must match the provisioners in Rook's StorageClasses and VolumeSnapshotClasses
+    drivers:
+      rbd:
+        enabled: true
+        name: rook-ceph.rbd.csi.ceph.com
+        snapshotPolicy: volumeSnapshot
+      cephfs:
+        enabled: true
+        name: rook-ceph.cephfs.csi.ceph.com
+        snapshotPolicy: volumeSnapshot
+      nfs:
+        enabled: false
+        name: rook-ceph.nfs.csi.ceph.com
+      nvmeof:
+        enabled: false
+        name: rook-ceph.nvmeof.csi.ceph.com

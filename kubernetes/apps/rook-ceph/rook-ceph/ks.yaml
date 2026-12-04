@@ -21,11 +21,35 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: rook-ceph-cluster
+  name: ceph-csi-drivers
 spec:
-  # Both read one artifact, so this waits for the operator to apply the same commit
+  # Needs the ceph-csi-operator CRDs from the rook-ceph chart
   dependsOn:
     - name: rook-ceph
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/rook-ceph/rook-ceph/csi
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: rook-ceph
+  targetNamespace: rook-ceph
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: rook-ceph-cluster
+spec:
+  # All read one artifact, so these wait for the same commit to be applied
+  # Rook's install order: rook-ceph, then ceph-csi-drivers, then rook-ceph-cluster
+  dependsOn:
+    - name: rook-ceph
+    - name: ceph-csi-drivers
   healthChecks:
     - apiVersion: ceph.rook.io/v1
       kind: CephCluster
