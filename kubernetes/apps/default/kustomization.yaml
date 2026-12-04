@@ -8,5 +8,6 @@ components:
 
 resources:
   - ./namespace.yaml
+  - ./bambuddy/ks.yaml
   - ./echo/ks.yaml
   - ./webtop/ks.yaml
