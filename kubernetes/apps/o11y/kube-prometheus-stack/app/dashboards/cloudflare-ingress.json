@@ -25,7 +25,6 @@
       "panels": []
     },
     {
-      "id": 2,
       "type": "timeseries",
       "title": "Requests by status",
       "datasource": {
@@ -45,12 +44,6 @@
           "legendFormat": "{{log.response_code}}"
         }
       ],
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -68,11 +61,21 @@
           "displayMode": "table",
           "placement": "right",
           "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 8
       }
     },
     {
-      "id": 3,
       "type": "timeseries",
       "title": "Requests by host",
       "datasource": {
@@ -92,12 +95,6 @@
           "legendFormat": "{{log.authority}}"
         }
       ],
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -115,11 +112,21 @@
           "displayMode": "table",
           "placement": "right",
           "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 8
       }
     },
     {
-      "id": 4,
       "type": "table",
       "title": "Top client IPs",
       "datasource": {
@@ -133,11 +140,62 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.client_ip, log.country) count() requests | sort by (requests desc) | limit 20",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.client_ip, log.country) count() n | sort by (n desc) | limit 20",
           "queryType": "stats",
           "editorMode": "code"
         }
       ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "log.client_ip": 0,
+              "log.country": 1,
+              "Value": 2
+            },
+            "renameByName": {
+              "log.client_ip": "Client IP",
+              "log.country": "Country",
+              "Value": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "id": 4,
       "gridPos": {
         "x": 0,
         "y": 9,
@@ -146,7 +204,6 @@
       }
     },
     {
-      "id": 5,
       "type": "table",
       "title": "Requests by country",
       "datasource": {
@@ -160,11 +217,60 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.country) count() requests | sort by (requests desc) | limit 20",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.country) count() n | sort by (n desc) | limit 20",
           "queryType": "stats",
           "editorMode": "code"
         }
       ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "log.country": 0,
+              "Value": 1
+            },
+            "renameByName": {
+              "log.country": "Country",
+              "Value": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "id": 5,
       "gridPos": {
         "x": 8,
         "y": 9,
@@ -173,7 +279,6 @@
       }
     },
     {
-      "id": 6,
       "type": "table",
       "title": "Top user agents",
       "datasource": {
@@ -187,11 +292,60 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.user_agent) count() requests | sort by (requests desc) | limit 20",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.user_agent) count() n | sort by (n desc) | limit 20",
           "queryType": "stats",
           "editorMode": "code"
         }
       ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "log.user_agent": 0,
+              "Value": 1
+            },
+            "renameByName": {
+              "log.user_agent": "User agent",
+              "Value": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "id": 6,
       "gridPos": {
         "x": 16,
         "y": 9,
@@ -200,7 +354,6 @@
       }
     },
     {
-      "id": 7,
       "type": "table",
       "title": "4xx/5xx by host and path",
       "datasource": {
@@ -214,21 +367,73 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.response_code:>=400 | stats by (log.authority, log.path, log.response_code) count() requests | sort by (requests desc) | limit 25",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.response_code:>=400 | stats by (log.authority, log.path, log.response_code) count() n | sort by (n desc) | limit 25",
           "queryType": "stats",
           "editorMode": "code"
         }
       ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "log.authority": 0,
+              "log.path": 1,
+              "log.response_code": 2,
+              "Value": 3
+            },
+            "renameByName": {
+              "log.authority": "Host",
+              "log.path": "Path",
+              "log.response_code": "Status",
+              "Value": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "Scanners show up here as many 404s on paths that do not exist.",
+      "id": 7,
       "gridPos": {
         "x": 0,
         "y": 17,
         "w": 12,
         "h": 8
-      },
-      "description": "Scanners show up here as many 404s on paths that do not exist."
+      }
     },
     {
-      "id": 8,
       "type": "table",
       "title": "Not through the tunnel",
       "datasource": {
@@ -242,22 +447,72 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} -log.cf_ray:* | stats by (log.downstream_direct_ip, log.authority) count() requests | sort by (requests desc) | limit 20",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} -log.cf_ray:* | stats by (log.downstream_direct_ip, log.authority) count() n | sort by (n desc) | limit 20",
           "queryType": "stats",
           "editorMode": "code"
         }
       ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "log.downstream_direct_ip": 0,
+              "log.authority": 1,
+              "Value": 2
+            },
+            "renameByName": {
+              "log.downstream_direct_ip": "Source IP",
+              "log.authority": "Host",
+              "Value": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "envoy-external requests without a Cf-Ray header: sent straight to the LAN address instead of through Cloudflare.",
+      "id": 8,
       "gridPos": {
         "x": 12,
         "y": 17,
         "w": 12,
         "h": 8
-      },
-      "description": "envoy-external requests without a Cf-Ray header: sent straight to the LAN address instead of through Cloudflare."
+      }
     },
     {
-      "id": 9,
-      "type": "logs",
+      "type": "table",
       "title": "Recent tunnel requests",
       "datasource": {
         "type": "victoriametrics-logs-datasource",
@@ -270,11 +525,84 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | fields _time, log.client_ip, log.country, log.method, log.authority, log.path, log.response_code, log.user_agent",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | fields _time, log.client_ip, log.country, log.method, log.authority, log.path, log.response_code, log.user_agent | sort by (_time desc)",
           "queryType": "instant",
-          "editorMode": "code"
+          "editorMode": "code",
+          "maxLines": 500
         }
       ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": false,
+            "keepTime": false
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": true,
+              "id": true,
+              "labels": true,
+              "streams": true,
+              "streamId": true,
+              "tsNs": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "log.client_ip": 1,
+              "log.country": 2,
+              "log.method": 3,
+              "log.authority": 4,
+              "log.path": 5,
+              "log.response_code": 6,
+              "log.user_agent": 7
+            },
+            "renameByName": {
+              "log.client_ip": "Client IP",
+              "log.country": "Country",
+              "log.method": "Method",
+              "log.authority": "Host",
+              "log.path": "Path",
+              "log.response_code": "Status",
+              "log.user_agent": "User agent",
+              "Time": "Time"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      },
+      "id": 9,
       "gridPos": {
         "x": 0,
         "y": 25,
@@ -296,7 +624,6 @@
       "panels": []
     },
     {
-      "id": 11,
       "type": "timeseries",
       "title": "Login events",
       "datasource": {
@@ -316,12 +643,6 @@
           "legendFormat": "{{log.action}}"
         }
       ],
-      "gridPos": {
-        "x": 0,
-        "y": 36,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -339,11 +660,21 @@
           "displayMode": "table",
           "placement": "right",
           "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
+      },
+      "id": 11,
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 8
       }
     },
     {
-      "id": 12,
       "type": "table",
       "title": "Failed logins by IP",
       "datasource": {
@@ -357,22 +688,72 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:=\"login_failed\" | stats by (log.client_ip, log.context.geo.country) count() failures | sort by (failures desc) | limit 20",
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:=\"login_failed\" | stats by (log.client_ip, log.context.geo.country) count() n | sort by (n desc) | limit 20",
           "queryType": "stats",
           "editorMode": "code"
         }
       ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "log.client_ip": 0,
+              "log.context.geo.country": 1,
+              "Value": 2
+            },
+            "renameByName": {
+              "log.client_ip": "Client IP",
+              "log.context.geo.country": "Country",
+              "Value": "Failures"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Failures",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "Many failures from one IP is a brute-force signal.",
+      "id": 12,
       "gridPos": {
         "x": 12,
         "y": 36,
         "w": 12,
         "h": 8
-      },
-      "description": "Many failures from one IP is a brute-force signal."
+      }
     },
     {
-      "id": 13,
-      "type": "logs",
+      "type": "table",
       "title": "Logins and app access",
       "datasource": {
         "type": "victoriametrics-logs-datasource",
@@ -385,11 +766,84 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:in(login, login_failed, authorize_application) | fields _time, log.action, log.user.username, log.context.username, log.client_ip, log.context.geo.country, log.context.geo.city",
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:in(login, login_failed, authorize_application, logout) | fields _time, log.action, log.user.username, log.context.username, log.context.authorized_application.name, log.client_ip, log.context.geo.country, log.context.geo.city | sort by (_time desc)",
           "queryType": "instant",
-          "editorMode": "code"
+          "editorMode": "code",
+          "maxLines": 500
         }
       ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": false,
+            "keepTime": false
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": true,
+              "id": true,
+              "labels": true,
+              "streams": true,
+              "streamId": true,
+              "tsNs": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "log.action": 1,
+              "log.user.username": 2,
+              "log.context.username": 3,
+              "log.context.authorized_application.name": 4,
+              "log.client_ip": 5,
+              "log.context.geo.country": 6,
+              "log.context.geo.city": 7
+            },
+            "renameByName": {
+              "log.action": "Action",
+              "log.user.username": "User",
+              "log.context.username": "Username tried",
+              "log.context.authorized_application.name": "Application",
+              "log.client_ip": "Client IP",
+              "log.context.geo.country": "Country",
+              "log.context.geo.city": "City",
+              "Time": "Time"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      },
+      "id": 13,
       "gridPos": {
         "x": 0,
         "y": 44,
@@ -398,8 +852,7 @@
       }
     },
     {
-      "id": 14,
-      "type": "logs",
+      "type": "table",
       "title": "Security-relevant events",
       "datasource": {
         "type": "victoriametrics-logs-datasource",
@@ -412,11 +865,78 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:in(suspicious_request, password_set, impersonation_started, impersonation_ended, secret_view, secret_rotate, policy_exception, system_exception, configuration_error) | fields _time, log.action, log.user.username, log.client_ip, log.context",
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:in(suspicious_request, password_set, impersonation_started, impersonation_ended, secret_view, secret_rotate, policy_exception, system_exception, configuration_error) | fields _time, log.action, log.user.username, log.client_ip, log.context.message | sort by (_time desc)",
           "queryType": "instant",
-          "editorMode": "code"
+          "editorMode": "code",
+          "maxLines": 500
         }
       ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": false,
+            "keepTime": false
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": true,
+              "id": true,
+              "labels": true,
+              "streams": true,
+              "streamId": true,
+              "tsNs": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "log.action": 1,
+              "log.user.username": 2,
+              "log.client_ip": 3,
+              "log.context.message": 4
+            },
+            "renameByName": {
+              "log.action": "Action",
+              "log.user.username": "User",
+              "log.client_ip": "Client IP",
+              "log.context.message": "Message",
+              "Time": "Time"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      },
+      "id": 14,
       "gridPos": {
         "x": 0,
         "y": 54,
