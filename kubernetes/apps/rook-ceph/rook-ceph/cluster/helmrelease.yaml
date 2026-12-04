@@ -174,8 +174,11 @@ spec:
             replicated:
               size: 1
               requireSafeReplicaSize: false
+            # bulk starts the pool at full PG count (128), which alone pushes a single OSD
+            # past mon_max_pg_per_osd (250). Explicit "false": Rook does not unset a removed key.
+            # Revisit once there are 3+ OSDs.
             parameters:
-              bulk: "true"
+              bulk: "false"
           preservePoolsOnDelete: true
           gateway:
             port: 80
