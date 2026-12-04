@@ -1,0 +1,27 @@
+---
+# Webtop has no login of its own and gives a root shell, so every request must
+# carry a valid Authentik session. Envoy runs the OIDC Authorization Code flow
+# (with PKCE) and keeps the session in encrypted cookies.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: webtop
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: webtop
+  oidc:
+    provider:
+      issuer: https://auth.${SECRET_DOMAIN}/application/o/webtop/
+    clientID: webtop
+    clientSecret:
+      name: webtop-oidc
+    redirectURL: https://webtop.${SECRET_DOMAIN}/oauth2/callback
+    logoutPath: /logout
+    scopes:
+      - openid
+      - email
+      - profile
+      - offline_access
+    refreshToken: true

@@ -1,0 +1,73 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: authentik
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/goauthentik/helm-charts/authentik
+      ref:
+        tag: 2026.11.0
+  interval: 1h
+  values:
+    global:
+      # Secret key, bootstrap credentials and OIDC client secrets (SOPS)
+      envFrom:
+        - secretRef:
+            name: authentik-secret
+      env:
+        - name: AUTHENTIK_POSTGRESQL__PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: authentik-db-app
+              key: password
+      podAnnotations:
+        secret.reloader.stakater.com/reload: authentik-secret,authentik-db-app
+    authentik:
+      # Non-secret connection settings; the password comes from CNPG via global.env
+      postgresql:
+        host: authentik-db-rw
+        name: authentik
+        user: authentik
+      error_reporting:
+        enabled: false
+    # Login and app setup as code; see blueprints.yaml
+    blueprints:
+      configMaps:
+        - authentik-blueprints
+    server:
+      metrics:
+        enabled: true
+        serviceMonitor:
+          enabled: true
+      route:
+        main:
+          enabled: true
+          # Public: the browser is redirected here to log in
+          hostnames:
+            - auth.${SECRET_DOMAIN}
+          parentRefs:
+            - name: envoy-external
+              namespace: network
+              sectionName: https
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          memory: 1Gi
+    worker:
+      metrics:
+        enabled: true
+        serviceMonitor:
+          enabled: true
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          memory: 1Gi
+    postgresql:
+      enabled: false

@@ -1,0 +1,19 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cloudnative-pg
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg
+      ref:
+        tag: 0.29.2
+  interval: 1h
+  values:
+    # Never disable once Clusters exist: their data goes with the CRDs
+    crds:
+      create: true
+    monitoring:
+      podMonitorEnabled: true
