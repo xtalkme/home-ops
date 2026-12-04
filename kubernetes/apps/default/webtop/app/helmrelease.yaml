@@ -28,6 +28,9 @@ spec:
               TZ: Europe/Amsterdam
               TITLE: Webtop
               # No CUSTOM_USER/PASSWORD: Envoy's SecurityPolicy handles login
+              # Intel iGPU from the device plugin (see limits): render and encode (VA-API) on it
+              DRINODE: /dev/dri/renderD128
+              DRI_NODE: /dev/dri/renderD128
             probes:
               liveness: &probes
                 enabled: true
@@ -44,6 +47,8 @@ spec:
                 memory: 1Gi
               limits:
                 memory: 4Gi
+                # Mounts /dev/dri without hostPath or privileged mode
+                gpu.intel.com/i915: 1
     service:
       app:
         ports:

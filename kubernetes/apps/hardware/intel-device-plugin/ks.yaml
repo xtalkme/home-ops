@@ -1,0 +1,42 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: intel-device-plugin-operator
+spec:
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/hardware/intel-device-plugin/operator
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: intel-device-plugin
+  targetNamespace: hardware
+  # The GpuDevicePlugin CR needs the operator's CRDs and admission webhook
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: intel-device-plugin-gpu
+spec:
+  # Both read one artifact, so this waits for the operator to apply the same commit
+  dependsOn:
+    - name: intel-device-plugin-operator
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/hardware/intel-device-plugin/gpu
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: intel-device-plugin
+  targetNamespace: hardware
+  wait: true

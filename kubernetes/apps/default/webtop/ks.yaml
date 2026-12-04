@@ -8,6 +8,9 @@ spec:
   dependsOn:
     - name: authentik
       namespace: security
+    # Provides the gpu.intel.com/i915 resource the pod requests
+    - name: intel-device-plugin-gpu
+      namespace: hardware
   interval: 1h
   patches: []
   path: ./kubernetes/apps/default/webtop/app
