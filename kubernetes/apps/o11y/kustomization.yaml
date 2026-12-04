@@ -8,4 +8,6 @@ components:
 
 resources:
   - ./namespace.yaml
+  - ./kube-prometheus-stack/ks.yaml
   - ./prometheus-operator-crds/ks.yaml
+  - ./victoria-logs/ks.yaml
