@@ -33,6 +33,9 @@ spec:
         user: authentik
       error_reporting:
         enabled: false
+      # Required since 2026.11: the server refuses to start without it
+      web:
+        base_url: https://auth.${SECRET_DOMAIN}
     # Login and app setup as code; see blueprints.yaml
     blueprints:
       configMaps:
