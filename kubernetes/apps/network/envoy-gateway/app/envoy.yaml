@@ -28,6 +28,48 @@ spec:
   shutdown:
     drainTimeout: 180s
   telemetry:
+    # Envoy Gateway's default JSON access log fields plus the headers Cloudflare
+    # adds, so tunnel traffic shows the visitor's IP, country and Cf-Ray.
+    # downstream_direct_ip is the TCP peer: a cloudflared pod for tunnel traffic,
+    # a LAN address otherwise. Absent headers are null (e.g. the CF fields on
+    # envoy-internal). Vector strips the query string from path before storage.
+    accessLog:
+      settings:
+        - format:
+            type: JSON
+            json:
+              start_time: "%START_TIME%"
+              authority: "%REQ(:AUTHORITY)%"
+              method: "%REQ(:METHOD)%"
+              path: "%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+              protocol: "%PROTOCOL%"
+              response_code: "%RESPONSE_CODE%"
+              response_code_details: "%RESPONSE_CODE_DETAILS%"
+              response_flags: "%RESPONSE_FLAGS%"
+              connection_termination_details: "%CONNECTION_TERMINATION_DETAILS%"
+              duration: "%DURATION%"
+              bytes_received: "%BYTES_RECEIVED%"
+              bytes_sent: "%BYTES_SENT%"
+              user_agent: "%REQ(USER-AGENT)%"
+              client_ip: "%REQ(CF-CONNECTING-IP)%"
+              country: "%REQ(CF-IPCOUNTRY)%"
+              cf_ray: "%REQ(CF-RAY)%"
+              x_forwarded_for: "%REQ(X-FORWARDED-FOR)%"
+              downstream_ip: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+              downstream_direct_ip: "%DOWNSTREAM_DIRECT_REMOTE_ADDRESS_WITHOUT_PORT%"
+              downstream_local_address: "%DOWNSTREAM_LOCAL_ADDRESS%"
+              requested_server_name: "%REQUESTED_SERVER_NAME%"
+              request_id: "%REQ(X-REQUEST-ID)%"
+              route_name: "%ROUTE_NAME%"
+              upstream_cluster: "%UPSTREAM_CLUSTER%"
+              upstream_host: "%UPSTREAM_HOST%"
+              upstream_local_address: "%UPSTREAM_LOCAL_ADDRESS%"
+              upstream_service_time: "%RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)%"
+              upstream_transport_failure_reason: "%UPSTREAM_TRANSPORT_FAILURE_REASON%"
+          sinks:
+            - type: File
+              file:
+                path: /dev/stdout
     metrics:
       prometheus:
         compression:

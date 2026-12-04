@@ -1,0 +1,431 @@
+{
+  "title": "Cloudflare ingress & Authentik",
+  "uid": "cloudflare-ingress",
+  "tags": ["cloudflare", "envoy", "authentik", "security"],
+  "timezone": "browser",
+  "editable": true,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Cloudflare tunnel \u2192 envoy-external",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Requests by status",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.response_code) count() requests",
+          "queryType": "statsRange",
+          "editorMode": "code",
+          "legendFormat": "{{log.response_code}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": ["sum"]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Requests by host",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.authority) count() requests",
+          "queryType": "statsRange",
+          "editorMode": "code",
+          "legendFormat": "{{log.authority}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": ["sum"]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Top client IPs",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.client_ip, log.country) count() requests | sort by (requests desc) | limit 20",
+          "queryType": "stats",
+          "editorMode": "code"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Requests by country",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.country) count() requests | sort by (requests desc) | limit 20",
+          "queryType": "stats",
+          "editorMode": "code"
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Top user agents",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | stats by (log.user_agent) count() requests | sort by (requests desc) | limit 20",
+          "queryType": "stats",
+          "editorMode": "code"
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "4xx/5xx by host and path",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.response_code:>=400 | stats by (log.authority, log.path, log.response_code) count() requests | sort by (requests desc) | limit 25",
+          "queryType": "stats",
+          "editorMode": "code"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
+      "description": "Scanners show up here as many 404s on paths that do not exist."
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Not through the tunnel",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} -log.cf_ray:* | stats by (log.downstream_direct_ip, log.authority) count() requests | sort by (requests desc) | limit 20",
+          "queryType": "stats",
+          "editorMode": "code"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
+      "description": "envoy-external requests without a Cf-Ray header: sent straight to the LAN address instead of through Cloudflare."
+    },
+    {
+      "id": 9,
+      "type": "logs",
+      "title": "Recent tunnel requests",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* | fields _time, log.client_ip, log.country, log.method, log.authority, log.path, log.response_code, log.user_agent",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 10
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Authentik",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Login events",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:in(login, login_failed, authorize_application, logout) | stats by (log.action) count() events",
+          "queryType": "statsRange",
+          "editorMode": "code",
+          "legendFormat": "{{log.action}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": ["sum"]
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Failed logins by IP",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:=\"login_failed\" | stats by (log.client_ip, log.context.geo.country) count() failures | sort by (failures desc) | limit 20",
+          "queryType": "stats",
+          "editorMode": "code"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "description": "Many failures from one IP is a brute-force signal."
+    },
+    {
+      "id": 13,
+      "type": "logs",
+      "title": "Logins and app access",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:in(login, login_failed, authorize_application) | fields _time, log.action, log.user.username, log.context.username, log.client_ip, log.context.geo.country, log.context.geo.city",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 10
+      }
+    },
+    {
+      "id": 14,
+      "type": "logs",
+      "title": "Security-relevant events",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.action:in(suspicious_request, password_set, impersonation_started, impersonation_ended, secret_view, secret_rotate, policy_exception, system_exception, configuration_error) | fields _time, log.action, log.user.username, log.client_ip, log.context",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 24,
+        "h": 10
+      }
+    }
+  ],
+  "templating": {
+    "list": []
+  }
+}

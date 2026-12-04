@@ -1,0 +1,27 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kube-prometheus-stack
+spec:
+  # The chart's own CRDs are disabled; these come from that release. Authentik
+  # is deliberately not a dependency: Grafana only needs it at login time, and
+  # monitoring must still deploy while Authentik is broken.
+  dependsOn:
+    - name: prometheus-operator-crds
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/o11y/kube-prometheus-stack/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  # The Prometheus PVC comes from a StatefulSet volumeClaimTemplate: deleting
+  # this Kustomization leaves it behind (delete it by hand to wipe the data)
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: kube-prometheus-stack
+  targetNamespace: o11y
+  timeout: 10m
+  wait: true

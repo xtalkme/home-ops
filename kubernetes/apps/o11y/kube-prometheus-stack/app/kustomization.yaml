@@ -1,0 +1,19 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./secret.sops.yaml
+  - ./helmrelease.yaml
+configMapGenerator:
+  # Custom dashboards from Envoy access logs and Authentik events (VictoriaLogs)
+  - name: cloudflare-ingress-dashboard
+    files:
+      - ./dashboards/cloudflare-ingress.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        # Grafana's own ${...} variables must not be replaced by Flux
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+generatorOptions:
+  disableNameSuffixHash: true

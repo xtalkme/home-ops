@@ -1,0 +1,78 @@
+---
+# Log store for every pod's logs, shipped by the bundled Vector DaemonSet.
+# JSON log lines (Envoy access logs, Authentik events) are parsed into log.*
+# fields; query them in Grafana or the built-in UI at /select/vmui.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/victoriametrics/helm-charts/victoria-logs-single
+      ref:
+        tag: 0.13.14
+  interval: 1h
+  values:
+    fullnameOverride: victoria-logs
+    server:
+      retentionPeriod: 30d
+      persistentVolume:
+        enabled: true
+        storageClassName: ceph-block
+        size: 20Gi
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 1Gi
+      serviceMonitor:
+        enabled: true
+    dashboards:
+      enabled: true
+      # Picked up by the Grafana sidecar in kube-prometheus-stack
+      labels:
+        grafana_dashboard: "1"
+    vector:
+      enabled: true
+      resources:
+        requests:
+          cpu: 20m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+      # Feeds the bundled Vector dashboard
+      podMonitor:
+        enabled: true
+      customConfig:
+        transforms:
+          parser:
+            source: |
+              .log = parse_json(.message) ?? .message
+              del(.message)
+              if is_object(.log) {
+                # Authentik logs the full body of every e-mail it sends, which
+                # holds sign-in codes and recovery links: keep only the metadata
+                if .log.action == "email_sent" {
+                  del(.log.context.body)
+                }
+                # Envoy access logs: query strings carry flow tokens and OAuth
+                # codes, so store the path only, and give the line a message
+                if exists(.log.response_code) {
+                  .log.path = replace(string(.log.path) ?? "", r'\?.*', "")
+                  .log.msg = join!([
+                    string(.log.method) ?? "-",
+                    string(.log.authority) ?? "-",
+                    .log.path,
+                    to_string(.log.response_code) ?? "-",
+                  ], " ")
+                }
+              }
+        sinks:
+          vlogs:
+            request:
+              headers:
+                # Chart default plus log.event, where Authentik writes its message
+                VL-Msg-Field: message,msg,_msg,log.msg,log.message,log.event,log
