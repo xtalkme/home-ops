@@ -4,7 +4,7 @@ kind: Kustomization
 metadata:
   name: bambuddy
 spec:
-  # The login provider must exist before the route is opened
+  # Bambuddy signs users in against Authentik (OIDC)
   dependsOn:
     - name: authentik
       namespace: security

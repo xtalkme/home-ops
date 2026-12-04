@@ -14,6 +14,8 @@ spec:
   values:
     controllers:
       bambuddy:
+        annotations:
+          secret.reloader.stakater.com/reload: bambuddy-oidc
         # SQLite on one RWO volume
         strategy: Recreate
         containers:
@@ -27,6 +29,23 @@ spec:
               PGID: 1000
               PORT: &port 8000
               TZ: Europe/Amsterdam
+              # Base of the OIDC redirect URI (<APP_URL>/api/v1/auth/oidc/callback)
+              APP_URL: https://bambuddy.${SECRET_DOMAIN}
+              # Sign-in with Authentik. Takes effect once built-in auth is enabled
+              # (first-run setup wizard, which also creates a local break-glass admin)
+              BAMBUDDY_OIDC_NAME: Authentik
+              BAMBUDDY_OIDC_ISSUER_URL: https://auth.${SECRET_DOMAIN}/application/o/bambuddy/
+              BAMBUDDY_OIDC_CLIENT_ID: bambuddy
+              BAMBUDDY_OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: bambuddy-oidc
+                    key: client-secret
+              BAMBUDDY_OIDC_AUTO_CREATE_USERS: "true"
+              # Username from preferred_username (stefan); skips the email_verified check
+              BAMBUDDY_OIDC_EMAIL_CLAIM: preferred_username
+              # Authentik's profile scope puts group names in the ID token
+              BAMBUDDY_OIDC_GROUP_MAPPING: '{"bambuddy-users": "Administrators"}'
             probes:
               liveness: &probes
                 enabled: true
@@ -53,7 +72,8 @@ spec:
         ports:
           http:
             port: *port
-    # LAN only; printers are added by IP (no hostNetwork, so no SSDP discovery or virtual printer)
+    # LAN only; printers are added by IP (no hostNetwork, so no SSDP discovery or virtual printer).
+    # No Envoy auth: Bambuddy logs users in itself, and API clients (Home Assistant) use X-API-Key.
     route:
       app:
         hostnames:
