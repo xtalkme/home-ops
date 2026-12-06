@@ -1,0 +1,41 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: multus
+spec:
+  healthChecks:
+    - apiVersion: apiextensions.k8s.io/v1
+      kind: CustomResourceDefinition
+      name: network-attachment-definitions.k8s.cni.cncf.io
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/kube-system/multus/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: multus
+  targetNamespace: kube-system
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: multus-networks
+spec:
+  # Needs the NetworkAttachmentDefinition CRD; same artifact, so the same commit
+  dependsOn:
+    - name: multus
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/kube-system/multus/networks
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: multus
+  targetNamespace: kube-system
+  wait: true
