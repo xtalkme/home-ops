@@ -38,7 +38,7 @@ These settings live in `/config`, not in this repository.
             admin: home-assistant-admins
     ```
 
-4. Install [HACS](https://hacs.xyz), then install **OpenID Connect/SSO Authentication** (hass-oidc-auth) from it, and restart.
+4. Install **OpenID Connect/SSO Authentication** (hass-oidc-auth) from HA's built-in **Marketplace**, then restart. Since 2026.12 the Marketplace replaces HACS; don't install HACS separately.
 5. Log in with **Authentik** as `stefan`. You become an HA admin, because hass-oidc-auth reads the role only when it first creates the user.
 6. **Companion app:** sign in with the code shown in the app, at `https://hass.<domain>/auth/oidc/device`.
 
