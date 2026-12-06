@@ -6,7 +6,8 @@ script applies them on every start:
 1. hass-oidc-auth: installs the release in AUTH_OIDC_VERSION into
    custom_components/auth_oidc if another version (or none) is there. The zip is
    checked against the sha256 GitHub publishes for the release asset.
-2. Reverse proxy: sets use_x_forwarded_for and TRUSTED_PROXIES in the stable
+2. HTTP server: sets use_x_forwarded_for, TRUSTED_PROXIES and
+   LOGIN_ATTEMPTS_THRESHOLD (failed logins before an IP is banned) in the stable
    HTTP config (.storage/http). Since HA 2026.8 these exist only in the UI and
    that file; a fresh install creates it on first start, so they apply from the
    second start on.
@@ -75,28 +76,41 @@ def install_auth_oidc(tag: str) -> None:
     log(f"installed auth_oidc {want}")
 
 
-def set_trusted_proxies(proxies: list[str]) -> None:
+def set_http_config(wanted: dict) -> None:
     path = CONFIG / ".storage" / "http"
     if not path.exists():
-        log("no .storage/http yet (first start); trusted proxies apply from the next start")
+        log("no .storage/http yet (first start); HTTP settings apply from the next start")
         return
     doc = json.loads(path.read_text())
     stable = doc["data"]["stable"]
-    if stable.get("use_x_forwarded_for") is True and stable.get("trusted_proxies") == proxies:
-        log("trusted proxies already set")
+    changes = {k: v for k, v in wanted.items() if stable.get(k) != v}
+    if not changes:
+        log("HTTP settings already set")
         return
-    stable["use_x_forwarded_for"] = True
-    stable["trusted_proxies"] = proxies
+    stable.update(changes)
     tmp = path.with_name("http.bootstrap.tmp")
     tmp.write_text(json.dumps(doc, indent=2))
     os.replace(tmp, path)
-    log(f"set trusted proxies {proxies}")
+    log(f"set HTTP settings {changes}")
+
+
+def http_config_from_env() -> dict:
+    threshold = int(os.environ["LOGIN_ATTEMPTS_THRESHOLD"])
+    if threshold < 1:
+        raise ValueError("LOGIN_ATTEMPTS_THRESHOLD must be 1 or more")
+    return {
+        "use_x_forwarded_for": True,
+        "trusted_proxies": os.environ["TRUSTED_PROXIES"].split(","),
+        # Bans need ip_ban_enabled (HA's default); kept on explicitly
+        "ip_ban_enabled": True,
+        "login_attempts_threshold": threshold,
+    }
 
 
 def main() -> int:
     steps = (
         ("auth_oidc", lambda: install_auth_oidc(os.environ["AUTH_OIDC_VERSION"])),
-        ("trusted proxies", lambda: set_trusted_proxies(os.environ["TRUSTED_PROXIES"].split(","))),
+        ("HTTP settings", lambda: set_http_config(http_config_from_env())),
     )
     for name, step in steps:
         try:
