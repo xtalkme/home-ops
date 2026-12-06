@@ -1,0 +1,57 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: home-assistant-db
+spec:
+  # Needs the CNPG CRDs and operator
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: database
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: home-assistant-db
+      namespace: default
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/default/home-assistant/db
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  # Deleting this Kustomization deletes the database Cluster and its PVC
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: home-assistant
+  targetNamespace: default
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: home-assistant
+spec:
+  dependsOn:
+    # Both read one artifact, so this waits for the database to apply the same commit
+    - name: home-assistant-db
+    # The iot NetworkAttachmentDefinition the pod attaches to
+    - name: multus-networks
+      namespace: kube-system
+    # The login provider (hass-oidc-auth) should exist before the route is opened
+    - name: authentik
+      namespace: security
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/default/home-assistant/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: home-assistant
+  targetNamespace: default
+  wait: true

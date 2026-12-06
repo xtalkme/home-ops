@@ -1,0 +1,103 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: home-assistant
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
+  interval: 1h
+  values:
+    controllers:
+      home-assistant:
+        annotations:
+          secret.reloader.stakater.com/reload: home-assistant-db-app
+        # One pod at a time: RWO /config, and the IoT VLAN address and MAC are fixed
+        strategy: Recreate
+        pod:
+          annotations:
+            # Second interface on IoT VLAN 20 (kube-system/iot, macvlan on bond0.20) for
+            # discovery (mDNS/SSDP) and device traffic. The fixed MAC keeps one UniFi client.
+            k8s.v1.cni.cncf.io/networks: |
+              [{
+                "name": "iot",
+                "namespace": "kube-system",
+                "ips": ["10.42.20.210/24"],
+                "mac": "d6:2e:fd:f8:53:76"
+              }]
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          app:
+            image:
+              repository: ghcr.io/home-operations/home-assistant
+              tag: 2026.12.0@sha256:e637c3bf473647e851fbd6e59bb8600e80db2ebf09cc00769f5f789fa093020b
+            env:
+              TZ: Europe/Amsterdam
+              # Read by configuration.yaml (recorder: db_url: !env_var HASS_DB_URL); see ../README.md
+              HASS_DB_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: home-assistant-db-app
+                    key: uri
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 8123
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    # LAN (envoy-internal) and internet (envoy-external, Cloudflare tunnel). No Envoy
+    # auth: HA's own login, with Authentik through hass-oidc-auth, keeps the companion
+    # apps and long-lived tokens working.
+    route:
+      app:
+        hostnames:
+          - hass.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+          - name: envoy-external
+            namespace: network
+            sectionName: https
+    persistence:
+      config:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        globalMounts:
+          - path: /config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

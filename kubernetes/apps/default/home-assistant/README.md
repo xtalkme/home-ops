@@ -1,0 +1,50 @@
+# Home Assistant
+
+- **URL:** `https://hass.<domain>`, on envoy-internal (LAN) and envoy-external (Cloudflare tunnel).
+- **IoT network:** a second interface on VLAN 20, at `10.42.20.210/24`. It is a macvlan on `bond0.20`, through Multus (`kube-system/iot`). Discovery (mDNS/SSDP) and traffic to devices on 10.42.20.0/24 go over it. Everything else, including the default route, goes over the pod network.
+- **History:** the recorder writes to the CloudNativePG cluster `home-assistant-db`.
+- **Login:** Home Assistant's own login, plus Authentik through the [hass-oidc-auth](https://github.com/christiaangoossens/hass-oidc-auth) integration. There is no Envoy auth in front, so the companion apps and long-lived tokens keep working.
+
+## Before the first deploy
+
+1. Connect k8s-0 to a switch port that carries VLAN 20 tagged, with the node network (10.42.15.0/24) untagged.
+2. Apply the Talos change that creates `bond0.20`: `mise run //talos:apply-node k8s-0`. It shows a diff first.
+
+Until `bond0.20` exists, the pod stays in ContainerCreating with a Multus/macvlan error.
+
+## After the first start
+
+These settings live in `/config`, not in this repository.
+
+1. Open `https://hass.<domain>` and finish onboarding. The owner account you create here is the local fallback login.
+2. Trust Envoy: Settings → System → Network → HTTP server.
+    - Turn on **Trust X-Forwarded-For**.
+    - Add the pod network `10.242.0.0/16` to **Trusted proxies**.
+      Requests through Envoy are blocked until this is set.
+3. Add this to `/config/configuration.yaml`, then restart:
+
+    ```yaml
+    recorder:
+        db_url: !env_var HASS_DB_URL
+
+    auth_oidc:
+        client_id: home-assistant
+        discovery_url: https://auth.<domain>/application/o/home-assistant/.well-known/openid-configuration
+        display_name: Authentik
+        features:
+            # Authentik sends groups in the profile scope; it has no "groups" scope
+            include_groups_scope: false
+        roles:
+            admin: home-assistant-admins
+    ```
+
+4. Install [HACS](https://hacs.xyz), then install **OpenID Connect/SSO Authentication** (hass-oidc-auth) from it, and restart.
+5. Log in with **Authentik** as `stefan`. You become an HA admin, because hass-oidc-auth reads the role only when it first creates the user.
+6. **Companion app:** sign in with the code shown in the app, at `https://hass.<domain>/auth/oidc/device`.
+
+Keep the local owner login as a fallback. Don't remove the `homeassistant` auth provider.
+
+## Devices
+
+- **Network Zigbee/Thread coordinator on VLAN 20:** add it in ZHA (or Zigbee2MQTT) by IP. For example, `socket://<ip>:6638` for an SLZB-06.
+- **Matter and Thread** need IPv6 on the IoT interface, which this setup doesn't give yet.

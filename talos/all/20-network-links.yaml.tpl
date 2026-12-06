@@ -23,3 +23,11 @@ kind: Layer2VIPConfig
 link: bond0
 name: "10.42.15.200"
 {{- end }}
+---
+# IoT VLAN, tagged on bond0. No host address: the node does not join VLAN 20;
+# Multus attaches pods (Home Assistant) to it with macvlan.
+apiVersion: v1alpha1
+kind: VLANConfig
+name: bond0.20
+vlanID: 20
+parent: bond0

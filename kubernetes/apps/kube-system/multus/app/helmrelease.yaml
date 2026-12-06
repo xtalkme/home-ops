@@ -1,0 +1,26 @@
+---
+# Multus adds secondary pod interfaces next to Cilium (cni.exclusive: false in
+# the Cilium release). Its init container installs the reference CNI plugins
+# (macvlan, ...) into /opt/cni/bin, which Talos does not ship.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: multus
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/home-operations/charts/multus
+      ref:
+        tag: 0.1.2
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  interval: 1h
+  values:
+    resources:
+      requests:
+        cpu: 10m
+      limits:
+        memory: 512Mi

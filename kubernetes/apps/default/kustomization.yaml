@@ -10,4 +10,5 @@ resources:
   - ./namespace.yaml
   - ./bambuddy/ks.yaml
   - ./echo/ks.yaml
+  - ./home-assistant/ks.yaml
   - ./webtop/ks.yaml
