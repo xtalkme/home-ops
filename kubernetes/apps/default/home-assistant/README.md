@@ -1,7 +1,7 @@
 # Home Assistant
 
 - **URL:** `https://hass.<domain>`, on envoy-internal (LAN) and envoy-external (Cloudflare tunnel).
-- **IoT network:** a second interface on VLAN 20, at `10.42.20.210/24`. It is a macvlan on `bond0.20`, through Multus (`kube-system/iot`). Discovery (mDNS/SSDP) and traffic to devices on 10.42.20.0/24 go over it. Everything else, including the default route, goes over the pod network.
+- **IoT network:** a second interface on VLAN 20, at `10.42.20.210/24`. It is a macvlan on `bond0.20`, through Multus (`kube-system/iot`). Discovery (mDNS/SSDP), and all traffic to or from 10.42.20.210, goes over it. That includes clients on other VLANs opening `http://10.42.20.210:8123`. Connections HA starts itself (to devices, the cluster, the internet) use the pod network; the node's address is the source, and the UDM routes them to VLAN 20.
 - **History:** the recorder writes to the CloudNativePG cluster `home-assistant-db`.
 - **Login:** Home Assistant's own login, plus Authentik through the [hass-oidc-auth](https://github.com/christiaangoossens/hass-oidc-auth) integration. There is no Envoy auth in front, so the companion apps and long-lived tokens keep working.
 

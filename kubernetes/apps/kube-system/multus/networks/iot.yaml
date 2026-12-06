@@ -1,8 +1,10 @@
 ---
 # IoT VLAN 20 (10.42.20.0/24) via bond0.20, defined in talos/all/20-network-links.yaml.tpl.
 # Pods pick their address with the k8s.v1.cni.cncf.io/networks annotation.
-# No routes: the pod keeps its default route on the Cilium interface and only
-# reaches 10.42.20.0/24 directly (discovery multicast, device traffic).
+# sbr moves this interface's routes (the subnet and the default via 10.42.20.1)
+# into their own table, used only for traffic from the pod's VLAN 20 address. So
+# replies to clients on other VLANs leave over VLAN 20, where they came in,
+# while the pod's main default route stays on Cilium (cluster, DNS, internet).
 apiVersion: k8s.cni.cncf.io/v1
 kind: NetworkAttachmentDefinition
 metadata:
@@ -12,11 +14,21 @@ spec:
     {
       "cniVersion": "0.3.1",
       "name": "iot",
-      "type": "macvlan",
-      "master": "bond0.20",
-      "mode": "bridge",
-      "capabilities": { "ips": true, "mac": true },
-      "ipam": {
-        "type": "static"
-      }
+      "plugins": [
+        {
+          "type": "macvlan",
+          "master": "bond0.20",
+          "mode": "bridge",
+          "capabilities": { "ips": true, "mac": true },
+          "ipam": {
+            "type": "static",
+            "routes": [
+              { "dst": "0.0.0.0/0", "gw": "10.42.20.1" }
+            ]
+          }
+        },
+        {
+          "type": "sbr"
+        }
+      ]
     }
