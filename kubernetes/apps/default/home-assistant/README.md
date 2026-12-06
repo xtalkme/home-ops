@@ -36,6 +36,8 @@ These settings live in `/config`, not in this repository.
             include_groups_scope: false
         roles:
             admin: home-assistant-admins
+            # Members of neither group are refused
+            user: home-assistant-users
     ```
 
 4. Install **OpenID Connect/SSO Authentication** (hass-oidc-auth) from HA's built-in **Marketplace**, then restart. Since 2026.12 the Marketplace replaces HACS; don't install HACS separately.
@@ -43,6 +45,13 @@ These settings live in `/config`, not in this repository.
 6. **Companion app:** sign in with the code shown in the app, at `https://hass.<domain>/auth/oidc/device`.
 
 Keep the local owner login as a fallback. Don't remove the `homeassistant` auth provider.
+
+## Users
+
+- **Admins:** members of the Authentik group `home-assistant-admins` (`stefan`).
+- **Normal users:** members of `home-assistant-users`. Their account is created by the blueprint, with username, display name and e-mail taken from `HASS_USER_*` in `authentik-secret`. Edit those with `sops kubernetes/apps/security/authentik/app/secret.sops.yaml`.
+- **New user's first login:** generate a one-time password link with `kubectl -n security exec deploy/authentik-worker -- ak create_recovery_key 60 <username>`. On that first login they enrol a passkey or e-mail code, then sign in to HA with **Authentik**.
+- **Roles are set once:** hass-oidc-auth assigns the HA role only when it creates the HA user, on first login. To change it later, use Settings → People in HA.
 
 ## Devices
 
