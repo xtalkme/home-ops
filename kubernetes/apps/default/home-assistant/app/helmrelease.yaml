@@ -16,6 +16,7 @@ spec:
       home-assistant:
         annotations:
           secret.reloader.stakater.com/reload: home-assistant-db-app
+          configmap.reloader.stakater.com/reload: home-assistant-config,home-assistant-bootstrap
         # One pod at a time: RWO /config, and the IoT VLAN address and MAC are fixed
         strategy: Recreate
         pod:
@@ -35,11 +36,29 @@ spec:
             runAsNonRoot: true
             fsGroup: 1000
             fsGroupChangePolicy: OnRootMismatch
-        containers:
-          app:
-            image:
+        initContainers:
+          # Applies what HA keeps outside configuration.yaml (resources/bootstrap.py)
+          bootstrap:
+            image: &image
               repository: ghcr.io/home-operations/home-assistant
               tag: 2026.12.0@sha256:e637c3bf473647e851fbd6e59bb8600e80db2ebf09cc00769f5f789fa093020b
+            command:
+              - python3
+              - /bootstrap/bootstrap.py
+            env:
+              # renovate: datasource=github-releases depName=christiaangoossens/hass-oidc-auth
+              AUTH_OIDC_VERSION: v1.4.0
+              # Envoy runs in the pod network
+              TRUSTED_PROXIES: 10.242.0.0/16
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
             env:
               TZ: Europe/Amsterdam
               # Read by configuration.yaml (recorder: db_url: !env_var HASS_DB_URL); see ../README.md
@@ -64,12 +83,7 @@ spec:
                 memory: 512Mi
               limits:
                 memory: 2Gi
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities:
-                drop:
-                  - ALL
+            securityContext: *securityContext
     service:
       app:
         ports:
@@ -101,3 +115,21 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
+      # From git (resources/configuration.yaml), over the file on the volume
+      configuration:
+        type: configMap
+        name: home-assistant-config
+        advancedMounts:
+          home-assistant:
+            app:
+              - path: /config/configuration.yaml
+                subPath: configuration.yaml
+                readOnly: true
+      bootstrap:
+        type: configMap
+        name: home-assistant-bootstrap
+        advancedMounts:
+          home-assistant:
+            bootstrap:
+              - path: /bootstrap
+                readOnly: true
