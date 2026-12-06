@@ -12,7 +12,9 @@ All of this comes from this directory, through Flux:
 - **`app/resources/configuration.yaml`:** mounted read-only over `/config/configuration.yaml`. It sets the recorder, the `auth_oidc` (Authentik) settings and the UI includes. Reloader restarts HA when it changes.
 - **`app/resources/bootstrap.py`:** an init container, run before HA starts, for what HA keeps outside `configuration.yaml`:
     - It installs hass-oidc-auth at `AUTH_OIDC_VERSION` (pinned in `app/helmrelease.yaml`, updated by Renovate), checked against the sha256 GitHub publishes for the release. Don't install it from the Marketplace.
-    - It sets the trusted proxies (`TRUSTED_PROXIES`, the pod network Envoy runs in). Since HA 2026.8 these live only in `.storage/http`.
+    - It sets the HTTP server settings, which since HA 2026.8 live only in `.storage/http`:
+        - the trusted proxies (`TRUSTED_PROXIES`, the pod network Envoy runs in);
+        - `LOGIN_ATTEMPTS_THRESHOLD`: after that many failed logins, the client IP is banned. The route is on the internet, so this protects the local password login. Bans are listed in `/config/ip_bans.yaml`; to lift one, remove its entry and restart HA.
 
 Automations, scripts and scenes made in the UI stay on the `/config` volume.
 
@@ -26,7 +28,7 @@ Until `bond0.20` exists, the pod stays in ContainerCreating with a Multus/macvla
 ## First start
 
 1. Open `http://10.42.20.210:8123` and finish onboarding. The owner account you create here is the local fallback login. Keep it, and don't remove the `homeassistant` auth provider.
-2. Restart HA once: `kubectl -n default rollout restart deploy/home-assistant`. On a fresh volume, `.storage/http` only exists after the first start, so the trusted proxies apply from the second start; `https://hass.<domain>` returns 400 until then.
+2. Restart HA once: `kubectl -n default rollout restart deploy/home-assistant`. On a fresh volume, `.storage/http` only exists after the first start, so these HTTP settings apply from the second start; `https://hass.<domain>` returns 400 until then.
 3. Log in at `https://hass.<domain>` with **Authentik**.
 4. **Companion app:** sign in with the code shown in the app, at `https://hass.<domain>/auth/oidc/device`.
 

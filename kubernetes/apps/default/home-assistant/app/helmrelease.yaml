@@ -50,6 +50,8 @@ spec:
               AUTH_OIDC_VERSION: v1.4.0
               # Envoy runs in the pod network
               TRUSTED_PROXIES: 10.242.0.0/16
+              # Failed logins before the client IP is banned (the route is on the internet)
+              LOGIN_ATTEMPTS_THRESHOLD: "5"
             securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
