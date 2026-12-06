@@ -1,0 +1,31 @@
+# Managed in git (kubernetes/apps/default/home-assistant/app/resources); mounted
+# read-only, so edits in the HA UI file editor won't stick. Change it here.
+
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+# Created in the UI; these files live on the /config volume
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+# History in the CloudNativePG cluster home-assistant-db (URL from the pod env)
+recorder:
+  db_url: !env_var HASS_DB_URL
+
+# Login with Authentik (hass-oidc-auth, installed by the bootstrap init container)
+auth_oidc:
+  client_id: home-assistant
+  discovery_url: https://auth.${SECRET_DOMAIN}/application/o/home-assistant/.well-known/openid-configuration
+  display_name: Authentik
+  features:
+    # Authentik sends groups in the profile scope; it has no "groups" scope
+    include_groups_scope: false
+  roles:
+    admin: home-assistant-admins
+    # Members of neither group are refused
+    user: home-assistant-users

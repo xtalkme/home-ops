@@ -1,0 +1,110 @@
+"""Bring /config in line with git before Home Assistant starts (init container).
+
+Home Assistant keeps some settings where a ConfigMap can't reach them, so this
+script applies them on every start:
+
+1. hass-oidc-auth: installs the release in AUTH_OIDC_VERSION into
+   custom_components/auth_oidc if another version (or none) is there. The zip is
+   checked against the sha256 GitHub publishes for the release asset.
+2. Reverse proxy: sets use_x_forwarded_for and TRUSTED_PROXIES in the stable
+   HTTP config (.storage/http). Since HA 2026.8 these exist only in the UI and
+   that file; a fresh install creates it on first start, so they apply from the
+   second start on.
+
+It never blocks Home Assistant: on errors it logs and exits 0, so the local
+login keeps working.
+"""
+
+import hashlib
+import io
+import json
+import os
+import shutil
+import sys
+import urllib.request
+import zipfile
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("HASS_CONFIG_DIR", "/config"))
+REPO = "christiaangoossens/hass-oidc-auth"
+ASSET = "hass-oidc-auth.zip"
+HEADERS = {"User-Agent": "home-ops-hass-bootstrap", "Accept": "application/vnd.github+json"}
+
+
+def log(msg: str) -> None:
+    print(f"bootstrap: {msg}", flush=True)
+
+
+def fetch(url: str) -> bytes:
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return resp.read()
+
+
+def install_auth_oidc(tag: str) -> None:
+    dest = CONFIG / "custom_components" / "auth_oidc"
+    want = tag.removeprefix("v")
+    manifest = dest / "manifest.json"
+    if manifest.exists() and json.loads(manifest.read_text())["version"] == want:
+        log(f"auth_oidc {want} already installed")
+        return
+
+    release = json.loads(fetch(f"https://api.github.com/repos/{REPO}/releases/tags/{tag}"))
+    asset = next(a for a in release["assets"] if a["name"] == ASSET)
+    digest = asset.get("digest") or ""
+    if not digest.startswith("sha256:"):
+        raise RuntimeError(f"no sha256 digest published for {ASSET} in {tag}")
+    data = fetch(asset["browser_download_url"])
+    if hashlib.sha256(data).hexdigest() != digest.removeprefix("sha256:"):
+        raise RuntimeError(f"{ASSET} {tag} does not match its published sha256")
+
+    tmp = dest.with_name(".auth_oidc.new")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        for name in zf.namelist():
+            if name.startswith("/") or ".." in Path(name).parts:
+                raise RuntimeError(f"unsafe path in {ASSET}: {name}")
+        zf.extractall(tmp)
+    got = json.loads((tmp / "manifest.json").read_text())
+    if got.get("domain") != "auth_oidc" or got.get("version") != want:
+        raise RuntimeError(f"unexpected manifest in {ASSET}: {got.get('domain')} {got.get('version')}")
+
+    shutil.rmtree(dest, ignore_errors=True)
+    tmp.rename(dest)
+    log(f"installed auth_oidc {want}")
+
+
+def set_trusted_proxies(proxies: list[str]) -> None:
+    path = CONFIG / ".storage" / "http"
+    if not path.exists():
+        log("no .storage/http yet (first start); trusted proxies apply from the next start")
+        return
+    doc = json.loads(path.read_text())
+    stable = doc["data"]["stable"]
+    if stable.get("use_x_forwarded_for") is True and stable.get("trusted_proxies") == proxies:
+        log("trusted proxies already set")
+        return
+    stable["use_x_forwarded_for"] = True
+    stable["trusted_proxies"] = proxies
+    tmp = path.with_name("http.bootstrap.tmp")
+    tmp.write_text(json.dumps(doc, indent=2))
+    os.replace(tmp, path)
+    log(f"set trusted proxies {proxies}")
+
+
+def main() -> int:
+    steps = (
+        ("auth_oidc", lambda: install_auth_oidc(os.environ["AUTH_OIDC_VERSION"])),
+        ("trusted proxies", lambda: set_trusted_proxies(os.environ["TRUSTED_PROXIES"].split(","))),
+    )
+    for name, step in steps:
+        try:
+            step()
+        except Exception as exc:  # never block Home Assistant from starting
+            log(f"WARNING: {name} not applied: {exc}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

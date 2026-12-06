@@ -5,44 +5,37 @@
 - **History:** the recorder writes to the CloudNativePG cluster `home-assistant-db`.
 - **Login:** Home Assistant's own login, plus Authentik through the [hass-oidc-auth](https://github.com/christiaangoossens/hass-oidc-auth) integration. There is no Envoy auth in front, so the companion apps and long-lived tokens keep working.
 
+## Managed in git
+
+All of this comes from this directory, through Flux:
+
+- **`app/resources/configuration.yaml`:** mounted read-only over `/config/configuration.yaml`. It sets the recorder, the `auth_oidc` (Authentik) settings and the UI includes. Reloader restarts HA when it changes.
+- **`app/resources/bootstrap.py`:** an init container, run before HA starts, for what HA keeps outside `configuration.yaml`:
+    - It installs hass-oidc-auth at `AUTH_OIDC_VERSION` (pinned in `app/helmrelease.yaml`, updated by Renovate), checked against the sha256 GitHub publishes for the release. Don't install it from the Marketplace.
+    - It sets the trusted proxies (`TRUSTED_PROXIES`, the pod network Envoy runs in). Since HA 2026.8 these live only in `.storage/http`.
+
+Automations, scripts and scenes made in the UI stay on the `/config` volume.
+
 ## Before the first deploy
 
 1. Connect k8s-0 to a switch port that carries VLAN 20 tagged, with the node network (10.42.15.0/24) untagged.
-2. Apply the Talos change that creates `bond0.20`: `mise run //talos:apply-node k8s-0`. It shows a diff first.
+2. Merge the Talos change that creates `bond0.20`, then apply it from `main`: `mise run //talos:apply-node k8s-0`. It shows a diff first.
 
 Until `bond0.20` exists, the pod stays in ContainerCreating with a Multus/macvlan error.
 
-## After the first start
+## First start
 
-These settings live in `/config`, not in this repository.
+1. Open `http://10.42.20.210:8123` and finish onboarding. The owner account you create here is the local fallback login. Keep it, and don't remove the `homeassistant` auth provider.
+2. Restart HA once: `kubectl -n default rollout restart deploy/home-assistant`. On a fresh volume, `.storage/http` only exists after the first start, so the trusted proxies apply from the second start; `https://hass.<domain>` returns 400 until then.
+3. Log in at `https://hass.<domain>` with **Authentik**.
+4. **Companion app:** sign in with the code shown in the app, at `https://hass.<domain>/auth/oidc/device`.
 
-1. Open `https://hass.<domain>` and finish onboarding. The owner account you create here is the local fallback login.
-2. Trust Envoy: Settings → System → Network → HTTP server.
-    - Turn on **Trust X-Forwarded-For**.
-    - Add the pod network `10.242.0.0/16` to **Trusted proxies**.
-      Requests through Envoy are blocked until this is set.
-3. Add this to `/config/configuration.yaml`, then restart:
+## Users
 
-    ```yaml
-    recorder:
-        db_url: !env_var HASS_DB_URL
-
-    auth_oidc:
-        client_id: home-assistant
-        discovery_url: https://auth.<domain>/application/o/home-assistant/.well-known/openid-configuration
-        display_name: Authentik
-        features:
-            # Authentik sends groups in the profile scope; it has no "groups" scope
-            include_groups_scope: false
-        roles:
-            admin: home-assistant-admins
-    ```
-
-4. Install **OpenID Connect/SSO Authentication** (hass-oidc-auth) from HA's built-in **Marketplace**, then restart. Since 2026.12 the Marketplace replaces HACS; don't install HACS separately.
-5. Log in with **Authentik** as `stefan`. You become an HA admin, because hass-oidc-auth reads the role only when it first creates the user.
-6. **Companion app:** sign in with the code shown in the app, at `https://hass.<domain>/auth/oidc/device`.
-
-Keep the local owner login as a fallback. Don't remove the `homeassistant` auth provider.
+- **Admins:** members of the Authentik group `home-assistant-admins` (`stefan`).
+- **Normal users:** members of `home-assistant-users`. Their account is created by the blueprint, with username, display name and e-mail taken from `HASS_USER_*` in `authentik-secret`. Edit those with `sops kubernetes/apps/security/authentik/app/secret.sops.yaml`.
+- **A new user's first login:** print a one-time link with `mise run //kubernetes:authentik-recovery-link <username>`. With that link they set a password and enrol a passkey or e-mail code, then sign in to HA with **Authentik**.
+- **Roles are set once:** hass-oidc-auth assigns the HA role only when it creates the HA user, on first login. To change it later, use Settings → People in HA.
 
 ## Devices
 

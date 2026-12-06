@@ -1,3 +1,12 @@
 [tasks.reconcile]
 description = "Force Flux to pull in changes from your Git repository"
 run = "flux --namespace flux-system reconcile kustomization flux-system --with-source"
+
+# Users are declared in the Authentik blueprints without a password; this prints
+# a one-time link for the first login (or to reset a lost password).
+[tasks.authentik-recovery-link]
+description = "Print a one-time Authentik login link for a user (valid 60 minutes)"
+usage = '''
+arg "<username>" help="Authentik username"
+'''
+run = 'kubectl --namespace security exec deploy/authentik-worker -- ak create_recovery_key 60 "${usage_username}"'

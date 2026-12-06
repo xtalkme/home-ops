@@ -285,7 +285,8 @@ data:
 
   # OIDC client for Home Assistant's hass-oidc-auth integration. Public client
   # (PKCE, no secret), as that integration recommends. Members of
-  # home-assistant-admins become HA admins when their HA user is first created.
+  # home-assistant-admins become HA admins when their HA user is first created;
+  # members of home-assistant-users become normal users.
   app-home-assistant.yaml: |
     version: 1
     metadata:
@@ -335,10 +336,37 @@ data:
         attrs:
           users:
             - !Find [authentik_core.user, [username, stefan]]
-      # Without a binding every user may use the app; this limits it to the group
+      # Household member with a normal (non-admin) Home Assistant account. Not an
+      # Authentik admin, and no access to other apps. Username, name and e-mail
+      # (the MFA mailbox) come from authentik-secret (HASS_USER_*). No password
+      # here: set it via a one-time recovery link (ak create_recovery_key 60 <username>).
+      - model: authentik_core.user
+        id: hass-user
+        identifiers:
+          username: !Env HASS_USER_USERNAME
+        attrs:
+          name: !Env HASS_USER_NAME
+          email: !Env HASS_USER_EMAIL
+          type: internal
+          is_active: true
+      # hass-oidc-auth only lets in members of this group or home-assistant-admins
+      - model: authentik_core.group
+        id: home-assistant-users
+        identifiers:
+          name: home-assistant-users
+        attrs:
+          users:
+            - !KeyOf hass-user
+      # Without a binding every user may use the app; these limit it to the two groups
       - model: authentik_policies.policybinding
         identifiers:
           target: !KeyOf home-assistant-app
           group: !KeyOf home-assistant-admins
         attrs:
           order: 0
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf home-assistant-app
+          group: !KeyOf home-assistant-users
+        attrs:
+          order: 1

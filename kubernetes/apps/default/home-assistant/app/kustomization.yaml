@@ -3,3 +3,17 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ./helmrelease.yaml
+# Fixed names (Reloader restarts the pod when they change)
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: home-assistant-config
+    files:
+      - ./resources/configuration.yaml
+  - name: home-assistant-bootstrap
+    files:
+      - ./resources/bootstrap.py
+    options:
+      annotations:
+        # Python, not Flux variables
+        kustomize.toolkit.fluxcd.io/substitute: disabled
