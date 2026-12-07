@@ -22,12 +22,13 @@ spec:
         enabled: true
         storageClassName: ceph-block
         size: 20Gi
+      # Peak working set ~965Mi, at the old 1Gi limit
       resources:
         requests:
           cpu: 50m
-          memory: 128Mi
+          memory: 256Mi
         limits:
-          memory: 1Gi
+          memory: 2Gi
       serviceMonitor:
         enabled: true
     dashboards:
@@ -37,13 +38,14 @@ spec:
         grafana_dashboard: "1"
     vector:
       enabled: true
-      # 256Mi was OOM-killed on every start while catching up on existing logs
+      # 256Mi was OOM-killed on every start while catching up on existing logs;
+      # after a node reboot it still peaked at ~825Mi, so leave headroom above 1Gi
       resources:
         requests:
           cpu: 20m
           memory: 128Mi
         limits:
-          memory: 1Gi
+          memory: 1536Mi
       # Feeds the bundled Vector dashboard
       podMonitor:
         enabled: true

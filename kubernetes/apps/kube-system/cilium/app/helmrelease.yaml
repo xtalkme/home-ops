@@ -57,12 +57,25 @@ spec:
         serviceMonitor:
           enabled: true
       replicas: 1
+      # Peak working set ~150Mi
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 512Mi
       rollOutPods: true
     prometheus:
       enabled: true
       serviceMonitor:
         enabled: true
         trustCRDsExist: true
+    # Request only, no memory limit: an OOM-killed agent takes the node's
+    # networking down with it. Peak working set ~650Mi.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
     rollOutCiliumPods: true
     routingMode: native
     securityContext:

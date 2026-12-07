@@ -13,6 +13,13 @@ spec:
   interval: 1h
   values:
     controller:
+      # Peak working set ~70Mi
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 256Mi
       serviceMonitor:
         create: true
     # Keep the VolumeSnapshot CRDs on uninstall, or every VolumeSnapshot is deleted with them

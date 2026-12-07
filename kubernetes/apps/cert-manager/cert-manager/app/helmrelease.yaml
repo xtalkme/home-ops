@@ -12,6 +12,14 @@ spec:
         tag: v1.21.3
   interval: 1h
   values:
+    # Limits are ~3x the peak working set (controller and cainjector ~90Mi, webhook ~65Mi)
+    cainjector:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
     crds:
       enabled: true
     replicaCount: 1
@@ -20,3 +28,16 @@ spec:
     prometheus:
       servicemonitor:
         enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+    webhook:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi

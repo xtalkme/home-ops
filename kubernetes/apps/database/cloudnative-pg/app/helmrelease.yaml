@@ -17,3 +17,10 @@ spec:
       create: true
     monitoring:
       podMonitorEnabled: true
+    # Peak working set ~100Mi
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi

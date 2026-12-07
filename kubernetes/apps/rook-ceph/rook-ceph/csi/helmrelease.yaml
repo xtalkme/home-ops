@@ -23,8 +23,36 @@ spec:
           name: rook-csi-operator-image-set-configmap
         nodePlugin:
           priorityClassName: system-node-critical
+          # Peak working set: plugin ~45Mi, registrar ~8Mi, log-rotator ~3Mi
+          resources:
+            logRotator: &small
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+            plugin:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            registrar: *small
         controllerPlugin:
           priorityClassName: system-cluster-critical
+          # Peak working set of every sidecar and the plugin is under ~70Mi
+          resources:
+            attacher: &sidecar
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            logRotator: *small
+            plugin: *sidecar
+            provisioner: *sidecar
+            resizer: *sidecar
+            snapshotter: *sidecar
     # Driver names must match the provisioners in Rook's StorageClasses and VolumeSnapshotClasses
     drivers:
       rbd:
