@@ -1,0 +1,30 @@
+---
+# The Ceph dashboard can create and delete pools, so the gateway demands an
+# Authentik session (rook-admins only) before the dashboard's own login. Envoy
+# runs the OIDC Authorization Code flow (with PKCE) and keeps the session in
+# encrypted cookies.
+# No dependsOn on authentik: Authentik's database lives on Ceph, so that would be
+# a cycle. Until Authentik is up the dashboard is simply unreachable.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: rook-ceph-dashboard
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: rook-ceph-dashboard
+  oidc:
+    provider:
+      issuer: https://auth.${SECRET_DOMAIN}/application/o/rook/
+    clientID: rook
+    clientSecret:
+      name: rook-oidc
+    redirectURL: https://rook.${SECRET_DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    scopes:
+      - openid
+      - email
+      - profile
+      - offline_access
+    refreshToken: true
