@@ -139,12 +139,13 @@ spec:
           envoy-overview:
             gnetId: 24459
             revision: 3
+      # Peak working set ~450Mi, too close to the old 512Mi limit
       resources:
         requests:
           cpu: 50m
           memory: 256Mi
         limits:
-          memory: 512Mi
+          memory: 1Gi
       route:
         main:
           enabled: true
@@ -155,3 +156,43 @@ spec:
             - name: envoy-internal
               namespace: network
               sectionName: https
+      # Dashboard and datasource sidecars, peak working set ~95Mi each
+      sidecar:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+    # Peak working set ~80Mi
+    kube-state-metrics:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+    # Peak working set ~35Mi
+    prometheus-node-exporter:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+    prometheusOperator:
+      # config-reloader sidecar in the Prometheus pod, peak working set ~20Mi
+      prometheusConfigReloader:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+      # Peak working set ~90Mi
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi

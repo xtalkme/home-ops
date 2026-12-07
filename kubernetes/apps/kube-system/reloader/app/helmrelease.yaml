@@ -14,6 +14,14 @@ spec:
   values:
     fullnameOverride: reloader
     reloader:
+      deployment:
+        # Peak working set ~80Mi
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
       readOnlyRootFileSystem: true
       reloadStrategy: annotations
       podMonitor:

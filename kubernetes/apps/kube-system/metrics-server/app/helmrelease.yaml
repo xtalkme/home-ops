@@ -18,5 +18,12 @@ spec:
       - --kubelet-request-timeout=2s
     metrics:
       enabled: true
+    # Peak working set ~90Mi
+    resources:
+      requests:
+        cpu: 20m
+        memory: 100Mi
+      limits:
+        memory: 256Mi
     serviceMonitor:
       enabled: true

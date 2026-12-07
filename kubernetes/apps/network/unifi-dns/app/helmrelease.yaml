@@ -48,8 +48,22 @@ spec:
             port: http-webhook
           initialDelaySeconds: 10
           timeoutSeconds: 5
+        # Peak working set ~45Mi
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
     triggerLoopOnEvent: true
     policy: sync
+    # Same chart as cloudflare-dns, which peaks at ~115Mi
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
     sources: ["gateway-httproute", "service"]
     txtPrefix: k8s.main.%{record_type}-
     txtOwnerId: main
