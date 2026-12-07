@@ -42,11 +42,13 @@ spec:
                   periodSeconds: 30
               readiness: *probes
             resources:
+              # No CPU limit, so it can use idle cores; the request reserves
+              # about its usual load. The memory limit leaves room for browser tabs.
               requests:
-                cpu: 500m
-                memory: 1Gi
+                cpu: 1500m
+                memory: 2Gi
               limits:
-                memory: 4Gi
+                memory: 8Gi
                 # Mounts /dev/dri without hostPath or privileged mode
                 gpu.intel.com/i915: 1
     service:
