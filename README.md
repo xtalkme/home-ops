@@ -204,12 +204,12 @@ These guidelines are a baseline, not a guarantee: **test and benchmark** your ha
     nmap -Pn -n -p 443 ${gateways_internal} ${gateways_external} -vv
     ```
 
-4. Check you can resolve DNS for `echo`, this should resolve to `${gateways_external}` (or `${gateways_internal}` when `ingress.mode` is `"none"`):
+4. Check you can resolve DNS for `flux-webhook`, this should resolve to `${gateways_external}` (skip this when `webhook_provider` is `"none"`):
 
     📍 _The variables are only placeholders, replace them with your actual values_
 
     ```sh
-    dig @${gateways_dns} echo.${domain_name}
+    dig @${gateways_dns} flux-webhook.${domain_name}
     ```
 
 5. Check the status of your wildcard `Certificate`:
@@ -220,12 +220,12 @@ These guidelines are a baseline, not a guarantee: **test and benchmark** your ha
 
 ### 🌐 Public DNS
 
-📍 _Only applies when `ingress.mode` is `"cloudflare-tunnel"` or `"direct"`. With `"none"` there is no `envoy-external` gateway or public DNS: `echo` uses `envoy-internal` and resolves only through [Home DNS](#-home-dns), and `flux-webhook` is skipped unless you set `webhook_provider` explicitly (e.g. for a Git host on your LAN)._
+📍 _Only applies when `ingress.mode` is `"cloudflare-tunnel"` or `"direct"`. With `"none"` there is no `envoy-external` gateway or public DNS, and `flux-webhook` is skipped unless you set `webhook_provider` explicitly (e.g. for a Git host on your LAN)._
 
 > [!TIP]
 > Use the `envoy-external` gateway on `HTTPRoutes` to make applications public to the internet. These are also accessible on your private network once you set up split DNS.
 
-With `dns.provider = "cloudflare"`, the `cloudflare-dns` application ([external-dns](https://github.com/kubernetes-sigs/external-dns)) in the `network` namespace will handle creating public DNS records; with `"none"` you create them at your DNS host yourself. By default, `echo` and `flux-webhook` (unless `webhook_provider = "none"`) are the only subdomains reachable from the public internet. In order to make additional applications public you must **set the correct gateway** like in the HelmRelease for `echo`.
+With `dns.provider = "cloudflare"`, the `cloudflare-dns` application ([external-dns](https://github.com/kubernetes-sigs/external-dns)) in the `network` namespace will handle creating public DNS records; with `"none"` you create them at your DNS host yourself. By default, `flux-webhook` (unless `webhook_provider = "none"`) is the only subdomain reachable from the public internet. In order to make additional applications public you must **set the correct gateway** like in the HelmRelease for `webtop`.
 
 ### 🏠 Home DNS
 
@@ -467,9 +467,9 @@ There's a lot to absorb here, especially if you're new to these tools, so take t
 
 ### Applications
 
-When you add an application, copy an existing `ks.yaml` such as `kubernetes/apps/default/echo/ks.yaml`. Each Flux `Kustomization` must set `spec.patches`, even as `patches: []`, because Flux adds the `HelmRelease` defaults to this list. If one `Kustomization` omits it, the `flux-system` Kustomization fails to build and Flux does not apply changes under `kubernetes/apps`. The error is `add operation does not apply: doc is missing path: "/spec/patches/0": missing value`.
+When you add an application, copy an existing `ks.yaml` such as `kubernetes/apps/default/bambuddy/ks.yaml`. Each Flux `Kustomization` must set `spec.patches`, even as `patches: []`, because Flux adds the `HelmRelease` defaults to this list. If one `Kustomization` omits it, the `flux-system` Kustomization fails to build and Flux does not apply changes under `kubernetes/apps`. The error is `add operation does not apply: doc is missing path: "/spec/patches/0": missing value`.
 
-The `ArtifactGenerator` in `kubernetes/apps/flux-system/artifactgenerator.yaml` publishes one `ExternalArtifact` for each `kubernetes/apps/<namespace>/<app>` directory in the `<namespace>` namespace. Each artifact holds the application and a copy of `kubernetes/components`, so a commit only reconciles the applications whose files changed. `spec.path` and every file that it references must be inside the application directory or `kubernetes/components`. In your `ks.yaml`, set `spec.sourceRef.name` to the application directory name, for example `echo` for `kubernetes/apps/default/echo`, and leave out `spec.sourceRef.namespace`. Name each application directory with lowercase letters, digits and `-` only. For example, a `_` in the name stops the `ArtifactGenerator`, and then no application gets updates.
+The `ArtifactGenerator` in `kubernetes/apps/flux-system/artifactgenerator.yaml` publishes one `ExternalArtifact` for each `kubernetes/apps/<namespace>/<app>` directory in the `<namespace>` namespace. Each artifact holds the application and a copy of `kubernetes/components`, so a commit only reconciles the applications whose files changed. `spec.path` and every file that it references must be inside the application directory or `kubernetes/components`. In your `ks.yaml`, set `spec.sourceRef.name` to the application directory name, for example `bambuddy` for `kubernetes/apps/default/bambuddy`, and leave out `spec.sourceRef.namespace`. Name each application directory with lowercase letters, digits and `-` only. For example, a `_` in the name stops the `ArtifactGenerator`, and then no application gets updates.
 
 If an application uses a CRD that another application adds in the same commit, its first apply can fail. Flux retries it after 2 minutes. The `flux-system` Kustomization sets this `retryInterval` on every `Kustomization` and replaces a value in your own `ks.yaml`.
 
