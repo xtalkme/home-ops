@@ -65,14 +65,13 @@ spec:
                 metadata:
                   client: hermes
                 allowedModels:
-                  - qwen2.5-coder:7b
+                  - qwen3.5:9b
         models:
           # Ollama on the GPU machine outside the cluster; it needs no key.
           # Context length (64k, Hermes' minimum) is set on the Ollama server
-          - name: qwen2.5-coder:7b
+          - name: qwen3.5:9b
             provider: openAI
             params:
               apiKey: ollama
               baseUrl: http://10.42.10.84:11434/v1
-              # Pulled on that machine as :latest, which is the 7b
-              model: qwen2.5-coder:latest
+              model: qwen3.5:9b
