@@ -9,7 +9,7 @@ spec:
     spec:
       url: oci://ghcr.io/rook/rook-ceph
       ref:
-        tag: 1.21.3
+        tag: 1.21.4
   interval: 1h
   values:
     # Never disable once installed: the CephCluster and its data go with the CRDs
