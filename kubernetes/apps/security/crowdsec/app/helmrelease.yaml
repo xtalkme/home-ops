@@ -55,14 +55,18 @@ spec:
         serviceMonitor:
           enabled: true
     agent:
-      # Pod logs on the node, by pod name; program selects the parser
+      # Pod logs on the node, by pod name; program selects the parser.
+      # The files are symlinks into /var/log/pods, where inotify misses log
+      # rotation, so they are polled instead.
       acquisition:
         - namespace: network
           podName: envoy-external-*
           program: envoy-json
+          poll_without_inotify: true
         - namespace: security
           podName: authentik-server-*
           program: authentik
+          poll_without_inotify: true
       env:
         # Hub items, installed when the agent starts
         - name: COLLECTIONS
