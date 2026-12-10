@@ -1,6 +1,7 @@
 ---
 # Read-only: the built-in view role (Flux and cert-manager aggregate into it;
-# it has no Secrets) plus the CRDs, which view leaves out
+# it has no Secrets) plus what view leaves out: CRDs, the Flux Operator's
+# kinds, namespaces and nodes
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
@@ -21,6 +22,10 @@ metadata:
 rules:
   - apiGroups: ["apiextensions.k8s.io"]
     resources: ["customresourcedefinitions"]
+    verbs: ["get", "list", "watch"]
+  # The Flux Operator's own kinds; its view role covers only ResourceSets
+  - apiGroups: ["fluxcd.controlplane.io"]
+    resources: ["*"]
     verbs: ["get", "list", "watch"]
   - apiGroups: [""]
     resources: ["namespaces", "nodes"]
