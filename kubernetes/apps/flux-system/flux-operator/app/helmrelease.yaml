@@ -1,4 +1,6 @@
 ---
+# Flux Operator, plus its Flux Status web UI on envoy-internal. The UI logs in
+# through Authentik and acts as the user: see clusterrolebinding.yaml.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -14,3 +16,33 @@ spec:
   values:
     serviceMonitor:
       create: true
+    web:
+      config:
+        baseURL: https://flux.${SECRET_DOMAIN}
+        authentication:
+          type: OAuth2
+          oauth2:
+            # Authentik provider "flux"; only the flux-admins group may use it
+            provider: OIDC
+            clientID: flux
+            issuerURL: https://auth.${SECRET_DOMAIN}/application/o/flux/
+            # Authentik has no "groups" scope; profile carries the groups claim
+            scopes:
+              - openid
+              - email
+              - profile
+              - offline_access
+      # Internal only: cloudflare-dns publishes envoy-external routes alone
+      httpRoute:
+        enabled: true
+        hostnames:
+          - flux.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+  valuesFrom:
+    - kind: Secret
+      name: flux-web-secret
+      valuesKey: client-secret
+      targetPath: web.config.authentication.oauth2.clientSecret
