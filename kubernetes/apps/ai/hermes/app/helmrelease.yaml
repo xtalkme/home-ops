@@ -60,6 +60,9 @@ spec:
               - run
             env:
               TZ: Europe/Amsterdam
+              # An emptyDir is root-owned (group via fsGroup), and s6-overlay
+              # refuses such a /run when it cannot chown it as non-root
+              S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: "1"
               # Hermes' client key for the agentgateway; it holds no
               # provider credentials itself
               AGENTGATEWAY_API_KEY:
