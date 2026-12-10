@@ -1,0 +1,44 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // Renovate merges only once every check on the PR is green (ignoreTests: false)
+  packageRules: [
+    {
+      description: "Auto-merge trusted OCI digests",
+      matchDatasources: ["docker"],
+      matchUpdateTypes: ["digest"],
+      matchPackageNames: [
+        "ghcr.io/home-operations/**",
+        "ghcr.io/bjw-s/**",
+        "ghcr.io/bjw-s-labs/**",
+      ],
+      automerge: true,
+      automergeType: "pr",
+      ignoreTests: false,
+    },
+    {
+      description: "Auto-merge high-cadence OCI packages weekly",
+      matchDatasources: ["docker"],
+      matchUpdateTypes: ["minor", "patch"],
+      matchPackageNames: ["/kube-prometheus-stack/"],
+      automerge: true,
+      automergeType: "pr",
+      ignoreTests: false,
+      schedule: ["before 6am on Monday"],
+    },
+    {
+      description: "Auto-merge Renovate presets",
+      matchManagers: ["renovate-config"],
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: true,
+      automergeType: "branch",
+      ignoreTests: true,
+    },
+    {
+      // Last, so nothing above can switch it on: a Talos or Kubernetes bump
+      // is followed by a hand-run upgrade (mise run talos:upgrade / upgrade-k8s)
+      description: "Never auto-merge Talos or Kubernetes",
+      matchPackageNames: ["siderolabs/talos", "ghcr.io/siderolabs/kubelet", "talosctl"],
+      automerge: false,
+    },
+  ],
+}
