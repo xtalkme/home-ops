@@ -1,7 +1,8 @@
 ---
 # Only envoy-internal reaches the Webapp. The agent itself reaches only the
-# model and tool gateway and, for sign-in checks, Authentik through
-# envoy-external: no internet and no other cluster services
+# model and tool gateway, SearXNG/Firecrawl, PyPI (for the Python packages
+# Hermes installs on first use) and, for sign-in checks, Authentik through
+# envoy-external: no other internet and no other cluster services
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -28,6 +29,11 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
+          # Lookups go through Cilium's DNS proxy so the toFQDNs rule below
+          # learns which IPs belong to the PyPI names
+          rules:
+            dns:
+              - matchPattern: "*"
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
@@ -55,6 +61,15 @@ spec:
       toPorts:
         - ports:
             - port: "3002"
+              protocol: TCP
+    # PyPI: Hermes installs some optional Python packages (e.g. firecrawl-py
+    # for web_extract) on first use into /opt/data/installs on its PVC
+    - toFQDNs:
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
+      toPorts:
+        - ports:
+            - port: "443"
               protocol: TCP
     # auth.${SECRET_DOMAIN} (see the pod's hostAliases)
     - toEndpoints:
