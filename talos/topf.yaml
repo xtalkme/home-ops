@@ -21,3 +21,19 @@ nodes:
       mtu: 1500
       encryptDisk: false
       kernelModules: []
+  # Minisforum MS-01. Worker: k8s-0 stays the only control plane (two etcd
+  # members would make the API less available, not more).
+  - host: "k8s-1"
+    ip: "10.42.15.64"
+    role: worker
+    # Same schematic as k8s-0: i915 (Alder Lake-P Iris Xe) and intel-ucode
+    schematicId: "f1aa4c421d3bba2369469636b3efcca4b2b098f3b0f90f4d02f2ac433d92d70e"
+    data:
+      # By serial: here nvme0n1 is the Samsung 990 PRO meant for Ceph, and the
+      # install disk (PNY CS1030 250GB) is nvme1n1
+      installDisk: ""
+      installDiskSerial: "PNB39259030620100024"
+      macAddr: "38:05:25:31:5d:d1"
+      mtu: 1500
+      encryptDisk: false
+      kernelModules: []
