@@ -42,8 +42,13 @@ spec:
         - ports:
             - port: "9978"
               protocol: TCP
+    # CoreDNS answers with autopath: the first search-path query
+    # (api.anthropic.com.ai.svc.cluster.local) gets a CNAME to the real name,
+    # and Cilium ties the addresses to the name that was asked. So both names
+    # are needed; the second exists only inside the cluster
     - toFQDNs:
         - matchName: api.anthropic.com
+        - matchName: api.anthropic.com.ai.svc.cluster.local
       toPorts:
         - ports:
             - port: "443"
