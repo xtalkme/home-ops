@@ -7,19 +7,72 @@ spec:
   chart:
     kind: OCIRepository
     spec:
-      url: oci://cr.agentgateway.dev/charts/agentgateway
+      url: oci://cr.agentgateway.dev/charts/agentgateway-standalone
       ref:
         tag: v1.8.1
   interval: 1h
   values:
-    # The controller creates the GatewayClass agentgateway and deploys one proxy
-    # per Gateway of that class
+    # One pod that serves the static config below; no controller or CRDs
+    nameOverride: agentgateway
+    fullnameOverride: agentgateway
+    mode: readonly
+    extraEnv:
+      - name: HERMES_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-secret
+            key: HERMES_API_KEY
+    gateway:
+      service:
+        type: ClusterIP
+        ports:
+          - name: llm
+            port: 8080
+            targetPort: 8080
+            protocol: TCP
     monitoring:
-      # Controller ServiceMonitor, proxy PodMonitor and the bundled dashboard
+      # PodMonitor on the metrics port 15020
       enabled: true
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
     resources:
       requests:
         cpu: 20m
-        memory: 128Mi
+        memory: 64Mi
       limits:
         memory: 512Mi
+    config:
+      config:
+        adminAddr: "off"
+        statsAddr: 0.0.0.0:15020
+        readinessAddr: 0.0.0.0:15021
+        metrics:
+          fields:
+            add:
+              # One value per key in llm.policies.apiKey.keys
+              client: apiKey.client
+      llm:
+        port: 8080
+        policies:
+          # Every client has its own key and model list; the upstream
+          # credentials stay here
+          apiKey:
+            mode: strict
+            keys:
+              - key: $HERMES_API_KEY
+                metadata:
+                  client: hermes
+                allowedModels:
+                  - qwen2.5-coder:7b
+        models:
+          # Ollama on the GPU machine outside the cluster; it needs no key.
+          # Context length (64k, Hermes' minimum) is set on the Ollama server
+          - name: qwen2.5-coder:7b
+            provider: openAI
+            params:
+              apiKey: ollama
+              baseUrl: http://10.42.10.84:11434/v1
+              # Pulled on that machine as :latest, which is the 7b
+              model: qwen2.5-coder:latest
