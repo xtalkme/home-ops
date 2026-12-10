@@ -28,6 +28,7 @@ spec:
                 - flux.${SECRET_DOMAIN}
                 - grafana.${SECRET_DOMAIN}
                 - hass.${SECRET_DOMAIN}
+                - hubble.${SECRET_DOMAIN}
                 - rook.${SECRET_DOMAIN}
         containers:
           app:

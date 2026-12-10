@@ -33,7 +33,86 @@ spec:
     envoy:
       enabled: false
     hubble:
-      enabled: false
+      enabled: true
+      # Flows are kept in memory only (the last ~4k per node). For history, the
+      # flow log below summarises them per minute into the agent's stdout,
+      # where Vector ships them to VictoriaLogs. It is a dynamic exporter: the
+      # agent re-reads its ConfigMap, and a bad entry is logged, not fatal
+      export:
+        dynamic:
+          enabled: true
+          config:
+            content:
+              - name: connections
+                filePath: stdout
+                # One line per distinct connection per minute, with counts
+                aggregationInterval: 60s
+                fieldAggregate:
+                  - verdict
+                  - drop_reason_desc
+                  - traffic_direction
+                  - source.namespace
+                  - source.workloads
+                  - source.identity
+                  - destination.namespace
+                  - destination.workloads
+                  - destination.identity
+                  - destination_names
+                  - IP.destination
+                  - l4.TCP.destination_port
+                  - l4.UDP.destination_port
+                # Replies belong to a connection already counted
+                excludeFilters:
+                  - reply:
+                      - true
+      metrics:
+        enabled:
+          - dns:query;ignoreAAAA
+          - drop:sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity
+          - tcp
+          - flow
+          - port-distribution
+          - icmp
+          # Policy verdicts per workload, for alerts once policies deny traffic
+          - policy:sourceContext=app|workload-name|pod|reserved-identity;destinationContext=app|workload-name|pod|dns|reserved-identity;labelsContext=source_namespace,destination_namespace
+        enableOpenMetrics: true
+        serviceMonitor:
+          enabled: true
+        dashboards:
+          enabled: true
+      relay:
+        enabled: true
+        prometheus:
+          enabled: true
+          serviceMonitor:
+            enabled: true
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 256Mi
+      tls:
+        auto:
+          # The helm method reuses its first certificates and never renews
+          # them; this job renews them every four months
+          method: cronJob
+      ui:
+        enabled: true
+        backend:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+        frontend:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
     ipam:
       mode: kubernetes
     ipv4NativeRoutingCIDR: "10.242.0.0/16"
