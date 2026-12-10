@@ -15,5 +15,14 @@ configMapGenerator:
       annotations:
         # Grafana's own ${...} variables must not be replaced by Flux
         kustomize.toolkit.fluxcd.io/substitute: disabled
+  # CrowdSec: status and log pipeline (Prometheus), bans per IP (VictoriaLogs)
+  - name: crowdsec-dashboard
+    files:
+      - ./dashboards/crowdsec.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
 generatorOptions:
   disableNameSuffixHash: true
