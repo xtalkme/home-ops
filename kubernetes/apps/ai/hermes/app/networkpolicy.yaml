@@ -31,7 +31,11 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
-            gateway.networking.k8s.io/gateway-name: agentgateway-proxy
+            app.kubernetes.io/name: agentgateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
     # auth.${SECRET_DOMAIN} (see the pod's hostAliases)
     - toEndpoints:
         - matchLabels:

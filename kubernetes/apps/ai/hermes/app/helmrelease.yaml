@@ -60,9 +60,13 @@ spec:
               - run
             env:
               TZ: Europe/Amsterdam
-              # Not a secret: the SDK needs some key, and agentgateway
-              # replaces it with the real one
-              ANTHROPIC_API_KEY: agentgateway-holds-the-key
+              # Hermes' client key for the agentgateway; it holds no
+              # provider credentials itself
+              AGENTGATEWAY_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: hermes-secret
+                    key: AGENTGATEWAY_API_KEY
             probes:
               liveness:
                 enabled: true

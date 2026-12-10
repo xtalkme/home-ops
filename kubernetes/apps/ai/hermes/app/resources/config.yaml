@@ -3,11 +3,22 @@
 _config_version: 57
 
 model:
-  provider: anthropic
-  default: claude-opus-5-5
-  # agentgateway (ai/agentgateway) adds the API key; Hermes accepts a custom
-  # Anthropic endpoint only when its path ends in /anthropic
-  base_url: http://agentgateway-proxy.ai.svc.cluster.local/anthropic
+  provider: agentgateway
+  default: qwen2.5-coder:14b
+
+# The agentgateway (ai/agentgateway) is the only model endpoint. Hermes signs
+# in with its own client key; the gateway decides which models that key may use
+providers:
+  agentgateway:
+    name: agentgateway
+    api: http://agentgateway.ai.svc.cluster.local:8080/v1
+    key_env: AGENTGATEWAY_API_KEY
+    transport: chat_completions
+    models:
+      qwen2.5-coder:14b:
+        # Must match OLLAMA_CONTEXT_LENGTH on the Ollama server; Hermes
+        # refuses to start a session below 64000
+        context_length: 65536
 
 webapp:
   enabled: true
