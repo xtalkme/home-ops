@@ -1,0 +1,42 @@
+---
+# The API key stays here: agents call the gateway without a key, and the
+# gateway sends this one to Anthropic as x-api-key
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: anthropic
+spec:
+  ai:
+    provider:
+      # No model set, so the model comes from each request
+      anthropic: {}
+  policies:
+    ai:
+      # Matched on the end of the path, so /anthropic/v1/messages is a
+      # Messages call; the gateway sends it to Anthropic's own path
+      routes:
+        /v1/messages: Messages
+        /v1/messages/count_tokens: AnthropicTokenCount
+    auth:
+      secretRef:
+        name: anthropic-secret
+---
+# Anthropic Messages API under /anthropic. Clients set their base URL to
+# http://agentgateway-proxy.ai.svc.cluster.local/anthropic: Hermes accepts a
+# custom Anthropic endpoint only when its path ends in /anthropic
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: anthropic
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /anthropic
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: anthropic

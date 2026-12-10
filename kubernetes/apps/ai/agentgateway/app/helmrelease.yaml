@@ -1,0 +1,25 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: agentgateway
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://cr.agentgateway.dev/charts/agentgateway
+      ref:
+        tag: v1.8.1
+  interval: 1h
+  values:
+    # The controller creates the GatewayClass agentgateway and deploys one proxy
+    # per Gateway of that class
+    monitoring:
+      # Controller ServiceMonitor, proxy PodMonitor and the bundled dashboard
+      enabled: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
