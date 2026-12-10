@@ -18,16 +18,20 @@ spec:
     monitoring:
       enabled: true
       createPrometheusRules: true
-    # Single-node cluster: every pool below uses size 1, so there is NO redundancy.
-    # When adding nodes: mon count 3, mgr count 2, allowMultiplePerNode false,
-    # pool sizes 3 with requireSafeReplicaSize true, and drop the cephConfig overrides.
+    # Two nodes, one OSD each: every pool keeps 2 copies, one per host
+    # (failureDomain: host), so losing a disk or a node's data loses nothing.
+    # Still one mon on k8s-0: two mons would need both up for quorum, which is
+    # worse than one. Ceph (like the Kubernetes API) stops while k8s-0 is down.
+    # With a third node: mon count 3, pool sizes 3, requireSafeReplicaSize true,
+    # and drop the cephConfig overrides.
     cephClusterSpec:
       mon:
         count: 1
         allowMultiplePerNode: true
+      # Active + standby, one per node; a mgr needs no quorum
       mgr:
-        count: 1
-        allowMultiplePerNode: true
+        count: 2
+        allowMultiplePerNode: false
         modules:
           - name: pg_autoscaler
             enabled: true
@@ -41,7 +45,8 @@ spec:
           bdev_async_discard_threads: "1"
           bdev_enable_discard: "true"
           mon_warn_on_pool_no_redundancy: "false"
-          osd_pool_default_size: "1"
+          # Pools Ceph creates on its own (e.g. by RGW) get 2 copies too
+          osd_pool_default_size: "2"
       crashCollector:
         disable: false
       resources:
@@ -72,6 +77,9 @@ spec:
           # skips the "_1" namespace link and any "-partN" links.
           - name: k8s-0
             devicePathFilter: ^/dev/disk/by-id/nvme-Samsung_SSD_980_PRO_2TB_[A-Z0-9]+$
+          # Same idea: the Talos disk is a PNY CS1030 (nvme1n1 here), the OSD disk the 990 PRO
+          - name: k8s-1
+            devicePathFilter: ^/dev/disk/by-id/nvme-Samsung_SSD_990_PRO_2TB_[A-Z0-9]+$
     route:
       dashboard:
         host:
@@ -81,11 +89,21 @@ spec:
             namespace: network
             sectionName: https
     cephBlockPools:
+      # Ceph's own .mgr pool (mgr module state); Rook manages it under this name
+      - name: builtin-mgr
+        spec:
+          name: .mgr
+          failureDomain: host
+          replicated:
+            size: 2
+            requireSafeReplicaSize: false
+        storageClass:
+          enabled: false
       - name: ceph-blockpool
         spec:
           failureDomain: host
           replicated:
-            size: 1
+            size: 2
             requireSafeReplicaSize: false
         storageClass:
           enabled: true
@@ -120,13 +138,13 @@ spec:
         spec:
           metadataPool:
             replicated:
-              size: 1
+              size: 2
               requireSafeReplicaSize: false
           dataPools:
             - name: data0
               failureDomain: host
               replicated:
-                size: 1
+                size: 2
                 requireSafeReplicaSize: false
           metadataServer:
             activeCount: 1
@@ -167,12 +185,12 @@ spec:
           metadataPool:
             failureDomain: host
             replicated:
-              size: 1
+              size: 2
               requireSafeReplicaSize: false
           dataPool:
             failureDomain: host
             replicated:
-              size: 1
+              size: 2
               requireSafeReplicaSize: false
             # bulk starts the pool at full PG count (128), which alone pushes a single OSD
             # past mon_max_pg_per_osd (250). Explicit "false": Rook does not unset a removed key.
