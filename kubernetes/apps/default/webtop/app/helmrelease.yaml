@@ -16,6 +16,15 @@ spec:
       webtop:
         # One desktop with one /config volume
         strategy: Recreate
+        # Resolve like a LAN client: the UniFi gateway answers for the
+        # envoy-internal hosts (grafana., flux., ...), which cluster DNS sends to
+        # 1.1.1.1, where they don't exist. Cluster service names (*.svc) do not
+        # resolve in the desktop.
+        pod:
+          dnsPolicy: None
+          dnsConfig:
+            nameservers:
+              - 10.42.15.1
         containers:
           app:
             image:
