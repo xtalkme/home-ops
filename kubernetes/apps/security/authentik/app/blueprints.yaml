@@ -553,3 +553,62 @@ data:
           group: !KeyOf hubble-users
         attrs:
           order: 0
+  app-hermes.yaml: |
+    version: 1
+    metadata:
+      name: home-ops - Hermes
+    entries:
+      # Creates the user stefan
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: home-ops - Webtop
+          required: true
+      - model: authentik_providers_oauth2.oauth2provider
+        id: hermes-provider
+        identifiers:
+          name: hermes
+        attrs:
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          client_type: public
+          client_id: hermes
+          redirect_uris:
+            - matching_mode: strict
+              url: https://hermes.${SECRET_DOMAIN}/auth/callback
+              redirect_uri_type: authorization
+          grant_types:
+            - authorization_code
+            - refresh_token
+          # offline_access is needed for a refresh token, which Hermes uses
+          # to renew the session silently
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-offline_access]]
+          # Hermes verifies the ID token signature (RS256)
+          signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      - model: authentik_core.application
+        id: hermes-app
+        identifiers:
+          slug: hermes
+        attrs:
+          name: Hermes
+          provider: !KeyOf hermes-provider
+          meta_launch_url: https://hermes.${SECRET_DOMAIN}
+          policy_engine_mode: any
+      - model: authentik_core.group
+        id: hermes-users
+        identifiers:
+          name: hermes-users
+        attrs:
+          users:
+            - !Find [authentik_core.user, [username, stefan]]
+      # Without a binding every user may use the app; this limits it to the group
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf hermes-app
+          group: !KeyOf hermes-users
+        attrs:
+          order: 0

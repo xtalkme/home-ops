@@ -9,3 +9,4 @@ components:
 resources:
   - ./namespace.yaml
   - ./agentgateway/ks.yaml
+  - ./hermes/ks.yaml
