@@ -36,7 +36,7 @@ spec:
             image:
               repository: ghcr.io/linuxserver/webtop
               # Selkies-based build (Ubuntu + XFCE); tags are <commit>-ls<N>, and N restarts per release
-              tag: ubuntu-xfce-9e7f69a8-ls14@sha256:4718e6027d91fe589f92e07794e7f9693426a6c42f8d65eaf5c742e32d231e0b
+              tag: ubuntu-xfce-ce206d66-ls292@sha256:908ffe1c103868d82e189927716eae13fc5b12a0974dff94ec188f9c6927c581
             env:
               PUID: 1000
               PGID: 1000
