@@ -80,6 +80,10 @@ dashboard:
       # Public PKCE client from the Authentik blueprint app-hermes.yaml
       issuer: https://auth.${SECRET_DOMAIN}/application/o/hermes/
       client_id: hermes
+      # The default "openid profile email" gets no refresh token from
+      # Authentik, so the login ends when the ID token expires (1 hour).
+      # offline_access adds one; the provider already allows the scope
+      scopes: openid profile email offline_access
   # Envoy's X-Forwarded-Proto/-For are trusted from pod addresses only; the
   # network policy lets just envoy-internal reach the Webapp
   trusted_proxies:
