@@ -71,9 +71,14 @@ spec:
       # Never two workers at once. During a rolling update both take tasks from
       # the shared queue, and the old one lacks newly added blueprint files:
       # it then fails "apply blueprint" with No such file, as app-flux and
-      # app-hubble did, until the hourly discovery retries them
+      # app-hubble did, until the hourly discovery retries them. The old pod
+      # stops before the new one starts. Not type Recreate: Helm's server-side
+      # apply keeps the existing rollingUpdate, which Recreate forbids
       deploymentStrategy:
-        type: Recreate
+        type: RollingUpdate
+        rollingUpdate:
+          maxSurge: 0
+          maxUnavailable: 1
       metrics:
         enabled: true
         serviceMonitor:
