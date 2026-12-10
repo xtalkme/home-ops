@@ -576,7 +576,7 @@ data:
     metadata:
       name: home-ops - Hermes
     entries:
-      # Creates the user stefan
+      # Creates the users stefan and stefan.home
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -623,6 +623,7 @@ data:
         attrs:
           users:
             - !Find [authentik_core.user, [username, stefan]]
+            - !Find [authentik_core.user, [username, stefan.home]]
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
         identifiers:
