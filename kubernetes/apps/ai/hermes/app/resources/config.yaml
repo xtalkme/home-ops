@@ -41,6 +41,15 @@ mcp_servers:
     headers:
       Authorization: Bearer $${AGENTGATEWAY_API_KEY}
 
+# Web tools through the cluster's own services: SearXNG searches, Firecrawl
+# fetches pages (SEARXNG_URL and FIRECRAWL_API_URL in the pod). No fallback
+# to free external services: Hermes itself has no internet
+web:
+  search_backend: searxng
+  extract_backend: firecrawl
+  keyless_fallback: false
+  keyless_rescue: false
+
 webapp:
   enabled: true
   # Reached by envoy-internal, not only on the pod's loopback

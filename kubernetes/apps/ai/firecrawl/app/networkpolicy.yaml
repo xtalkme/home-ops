@@ -1,0 +1,243 @@
+---
+# The API has no authentication of its own (USE_DB_AUTHENTICATION is not read
+# in v2), so who may reach it is decided here: Hermes only.
+# api, nuq-worker and playwright fetch pages from the internet, but never
+# from the cluster or the home network (private ranges are excluded).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: firecrawl-api
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: firecrawl
+      app.kubernetes.io/controller: api
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: hermes
+      toPorts:
+        - ports:
+            - port: "3002"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: postgres
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: valkey
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: playwright
+        - matchLabels:
+            app.kubernetes.io/name: searxng
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+            - port: "6379"
+              protocol: TCP
+            - port: "3000"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: firecrawl-nuq-worker
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: firecrawl
+      app.kubernetes.io/controller: nuq-worker
+  # No ingress (an empty rule turns on default deny); kubelet probes still
+  # pass
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: postgres
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: valkey
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: playwright
+        - matchLabels:
+            app.kubernetes.io/name: searxng
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+            - port: "6379"
+              protocol: TCP
+            - port: "3000"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+---
+# The background workers only talk to the queue database and Valkey
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: firecrawl-workers
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["firecrawl"]
+      - key: app.kubernetes.io/controller
+        operator: In
+        values: ["nuq-reconciler-worker", "queue-worker"]
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: postgres
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: valkey
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+            - port: "6379"
+              protocol: TCP
+---
+# Headless Chromium: called by api and nuq-worker, fetches the internet only
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: firecrawl-playwright
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: firecrawl
+      app.kubernetes.io/controller: playwright
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: api
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: nuq-worker
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+---
+# Queue database and Valkey: reached only by Firecrawl's own pods, no egress
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: firecrawl-state
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["firecrawl"]
+      - key: app.kubernetes.io/controller
+        operator: In
+        values: ["postgres", "valkey"]
+  ingress:
+    - fromEndpoints:
+        - matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: In
+              values: ["firecrawl"]
+            - key: app.kubernetes.io/controller
+              operator: In
+              values: ["api", "nuq-worker", "nuq-reconciler-worker", "queue-worker"]
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+            - port: "6379"
+              protocol: TCP
+  egress:
+    - {}

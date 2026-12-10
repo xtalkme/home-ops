@@ -60,6 +60,8 @@ spec:
               - run
             env:
               TZ: Europe/Amsterdam
+              SEARXNG_URL: http://searxng.ai.svc.cluster.local:8080
+              FIRECRAWL_API_URL: http://firecrawl-api.ai.svc.cluster.local:3002
               # An emptyDir is root-owned (group via fsGroup), and s6-overlay
               # refuses such a /run when it cannot chown it as non-root
               S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: "1"

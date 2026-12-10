@@ -1,0 +1,372 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: firecrawl
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
+  interval: 1h
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+
+    controllers:
+      # Every role runs as its own process instead of the image's default
+      # `harness.js --start-docker`, which starts them all and wants a
+      # container runtime. nuq-prefetch-worker is left out: without RabbitMQ
+      # it claims jobs that nothing consumes.
+      api:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            # Held at 2.11.864: from 2.11.865 /v2/scrape rejects the
+            # storeInCache/maxAge keys that firecrawl-py (Hermes' web_extract)
+            # always sends, with HTTP 400
+            image: &image
+              repository: ghcr.io/firecrawl/firecrawl
+              tag: 2.11.864@sha256:cd8aeba77b0dcd4ef844738bab7a09d21c414173e99eb99d3ac114d2710b5f77
+            args:
+              - node
+              - --max-old-space-size=384
+              - dist/src/main.js
+              - api
+            env: &env
+              HOST: 0.0.0.0
+              PORT: &apiPort 3002
+              NUQ_POD_NAME:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              NUQ_WAIT_MODE: listen
+              PLAYWRIGHT_MICROSERVICE_URL: http://firecrawl-playwright.ai.svc.cluster.local:3000/scrape
+              REDIS_URL: redis://firecrawl-valkey.ai.svc.cluster.local:6379
+              REDIS_RATE_LIMIT_URL: redis://firecrawl-valkey.ai.svc.cluster.local:6379
+              # /v2/search goes through SearXNG
+              SEARXNG_ENDPOINT: http://searxng.ai.svc.cluster.local:8080
+            # Queue database URLs and the admin key (BULL_AUTH_KEY)
+            envFrom: &envFrom
+              - secretRef:
+                  name: firecrawl-secret
+            probes:
+              liveness: &apiProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health/liveness
+                    port: *apiPort
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health/readiness
+                    port: *apiPort
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 256Mi
+              limits:
+                memory: 512Mi
+
+      nuq-worker:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image: *image
+            args:
+              - node
+              - --max-old-space-size=384
+              - dist/src/main.js
+              - nuq-worker
+            env: *env
+            envFrom: *envFrom
+            probes:
+              liveness: &nuqWorkerProbe
+                enabled: true
+                custom: true
+                spec:
+                  # Runs SELECT 1 against the queue database
+                  httpGet:
+                    path: /health
+                    port: 3000
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness: *nuqWorkerProbe
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 256Mi
+              limits:
+                memory: 512Mi
+
+      nuq-reconciler-worker:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image: *image
+            args:
+              - node
+              - --max-old-space-size=192
+              - dist/src/main.js
+              - nuq-reconciler-worker
+            env: *env
+            envFrom: *envFrom
+            probes:
+              liveness: &reconcilerProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 3012
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness: *reconcilerProbe
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 256Mi
+
+      queue-worker:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image: *image
+            args:
+              - node
+              - --max-old-space-size=256
+              - dist/src/main.js
+              - queue-worker
+            env: *env
+            envFrom: *envFrom
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /liveness
+                    port: 3005
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 192Mi
+              limits:
+                memory: 384Mi
+
+      playwright:
+        containers:
+          app:
+            image:
+              repository: ghcr.io/firecrawl/playwright-service
+              tag: latest@sha256:227ce3d8059173925a5a0697c63a1e947662cca934a609151651f578774edd5d
+            # `pnpm start` would download pnpm into $HOME at every start
+            args:
+              - node
+              - dist/api.js
+            env:
+              HOME: /tmp
+              # Upstream sizes 4G for its default 10 pages
+              MAX_CONCURRENT_PAGES: 2
+              PORT: &playwrightPort 3000
+            probes:
+              liveness: &playwrightProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *playwrightPort
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness: *playwrightProbe
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 512Mi
+              limits:
+                # Chromium runs with --disable-dev-shm-usage, so no /dev/shm
+                memory: 2Gi
+
+      postgres:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # The queue lives in an emptyDir: two pods would be two queues
+        strategy: Recreate
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: ghcr.io/firecrawl/nuq-postgres
+              tag: latest@sha256:c2e33ff3b8d462800132cb4d9d00ea0069fb046784a85b471293931386b35fc5
+            # nuq.sql sizes the WAL for production (min_wal_size=4GB), which
+            # would outgrow the emptyDir; command-line settings win
+            args:
+              - postgres
+              - -c
+              - shared_buffers=32MB
+              - -c
+              - wal_buffers=1MB
+              - -c
+              - max_wal_size=256MB
+              - -c
+              - min_wal_size=64MB
+              # pg_cron jobs without a passwordless libpq connection
+              - -c
+              - cron.use_background_workers=on
+            env:
+              PGDATA: /var/lib/postgresql/data/pgdata
+              POSTGRES_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: firecrawl-secret
+                    key: POSTGRES_PASSWORD
+            probes:
+              liveness: &postgresProbe
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["pg_isready", "-q", "-h", "127.0.0.1", "-U", "postgres"]
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 4
+              readiness: *postgresProbe
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 256Mi
+
+      valkey:
+        # Rate limits and short-lived job state only; nothing is persisted
+        strategy: Recreate
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: docker.io/valkey/valkey
+              tag: 8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+            command:
+              - valkey-server
+              - --save
+              - ""
+              - --appendonly
+              - "no"
+              - --dir
+              - /data
+            probes:
+              liveness: &valkeyProbe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 6379
+                  periodSeconds: 15
+              readiness: *valkeyProbe
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+
+    service:
+      api:
+        controller: api
+        ports:
+          http:
+            port: *apiPort
+      playwright:
+        controller: playwright
+        ports:
+          http:
+            port: *playwrightPort
+      postgres:
+        controller: postgres
+        ports:
+          postgres:
+            port: 5432
+      valkey:
+        controller: valkey
+        ports:
+          valkey:
+            port: 6379
+
+    persistence:
+      postgres:
+        type: emptyDir
+        sizeLimit: 1Gi
+        advancedMounts:
+          postgres:
+            app:
+              - path: /var/lib/postgresql/data
+      postgres-run:
+        type: emptyDir
+        advancedMounts:
+          postgres:
+            app:
+              - path: /var/run/postgresql
+      valkey:
+        type: emptyDir
+        advancedMounts:
+          valkey:
+            app:
+              - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
