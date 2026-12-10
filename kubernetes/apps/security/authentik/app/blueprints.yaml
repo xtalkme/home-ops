@@ -144,14 +144,26 @@ data:
           email: !Env MFA_EMAIL
           type: internal
           is_active: true
+      # Home copy of stefan: same groups, but MFA e-mail codes go to a mailbox
+      # reachable from home (HOME_MFA_EMAIL in authentik-secret).
+      - model: authentik_core.user
+        id: stefan-home
+        identifiers:
+          username: stefan.home
+        attrs:
+          name: Stefan (thuis)
+          email: !Env HOME_MFA_EMAIL
+          type: internal
+          is_active: true
       - model: authentik_core.group
         id: webtop-users
         identifiers:
           name: webtop-users
         attrs:
-          # Only the day-to-day user; akadmin (superuser) is for administration only
+          # Only the day-to-day users; akadmin (superuser) is for administration only
           users:
             - !KeyOf stefan
+            - !KeyOf stefan-home
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
         identifiers:
@@ -168,7 +180,7 @@ data:
     metadata:
       name: home-ops - Grafana
     entries:
-      # Creates the user stefan
+      # Creates the users stefan and stefan.home
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -215,6 +227,7 @@ data:
         attrs:
           users:
             - !Find [authentik_core.user, [username, stefan]]
+            - !Find [authentik_core.user, [username, stefan.home]]
       - model: authentik_policies.policybinding
         identifiers:
           target: !KeyOf grafana-app
@@ -229,7 +242,7 @@ data:
     metadata:
       name: home-ops - Bambuddy
     entries:
-      # Creates the user stefan
+      # Creates the users stefan and stefan.home
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -275,6 +288,7 @@ data:
         attrs:
           users:
             - !Find [authentik_core.user, [username, stefan]]
+            - !Find [authentik_core.user, [username, stefan.home]]
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
         identifiers:
@@ -292,7 +306,7 @@ data:
     metadata:
       name: home-ops - Home Assistant
     entries:
-      # Creates the user stefan
+      # Creates the users stefan and stefan.home
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -336,6 +350,7 @@ data:
         attrs:
           users:
             - !Find [authentik_core.user, [username, stefan]]
+            - !Find [authentik_core.user, [username, stefan.home]]
       # Household member with a normal (non-admin) Home Assistant account. Not an
       # Authentik admin, and no access to other apps. Username, name and e-mail
       # (the MFA mailbox) come from authentik-secret (HASS_USER_*). No password
@@ -378,7 +393,7 @@ data:
     metadata:
       name: home-ops - Rook Ceph
     entries:
-      # Creates the user stefan
+      # Creates the users stefan and stefan.home
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -423,6 +438,7 @@ data:
         attrs:
           users:
             - !Find [authentik_core.user, [username, stefan]]
+            - !Find [authentik_core.user, [username, stefan.home]]
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
         identifiers:
@@ -439,7 +455,7 @@ data:
     metadata:
       name: home-ops - Flux
     entries:
-      # Creates the user stefan
+      # Creates the users stefan and stefan.home
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -485,6 +501,7 @@ data:
         attrs:
           users:
             - !Find [authentik_core.user, [username, stefan]]
+            - !Find [authentik_core.user, [username, stefan.home]]
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
         identifiers:
@@ -501,7 +518,7 @@ data:
     metadata:
       name: home-ops - Hubble
     entries:
-      # Creates the user stefan
+      # Creates the users stefan and stefan.home
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -546,6 +563,7 @@ data:
         attrs:
           users:
             - !Find [authentik_core.user, [username, stefan]]
+            - !Find [authentik_core.user, [username, stefan.home]]
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
         identifiers:
