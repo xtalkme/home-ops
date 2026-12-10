@@ -29,6 +29,15 @@ spec:
             - port: "15020"
               protocol: TCP
   egress:
+    # DNS, for the MCP servers' service names
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
     # Ollama on the GPU machine
     - toCIDR:
         - 10.42.10.84/32
