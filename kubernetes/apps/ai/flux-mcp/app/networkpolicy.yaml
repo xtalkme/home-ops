@@ -1,6 +1,6 @@
 ---
 # Reached only through the agentgateway, which checks the client's key and
-# which tools it may call; talks only to the Kubernetes API
+# which tools it may call; talks only to DNS and the Kubernetes API
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -19,5 +19,14 @@ spec:
             - port: "8080"
               protocol: TCP
   egress:
+    # The in-cluster client may reach the API as kubernetes.default.svc
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
     - toEntities:
         - kube-apiserver
