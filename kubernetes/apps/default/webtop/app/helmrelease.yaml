@@ -16,6 +16,19 @@ spec:
       webtop:
         # One desktop with one /config volume
         strategy: Recreate
+        # The envoy-internal hosts only exist in LAN DNS; cluster DNS asks
+        # 1.1.1.1 for them. Pin them to envoy-internal's address (see
+        # network/envoy-gateway) so the desktop can open them. Add new internal
+        # apps here.
+        pod:
+          hostAliases:
+            - ip: 10.42.15.201
+              hostnames:
+                - bambuddy.${SECRET_DOMAIN}
+                - flux.${SECRET_DOMAIN}
+                - grafana.${SECRET_DOMAIN}
+                - hass.${SECRET_DOMAIN}
+                - rook.${SECRET_DOMAIN}
         containers:
           app:
             image:
