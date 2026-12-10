@@ -1,0 +1,35 @@
+---
+# The API key stays here: agents call the gateway without a key, and the
+# gateway sends this one to Anthropic as x-api-key
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: anthropic
+spec:
+  ai:
+    provider:
+      # No model set, so the model comes from each request
+      anthropic: {}
+  policies:
+    auth:
+      secretRef:
+        name: anthropic-secret
+---
+# Anthropic Messages API at /v1/messages, as the Anthropic SDKs call it with
+# their base URL set to http://agentgateway-proxy.ai.svc.cluster.local
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: anthropic
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1/messages
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: anthropic

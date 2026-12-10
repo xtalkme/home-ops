@@ -1,0 +1,24 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: agentgateway-crds
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://cr.agentgateway.dev/charts/agentgateway-crds
+      ref:
+        tag: v1.8.1
+  interval: 1h
+  # The chart renders its CRDs as templates and has no option to keep them, so
+  # without this an uninstall deletes every backend, policy and parameters object
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: CustomResourceDefinition
+            patch: |
+              - op: add
+                path: /metadata/annotations/helm.sh~1resource-policy
+                value: keep

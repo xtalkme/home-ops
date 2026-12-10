@@ -1,0 +1,65 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agentgateway-crds
+spec:
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/agentgateway/crds
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: agentgateway
+  targetNamespace: ai
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agentgateway
+spec:
+  # Needs its own CRDs, and the ServiceMonitor and PodMonitor CRDs for monitoring
+  dependsOn:
+    - name: agentgateway-crds
+    - name: prometheus-operator-crds
+      namespace: o11y
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/agentgateway/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: agentgateway
+  targetNamespace: ai
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agentgateway-proxy
+spec:
+  # The controller must run to create the GatewayClass and deploy the proxy
+  dependsOn:
+    - name: agentgateway
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/agentgateway/proxy
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: agentgateway
+  targetNamespace: ai
+  wait: true
