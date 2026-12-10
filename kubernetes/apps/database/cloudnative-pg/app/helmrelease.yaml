@@ -9,7 +9,7 @@ spec:
     spec:
       url: oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg
       ref:
-        tag: 0.29.2
+        tag: 0.30.0
   interval: 1h
   values:
     # Never disable once Clusters exist: their data goes with the CRDs
