@@ -1,0 +1,35 @@
+---
+# The gateway holds the client keys and routes to the model servers, so it
+# accepts calls only from this namespace and connects only to those servers
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentgateway
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: agentgateway
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Prometheus scrapes the metrics port 15020
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: o11y
+      toPorts:
+        - ports:
+            - port: "15020"
+              protocol: TCP
+  egress:
+    # Ollama on the GPU machine
+    - toCIDR:
+        - 10.42.10.84/32
+      toPorts:
+        - ports:
+            - port: "11434"
+              protocol: TCP
