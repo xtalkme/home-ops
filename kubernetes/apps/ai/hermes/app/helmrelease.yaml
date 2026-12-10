@@ -58,6 +58,26 @@ spec:
               capabilities:
                 drop:
                   - ALL
+          # A new volume's root is owned by root (fsGroup sets only the group).
+          # Hermes refuses its control paths (kanban dispatch) unless HERMES_HOME
+          # (/opt/data) is owned by the gateway user, so hand over that one
+          # directory; not recursive, and only CAP_CHOWN
+          data-owner:
+            image: *image
+            command:
+              - chown
+              - "10000"
+              - /opt/data
+            securityContext:
+              runAsNonRoot: false
+              runAsUser: 0
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+                add:
+                  - CHOWN
         containers:
           app:
             image: *image
