@@ -9,3 +9,7 @@ configMapGenerator:
   - name: kubernetes-mcp-config
     files:
       - ./resources/config.toml
+generatorOptions:
+  # The HelmRelease mounts it by this exact name; Reloader restarts the pod
+  # when it changes
+  disableNameSuffixHash: true
