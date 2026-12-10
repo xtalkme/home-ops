@@ -24,5 +24,14 @@ configMapGenerator:
         grafana_dashboard: "1"
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
+  # Agentgateway: LLM tokens per type, model and client; cost; latency (Prometheus)
+  - name: agentgateway-dashboard
+    files:
+      - ./dashboards/agentgateway.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
 generatorOptions:
   disableNameSuffixHash: true
