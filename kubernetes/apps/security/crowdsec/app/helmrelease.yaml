@@ -34,6 +34,13 @@ spec:
             secretKeyRef:
               name: crowdsec-db-app
               key: password
+        # Registers the bouncer "cloudflare" with this key on start;
+        # crowdsec-cloudflare reads the same key
+        - name: BOUNCER_KEY_cloudflare
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-secret
+              key: bouncerKeyCloudflare
       podAnnotations:
         secret.reloader.stakater.com/reload: crowdsec-secret,crowdsec-db-app
       persistentVolume:
