@@ -34,7 +34,7 @@ Until `bond0.20` exists, the pod stays in ContainerCreating with a Multus/macvla
 
 ## Users
 
-- **Admins:** members of the Authentik group `home-assistant-admins` (`stefan`).
+- **Admins:** members of the Authentik group `home-assistant-admins` (`stefan`, and `stefan.home` for use from home).
 - **Normal users:** members of `home-assistant-users`. Their account is created by the blueprint, with username, display name and e-mail taken from `HASS_USER_*` in `authentik-secret`. Edit those with `sops kubernetes/apps/security/authentik/app/secret.sops.yaml`.
 - **A new user's first login:** print a one-time link with `mise run //kubernetes:authentik-recovery-link <username>`. With that link they set a password and enrol a passkey or e-mail code, then sign in to HA with **Authentik**.
 - **Roles are set once:** hass-oidc-auth assigns the HA role only when it creates the HA user, on first login. To change it later, use Settings → People in HA.
