@@ -78,6 +78,27 @@ spec:
                     to_string(.log.response_code) ?? "-",
                   ], " ")
                 }
+                # Cilium flow log (kube-system/cilium): one line per connection
+                # per minute; give it a message such as
+                # "FORWARDED default/webtop -> world 443"
+                if exists(.log.flow.verdict) {
+                  flow = .log.flow
+                  src = compact([flow.source.namespace, flow.source.workloads[0].name])
+                  dst = compact([flow.destination.namespace, flow.destination.workloads[0].name, flow.destination_names[0], flow.IP.destination])
+                  # Reserved identities have no namespace or workload
+                  reserved = {"1": "host", "2": "world", "4": "health", "6": "remote-node", "7": "kube-apiserver", "9": "world-ipv4", "10": "world-ipv6"}
+                  if length(src) == 0 { src = [get(reserved, [to_string(flow.source.identity) ?? ""]) ?? "unknown"] }
+                  if length(dst) == 0 { dst = [get(reserved, [to_string(flow.destination.identity) ?? ""]) ?? "unknown"] }
+                  port = flow.l4.TCP.destination_port
+                  if port == null { port = flow.l4.UDP.destination_port }
+                  .log.msg = join([
+                    to_string(flow.verdict) ?? "-",
+                    join(src, "/") ?? "-",
+                    "->",
+                    join(dst, "/") ?? "-",
+                    to_string(port) ?? "-",
+                  ], " ")
+                }
               }
         sinks:
           vlogs:
