@@ -21,6 +21,14 @@ spec:
         pod:
           # The agent never talks to the Kubernetes API
           automountServiceAccountToken: false
+          # Look up names with a dot as-is first. With the default ndots:5,
+          # pypi.org is asked as pypi.org.ai.svc.cluster.local and CoreDNS
+          # autopath answers under that name, so the CNP's toFQDNs rule never
+          # matches. In-cluster names in the config are fully qualified
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
           # The image's own user; its start scripts skip the root-only steps
           # (UID remap, chown) when started as this user
           securityContext:
