@@ -38,7 +38,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` | stats by (log.response_code) count() requests",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` log.country:~`(?i)^${country:regex}` | stats by (log.response_code) count() requests",
           "queryType": "statsRange",
           "editorMode": "code",
           "legendFormat": "{{log.response_code}}"
@@ -89,7 +89,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` | stats by (log.authority) count() requests",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` log.country:~`(?i)^${country:regex}` | stats by (log.authority) count() requests",
           "queryType": "statsRange",
           "editorMode": "code",
           "legendFormat": "{{log.authority}}"
@@ -140,7 +140,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` | stats by (log.client_ip, log.country) count() n | sort by (n desc) | limit 20",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` log.country:~`(?i)^${country:regex}` | stats by (log.client_ip, log.country) count() n | sort by (n desc) | limit 20",
           "queryType": "stats",
           "editorMode": "code"
         }
@@ -205,7 +205,24 @@
                 "value": [
                   {
                     "title": "Filter dashboard on ${__value.raw}",
-                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}"
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}&${country:queryparam}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Country"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter dashboard on ${__value.raw}",
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-country=${__value.raw}&${client_ip:queryparam}"
                   }
                 ]
               }
@@ -235,7 +252,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` | stats by (log.country) count() n | sort by (n desc) | limit 20",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` log.country:~`(?i)^${country:regex}` | stats by (log.country) count() n | sort by (n desc) | limit 20",
           "queryType": "stats",
           "editorMode": "code"
         }
@@ -286,7 +303,25 @@
       },
       "fieldConfig": {
         "defaults": {},
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Country"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter dashboard on ${__value.raw}",
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-country=${__value.raw}&${client_ip:queryparam}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "id": 5,
       "gridPos": {
@@ -310,7 +345,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` | stats by (log.user_agent) count() n | sort by (n desc) | limit 20",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` log.country:~`(?i)^${country:regex}` | stats by (log.user_agent) count() n | sort by (n desc) | limit 20",
           "queryType": "stats",
           "editorMode": "code"
         }
@@ -385,7 +420,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` log.response_code:>=400 | stats by (log.authority, log.path, log.response_code) count() n | sort by (n desc) | limit 25",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` log.country:~`(?i)^${country:regex}` log.response_code:>=400 | stats by (log.authority, log.path, log.response_code) count() n | sort by (n desc) | limit 25",
           "queryType": "stats",
           "editorMode": "code"
         }
@@ -530,7 +565,7 @@
                 "value": [
                   {
                     "title": "Filter dashboard on ${__value.raw}",
-                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}"
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}&${country:queryparam}"
                   }
                 ]
               }
@@ -538,7 +573,7 @@
           }
         ]
       },
-      "description": "envoy-external requests without a Cf-Ray header: sent straight to the LAN address instead of through Cloudflare.",
+      "description": "envoy-external requests without a Cf-Ray header: sent straight to the LAN address instead of through Cloudflare. Not filtered on Country: these requests carry no Cloudflare country.",
       "id": 8,
       "gridPos": {
         "x": 12,
@@ -561,7 +596,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` | stats by (log.client_ip, log.method, log.authority, log.path, log.response_code) count() n | sort by (n desc) | limit 50",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` log.country:~`(?i)^${country:regex}` | stats by (log.client_ip, log.method, log.authority, log.path, log.response_code) count() n | sort by (n desc) | limit 50",
           "queryType": "stats",
           "editorMode": "code"
         }
@@ -632,7 +667,7 @@
                 "value": [
                   {
                     "title": "Filter dashboard on ${__value.raw}",
-                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}"
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}&${country:queryparam}"
                   }
                 ]
               }
@@ -663,7 +698,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` | fields _time, log.client_ip, log.country, log.method, log.authority, log.path, log.response_code, log.user_agent | sort by (_time desc)",
+          "expr": "{kubernetes.pod_namespace=\"network\",kubernetes.container_name=\"envoy\",kubernetes.pod_name=~\"envoy-external-.*\"} log.cf_ray:* log.client_ip:~`^${client_ip:regex}` log.country:~`(?i)^${country:regex}` | fields _time, log.client_ip, log.country, log.method, log.authority, log.path, log.response_code, log.user_agent | sort by (_time desc)",
           "queryType": "instant",
           "editorMode": "code",
           "maxLines": 500
@@ -749,7 +784,24 @@
                 "value": [
                   {
                     "title": "Filter dashboard on ${__value.raw}",
-                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}"
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}&${country:queryparam}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Country"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter dashboard on ${__value.raw}",
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-country=${__value.raw}&${client_ip:queryparam}"
                   }
                 ]
               }
@@ -792,7 +844,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` log.action:in(login, login_failed, authorize_application, logout) | stats by (log.action) count() events",
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` log.context.geo.country:~`(?i)^${country:regex}` log.action:in(login, login_failed, authorize_application, logout) | stats by (log.action) count() events",
           "queryType": "statsRange",
           "editorMode": "code",
           "legendFormat": "{{log.action}}"
@@ -843,7 +895,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` log.action:=\"login_failed\" | stats by (log.client_ip, log.context.geo.country) count() n | sort by (n desc) | limit 20",
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` log.context.geo.country:~`(?i)^${country:regex}` log.action:=\"login_failed\" | stats by (log.client_ip, log.context.geo.country) count() n | sort by (n desc) | limit 20",
           "queryType": "stats",
           "editorMode": "code"
         }
@@ -908,7 +960,24 @@
                 "value": [
                   {
                     "title": "Filter dashboard on ${__value.raw}",
-                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}"
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}&${country:queryparam}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Country"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter dashboard on ${__value.raw}",
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-country=${__value.raw}&${client_ip:queryparam}"
                   }
                 ]
               }
@@ -939,7 +1008,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` log.action:in(login, login_failed, authorize_application, logout) | fields _time, log.action, log.user.username, log.context.username, log.context.authorized_application.name, log.client_ip, log.context.geo.country, log.context.geo.city | sort by (_time desc)",
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` log.context.geo.country:~`(?i)^${country:regex}` log.action:in(login, login_failed, authorize_application, logout) | fields _time, log.action, log.user.username, log.context.username, log.context.authorized_application.name, log.client_ip, log.context.geo.country, log.context.geo.city | sort by (_time desc)",
           "queryType": "instant",
           "editorMode": "code",
           "maxLines": 500
@@ -1025,7 +1094,24 @@
                 "value": [
                   {
                     "title": "Filter dashboard on ${__value.raw}",
-                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}"
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}&${country:queryparam}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Country"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter dashboard on ${__value.raw}",
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-country=${__value.raw}&${client_ip:queryparam}"
                   }
                 ]
               }
@@ -1055,7 +1141,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` | fields _time, log.action, log.user.username, log.client_ip, log.context.http_request.path, log.context.message | sort by (_time desc)",
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` log.context.geo.country:~`(?i)^${country:regex}` | fields _time, log.action, log.user.username, log.client_ip, log.context.http_request.path, log.context.message | sort by (_time desc)",
           "queryType": "instant",
           "editorMode": "code",
           "maxLines": 500
@@ -1137,7 +1223,7 @@
                 "value": [
                   {
                     "title": "Filter dashboard on ${__value.raw}",
-                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}"
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}&${country:queryparam}"
                   }
                 ]
               }
@@ -1168,7 +1254,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` log.action:in(suspicious_request, password_set, impersonation_started, impersonation_ended, secret_view, secret_rotate, policy_exception, system_exception, configuration_error) | fields _time, log.action, log.user.username, log.client_ip, log.context.message | sort by (_time desc)",
+          "expr": "{kubernetes.pod_namespace=\"security\"} log.action:* log.client_ip:~`^${client_ip:regex}` log.context.geo.country:~`(?i)^${country:regex}` log.action:in(suspicious_request, password_set, impersonation_started, impersonation_ended, secret_view, secret_rotate, policy_exception, system_exception, configuration_error) | fields _time, log.action, log.user.username, log.client_ip, log.context.message | sort by (_time desc)",
           "queryType": "instant",
           "editorMode": "code",
           "maxLines": 500
@@ -1248,7 +1334,7 @@
                 "value": [
                   {
                     "title": "Filter dashboard on ${__value.raw}",
-                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}"
+                    "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}&${country:queryparam}"
                   }
                 ]
               }
@@ -1272,6 +1358,18 @@
         "name": "client_ip",
         "label": "Client IP",
         "description": "Show one client only. Prefix match: 203.0.113. matches the whole /24. Empty shows all.",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      },
+      {
+        "type": "textbox",
+        "name": "country",
+        "label": "Country",
+        "description": "Country code, e.g. NL or US (Cloudflare for tunnel requests, GeoIP for Authentik). Empty shows all.",
         "query": "",
         "current": {
           "text": "",

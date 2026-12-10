@@ -15,11 +15,21 @@ AK = '{kubernetes.pod_namespace="security"} log.action:*'
 # Backticks: LogsQL rejects the regex escapes inside double quotes.
 IP = " log.client_ip:~`^${client_ip:regex}`"
 DIRECT_IP = " log.downstream_direct_ip:~`^${client_ip:regex}`"
-TUN_IP = TUN + IP
-AK_IP = AK + IP
-# Clicking an IP in a table filters the dashboard on it
-IP_LINK = [{"title": "Filter dashboard on ${__value.raw}",
-            "url": "/d/cloudflare-ingress?${__url_time_range}&var-client_ip=${__value.raw}"}]
+# Dashboard variable country: a Cloudflare / GeoIP country code, case-insensitive
+# prefix (two letters match exactly; empty matches everything, also no country).
+COUNTRY = " log.country:~`(?i)^${country:regex}`"
+AK_COUNTRY = " log.context.geo.country:~`(?i)^${country:regex}`"
+TUN_IP = TUN + IP + COUNTRY
+AK_IP = AK + IP + AK_COUNTRY
+# Clicking an IP or country in a table sets that filter and keeps the other
+DASH = "/d/cloudflare-ingress?${__url_time_range}"
+LINKS = {
+    "ip": [{"title": "Filter dashboard on ${__value.raw}",
+            "url": DASH + "&var-client_ip=${__value.raw}&${country:queryparam}"}],
+    "country": [{"title": "Filter dashboard on ${__value.raw}",
+                 "url": DASH + "&var-country=${__value.raw}&${client_ip:queryparam}"}],
+}
+LINK_COLUMNS = {"Client IP": "ip", "Source IP": "ip", "Country": "country"}
 
 panels = []
 state = {"x": 0, "y": 0, "id": 0}
@@ -60,8 +70,9 @@ def timeseries(title, expr, legend, w=12, h=8):
 
 
 def ip_links(columns):
-    return [{"matcher": {"id": "byName", "options": name}, "properties": [{"id": "links", "value": IP_LINK}]}
-            for _, name in columns if name in ("Client IP", "Source IP")]
+    return [{"matcher": {"id": "byName", "options": name},
+             "properties": [{"id": "links", "value": LINKS[LINK_COLUMNS[name]]}]}
+            for _, name in columns if name in LINK_COLUMNS]
 
 
 def top_table(title, expr, columns, value, w=8, h=8, desc=None):
@@ -131,7 +142,8 @@ top_table("4xx/5xx by host and path",
 top_table("Not through the tunnel",
           EXT + " -log.cf_ray:*" + DIRECT_IP + " | stats by (log.downstream_direct_ip, log.authority) count() n" + top,
           [("log.downstream_direct_ip", "Source IP"), ("log.authority", "Host")], "Requests", w=12,
-          desc="envoy-external requests without a Cf-Ray header: sent straight to the LAN address instead of through Cloudflare.")
+          desc="envoy-external requests without a Cf-Ray header: sent straight to the LAN address instead of through Cloudflare."
+               " Not filtered on Country: these requests carry no Cloudflare country.")
 top_table("Calls by IP, host and path",
           TUN_IP + " | stats by (log.client_ip, log.method, log.authority, log.path, log.response_code) count() n"
                    " | sort by (n desc) | limit 50",
@@ -174,6 +186,10 @@ dash = {"title": "Cloudflare ingress & Authentik", "uid": "cloudflare-ingress",
         "panels": panels, "templating": {"list": [
             {"type": "textbox", "name": "client_ip", "label": "Client IP",
              "description": "Show one client only. Prefix match: 203.0.113. matches the whole /24. Empty shows all.",
+             "query": "", "current": {"text": "", "value": ""}, "hide": 0},
+            {"type": "textbox", "name": "country", "label": "Country",
+             "description": "Country code, e.g. NL or US (Cloudflare for tunnel requests, GeoIP for Authentik)."
+                            " Empty shows all.",
              "query": "", "current": {"text": "", "value": ""}, "hide": 0}]}}
 with open(sys.argv[1], "w") as f:
     f.write(json.dumps(dash, indent=2) + "\n")
