@@ -1,0 +1,56 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: crowdsec-db
+spec:
+  # Needs the CNPG CRDs and operator, and the PodMonitor CRD
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: database
+    - name: prometheus-operator-crds
+      namespace: o11y
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: crowdsec-db
+      namespace: security
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/security/crowdsec/db
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  # Deleting this Kustomization deletes the database Cluster and its PVC
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: crowdsec
+  targetNamespace: security
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: crowdsec
+spec:
+  # Both read one artifact, so this waits for the database to apply the same
+  # commit; crowdsec-db already waits for the ServiceMonitor CRDs
+  dependsOn:
+    - name: crowdsec-db
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/security/crowdsec/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  # The LAPI config PVC (Central API credentials) belongs to the HelmRelease
+  # and is removed with it; the LAPI then registers again on install
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: crowdsec
+  targetNamespace: security
+  wait: true
