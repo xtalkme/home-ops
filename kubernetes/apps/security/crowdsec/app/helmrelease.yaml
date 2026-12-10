@@ -28,13 +28,20 @@ spec:
         name: crowdsec-secret
     lapi:
       env:
-        # SQLite write-ahead log, safer on a block volume
-        - name: USE_WAL
-          value: "true"
+        # Read by db_config in config.yaml.local below
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-db-app
+              key: password
+      podAnnotations:
+        secret.reloader.stakater.com/reload: crowdsec-secret,crowdsec-db-app
       persistentVolume:
+        # Alerts, decisions and bouncer keys live in Postgres; the data folder
+        # keeps only hub files, downloaded again on start
         data:
-          storageClassName: ceph-block
-          size: 1Gi
+          enabled: false
+        # Central API and cscli credentials
         config:
           storageClassName: ceph-block
           size: 100Mi
@@ -74,6 +81,27 @@ spec:
         serviceMonitor:
           enabled: true
     config:
+      # Replaces the chart's default, so it repeats its auto_registration
+      # block. $${...} escapes Flux's substitution: CrowdSec expands these
+      # itself, REGISTRATION_TOKEN being set by the chart from crowdsec-secret.
+      config.yaml.local: |
+        api:
+          server:
+            auto_registration:
+              enabled: true
+              token: "$${REGISTRATION_TOKEN}"
+              # Agents register from pods only
+              allowed_ranges:
+                - 127.0.0.1/32
+                - 10.242.0.0/16
+        db_config:
+          type: postgresql
+          host: crowdsec-db-rw
+          port: 5432
+          db_name: crowdsec
+          user: crowdsec
+          password: "$${DB_PASSWORD}"
+          sslmode: require
       parsers:
         s01-parse:
           # The hub's Envoy parser expects Envoy Gateway's default JSON fields.
