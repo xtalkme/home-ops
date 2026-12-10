@@ -1,0 +1,27 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hermes
+spec:
+  # The login provider must exist before the route is opened, and the model
+  # is reached through the gateway
+  dependsOn:
+    - name: authentik
+      namespace: security
+    - name: agentgateway
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/hermes/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  # The data PVC (chats, memory, skills) belongs to the HelmRelease and is
+  # removed with it
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: hermes
+  targetNamespace: ai
+  wait: true

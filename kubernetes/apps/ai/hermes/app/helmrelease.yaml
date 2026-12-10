@@ -1,0 +1,142 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: hermes
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
+  interval: 1h
+  values:
+    controllers:
+      hermes:
+        # One agent with one data volume
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # The agent never talks to the Kubernetes API
+          automountServiceAccountToken: false
+          # The image's own user; its start scripts skip the root-only steps
+          # (UID remap, chown) when started as this user
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10000
+            runAsGroup: 10000
+            fsGroup: 10000
+            fsGroupChangePolicy: OnRootMismatch
+          # Authentik's issuer URL resolves to Cloudflare in cluster DNS; pin it
+          # to envoy-external so login checks stay inside the cluster
+          hostAliases:
+            - ip: 10.42.15.203
+              hostnames:
+                - auth.${SECRET_DOMAIN}
+        initContainers:
+          config:
+            image: &image
+              repository: docker.io/nousresearch/hermes-agent
+              tag: v1.0.0@sha256:0e964bd756f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
+            command:
+              - /bin/sh
+              - -c
+              - install -m 600 /config/config.yaml /opt/data/config.yaml
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
+            # s6-overlay is PID 1 and supervises the gateway, which serves
+            # the Webapp on 9120
+            args:
+              - gateway
+              - run
+            env:
+              TZ: Europe/Amsterdam
+              # Hermes' client key for the agentgateway; it holds no
+              # provider credentials itself
+              AGENTGATEWAY_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: hermes-secret
+                    key: AGENTGATEWAY_API_KEY
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 9120
+                  initialDelaySeconds: 60
+                  periodSeconds: 30
+              # 503 until the gateway behind the Webapp is running
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/status
+                    port: *port
+                  periodSeconds: 10
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 10
+                  failureThreshold: 30
+            securityContext: *securityContext
+            resources:
+              # About 470Mi idle; tools such as the browser need more
+              requests:
+                cpu: 50m
+                memory: 512Mi
+              limits:
+                memory: 4Gi
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames:
+          - hermes.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+    persistence:
+      # Chats, memory, skills, profiles and the Webapp sign-in state
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        globalMounts:
+          - path: /opt/data
+      config:
+        type: configMap
+        name: hermes-config
+        advancedMounts:
+          hermes:
+            config:
+              - path: /config
+                readOnly: true
+      # s6-overlay's runtime tree; it runs programs from here
+      run:
+        type: emptyDir
+        globalMounts:
+          - path: /run
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
