@@ -1,0 +1,15 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      // A PostgreSQL major upgrade under CloudNativePG is a data migration
+      // (new cluster plus import, or an in-place major upgrade with its own
+      // checks), never a tag change. Do those by hand
+      description: "Never bump the CloudNativePG PostgreSQL image across a major version",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+  ],
+}
