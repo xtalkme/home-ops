@@ -1,0 +1,14 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./secret.sops.yaml
+  - ./helmrelease.yaml
+  - ./networkpolicy.yaml
+configMapGenerator:
+  - name: searxng-config
+    files:
+      - ./resources/settings.yml
+generatorOptions:
+  # Mounted by this exact name; Reloader restarts the pod when it changes
+  disableNameSuffixHash: true

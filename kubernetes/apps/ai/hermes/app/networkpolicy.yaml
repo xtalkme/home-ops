@@ -40,6 +40,22 @@ spec:
             # MCP servers
             - port: "8081"
               protocol: TCP
+    # Web search and page fetching
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: searxng
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: api
+      toPorts:
+        - ports:
+            - port: "3002"
+              protocol: TCP
     # auth.${SECRET_DOMAIN} (see the pod's hostAliases)
     - toEndpoints:
         - matchLabels:

@@ -1,0 +1,24 @@
+# SearXNG settings; everything not set here keeps the defaults of the image
+use_default_settings: true
+
+server:
+  # Only Hermes and Firecrawl in the cluster call it, so no bot limiter
+  # (and no Valkey). The secret key comes from SEARXNG_SECRET
+  limiter: false
+  image_proxy: false
+  method: GET
+  public_instance: false
+
+search:
+  # Hermes and Firecrawl read the JSON results
+  formats:
+    - html
+    - json
+  safe_search: 0
+
+general:
+  instance_name: home-ops search
+  enable_metrics: false
+
+outgoing:
+  request_timeout: 5.0
