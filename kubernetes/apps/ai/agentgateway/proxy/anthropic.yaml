@@ -11,12 +11,19 @@ spec:
       # No model set, so the model comes from each request
       anthropic: {}
   policies:
+    ai:
+      # Matched on the end of the path, so /anthropic/v1/messages is a
+      # Messages call; the gateway sends it to Anthropic's own path
+      routes:
+        /v1/messages: Messages
+        /v1/messages/count_tokens: AnthropicTokenCount
     auth:
       secretRef:
         name: anthropic-secret
 ---
-# Anthropic Messages API at /v1/messages, as the Anthropic SDKs call it with
-# their base URL set to http://agentgateway-proxy.ai.svc.cluster.local
+# Anthropic Messages API under /anthropic. Clients set their base URL to
+# http://agentgateway-proxy.ai.svc.cluster.local/anthropic: Hermes accepts a
+# custom Anthropic endpoint only when its path ends in /anthropic
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -28,7 +35,7 @@ spec:
     - matches:
         - path:
             type: PathPrefix
-            value: /v1/messages
+            value: /anthropic
       backendRefs:
         - group: agentgateway.dev
           kind: AgentgatewayBackend
