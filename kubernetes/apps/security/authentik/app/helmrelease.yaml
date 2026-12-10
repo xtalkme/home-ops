@@ -68,6 +68,12 @@ spec:
         limits:
           memory: 1Gi
     worker:
+      # Never two workers at once. During a rolling update both take tasks from
+      # the shared queue, and the old one lacks newly added blueprint files:
+      # it then fails "apply blueprint" with No such file, as app-flux and
+      # app-hubble did, until the hourly discovery retries them
+      deploymentStrategy:
+        type: Recreate
       metrics:
         enabled: true
         serviceMonitor:
