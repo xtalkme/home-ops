@@ -4,7 +4,7 @@ _config_version: 57
 
 model:
   provider: agentgateway
-  default: qwen2.5-coder:14b
+  default: qwen2.5-coder:7b
 
 # The agentgateway (ai/agentgateway) is the only model endpoint. Hermes signs
 # in with its own client key; the gateway decides which models that key may use
@@ -15,7 +15,7 @@ providers:
     key_env: AGENTGATEWAY_API_KEY
     transport: chat_completions
     models:
-      qwen2.5-coder:14b:
+      qwen2.5-coder:7b:
         # Must match OLLAMA_CONTEXT_LENGTH on the Ollama server; Hermes
         # refuses to start a session below 64000
         context_length: 65536
