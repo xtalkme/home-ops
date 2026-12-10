@@ -87,8 +87,8 @@ spec:
                   dst = compact([flow.destination.namespace, flow.destination.workloads[0].name, flow.destination_names[0], flow.IP.destination])
                   # Reserved identities have no namespace or workload
                   reserved = {"1": "host", "2": "world", "4": "health", "6": "remote-node", "7": "kube-apiserver", "9": "world-ipv4", "10": "world-ipv6"}
-                  if length(src) == 0 { src = [get(reserved, [to_string(flow.source.identity) ?? ""]) ?? "unknown"] }
-                  if length(dst) == 0 { dst = [get(reserved, [to_string(flow.destination.identity) ?? ""]) ?? "unknown"] }
+                  if length(src) == 0 { src = [string(get(reserved, [to_string(flow.source.identity) ?? ""]) ?? null) ?? "unknown"] }
+                  if length(dst) == 0 { dst = [string(get(reserved, [to_string(flow.destination.identity) ?? ""]) ?? null) ?? "unknown"] }
                   port = flow.l4.TCP.destination_port
                   if port == null { port = flow.l4.UDP.destination_port }
                   .log.msg = join([
