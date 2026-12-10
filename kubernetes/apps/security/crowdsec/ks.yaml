@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: crowdsec
+spec:
+  # Its ServiceMonitors need the CRDs
+  dependsOn:
+    - name: prometheus-operator-crds
+      namespace: o11y
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/security/crowdsec/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  # The LAPI database and config PVCs belong to the HelmRelease and are
+  # removed with it; the community blocklist is fetched again on install
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: crowdsec
+  targetNamespace: security
+  wait: true

@@ -1,0 +1,126 @@
+---
+# CrowdSec, detection only: the agent reads the envoy-external access logs and
+# Authentik's events, and the Local API (LAPI) turns detections into decisions.
+# No bouncer enforces them yet. The LAPI shares its detections with CrowdSec's
+# Central API and receives the community blocklist in return.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/crowdsecurity/helm-charts/crowdsec
+      ref:
+        tag: 0.24.3
+  interval: 1h
+  values:
+    # Talos runs containerd; this is the log format of /var/log/containers
+    container_runtime: containerd
+    image:
+      repository: mirror.gcr.io/crowdsecurity/crowdsec
+      tag: v1.8.2@sha256:65b74942f7e7ed5c60fde4ac15fc4ba715904c398c8b16dd451f4907d90347d4
+    # LAPI secret and agent registration token (SOPS), instead of values the
+    # chart generates on first install
+    secrets:
+      externalSecret:
+        name: crowdsec-secret
+    lapi:
+      env:
+        # SQLite write-ahead log, safer on a block volume
+        - name: USE_WAL
+          value: "true"
+      persistentVolume:
+        data:
+          storageClassName: ceph-block
+          size: 1Gi
+        config:
+          storageClassName: ceph-block
+          size: 100Mi
+      resources:
+        requests:
+          cpu: 20m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      metrics:
+        serviceMonitor:
+          enabled: true
+    agent:
+      # Pod logs on the node, by pod name; program selects the parser
+      acquisition:
+        - namespace: network
+          podName: envoy-external-*
+          program: envoy-json
+        - namespace: security
+          podName: authentik-server-*
+          program: authentik
+      env:
+        # Hub items, installed when the agent starts
+        - name: COLLECTIONS
+          value: crowdsecurity/base-http-scenarios crowdsecurity/http-cve firix/authentik
+        # cri-logs reads the containerd log lines; whitelists drops private
+        # source addresses (LAN, pods), so only public visitors are judged
+        - name: PARSERS
+          value: crowdsecurity/cri-logs crowdsecurity/whitelists
+      resources:
+        requests:
+          cpu: 20m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      metrics:
+        serviceMonitor:
+          enabled: true
+    config:
+      parsers:
+        s01-parse:
+          # The hub's Envoy parser expects Envoy Gateway's default JSON fields.
+          # network/envoy-gateway logs its own format, with the visitor's IP
+          # in client_ip (Cf-Connecting-IP); without it every tunnel request
+          # would seem to come from a cloudflared pod. This fills the same
+          # fields as yanis-kouidri/envoy-logs, so the hub's HTTP scenarios apply.
+          envoy-json-logs.yaml: |
+            name: home-ops/envoy-json-logs
+            description: "Envoy access logs in the home-ops JSON format"
+            filter: "evt.Parsed.program == 'envoy-json' && TrimSpace(evt.Parsed.message) startsWith '{'"
+            onsuccess: next_stage
+            nodes:
+              - filter: "UnmarshalJSON(evt.Parsed.message, evt.Unmarshaled, 'envoy') in ['', nil] && evt.Unmarshaled.envoy.response_code != nil"
+                statics:
+                  - parsed: time
+                    expression: evt.Unmarshaled.envoy.start_time
+                  # Tunnel traffic carries the visitor's IP; other requests
+                  # fall back to the TCP peer, a private address
+                  - parsed: remote_addr
+                    expression: "evt.Unmarshaled.envoy.client_ip ?? evt.Unmarshaled.envoy.downstream_direct_ip"
+                  - parsed: request
+                    expression: evt.Unmarshaled.envoy.path
+                  - parsed: verb
+                    expression: evt.Unmarshaled.envoy.method
+                  - parsed: status
+                    expression: int(evt.Unmarshaled.envoy.response_code)
+                  - parsed: http_user_agent
+                    expression: "evt.Unmarshaled.envoy.user_agent ?? ''"
+                  - parsed: target_fqdn
+                    expression: evt.Unmarshaled.envoy.authority
+            statics:
+              - target: evt.StrTime
+                expression: evt.Parsed.time
+              - meta: service
+                value: http
+              - meta: log_type
+                value: http_access-log
+              - meta: source_ip
+                expression: evt.Parsed.remote_addr
+              - meta: http_path
+                expression: evt.Parsed.request
+              - meta: http_verb
+                expression: evt.Parsed.verb
+              - meta: http_status
+                expression: evt.Parsed.status
+              - meta: http_user_agent
+                expression: evt.Parsed.http_user_agent
+              - meta: target_fqdn
+                expression: evt.Parsed.target_fqdn
