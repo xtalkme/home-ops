@@ -1,0 +1,14 @@
+# kubernetes-mcp-server settings (unknown keys fail the start)
+port = "8080"
+# Only tools that read; the service account can only read as well
+read_only = true
+# No change notifications: every request stands alone behind the gateway
+stateless = true
+toolsets = ["core"]
+cluster_provider_strategy = "in-cluster"
+
+# Extra guard on top of RBAC, which grants no Secrets anyway
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "Secret"

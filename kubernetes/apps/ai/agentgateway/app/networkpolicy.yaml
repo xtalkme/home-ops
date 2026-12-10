@@ -1,6 +1,7 @@
 ---
-# The gateway holds the client keys and routes to the model servers, so it
-# accepts calls only from this namespace and connects only to those servers
+# The gateway holds the client keys and routes to the model and MCP servers,
+# so it accepts calls only from this namespace and connects only to those
+# servers
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -17,6 +18,8 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+            - port: "8081"
+              protocol: TCP
     # Prometheus scrapes the metrics port 15020
     - fromEndpoints:
         - matchLabels:
@@ -32,4 +35,16 @@ spec:
       toPorts:
         - ports:
             - port: "11434"
+              protocol: TCP
+    # MCP servers in this namespace
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: flux-mcp
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: kubernetes-mcp
+      toPorts:
+        - ports:
+            - port: "8080"
               protocol: TCP

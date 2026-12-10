@@ -9,4 +9,6 @@ components:
 resources:
   - ./namespace.yaml
   - ./agentgateway/ks.yaml
+  - ./flux-mcp/ks.yaml
   - ./hermes/ks.yaml
+  - ./kubernetes-mcp/ks.yaml
