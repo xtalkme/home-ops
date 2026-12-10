@@ -1,0 +1,12 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      // Tags are ubuntu-xfce-<upstream hex>-ls<build>: only the ls build orders
+      description: "Webtop: order ubuntu-xfce tags by their linuxserver build",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/linuxserver/webtop"],
+      versioning: "regex:^(?<compatibility>ubuntu-xfce)-[0-9a-f]+-ls(?<patch>\\d+)$",
+    },
+  ],
+}

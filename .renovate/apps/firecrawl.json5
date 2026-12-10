@@ -1,0 +1,15 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      // Hermes' web_extract (firecrawl-py) gets HTTP 400 from self-hosted
+      // Firecrawl >= 2.11.865: the SDK sends default storeInCache/maxAge.
+      // Lift this once a fixed firecrawl-py ships in Hermes
+      // (firecrawl/firecrawl#6133, #6134; NousResearch/hermes-agent#162509)
+      description: "Firecrawl: hold at 2.11.864 for Hermes web_extract",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/firecrawl/firecrawl"],
+      allowedVersions: "<=2.11.864",
+    },
+  ],
+}

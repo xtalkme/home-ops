@@ -1,0 +1,50 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      description: "GitHub Actions group",
+      matchManagers: ["github-actions"],
+      groupName: "github-actions",
+      minimumReleaseAge: "3 days",
+    },
+    {
+      description: "Mise Tools group",
+      matchManagers: ["mise"],
+      groupName: "mise tools",
+      groupSlug: "mise-tools",
+      minimumReleaseAge: "3 days",
+    },
+    {
+      // After the mise tools group so talosctl from mise joins this group
+      description: "Talos group",
+      groupName: "talos",
+      matchPackageNames: ["siderolabs/talos"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      minimumGroupSize: 2,
+      minimumReleaseAge: "3 days",
+      overrideDatasource: "github-releases",
+    },
+    {
+      description: "Flux Operator group",
+      groupName: "flux-operator",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/flux-operator/", "/flux-instance/"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      minimumGroupSize: 2,
+    },
+    {
+      // After the mise tools group so the cloudflared CLI from mise joins this group
+      description: "Cloudflared group",
+      groupName: "cloudflared",
+      matchPackageNames: ["cloudflare/cloudflared", "docker.io/cloudflare/cloudflared"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      minimumGroupSize: 2,
+    },
+  ],
+}
