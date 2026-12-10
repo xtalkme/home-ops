@@ -34,7 +34,11 @@ spec:
             app.kubernetes.io/name: agentgateway
       toPorts:
         - ports:
+            # Models
             - port: "8080"
+              protocol: TCP
+            # MCP servers
+            - port: "8081"
               protocol: TCP
     # auth.${SECRET_DOMAIN} (see the pod's hostAliases)
     - toEndpoints:

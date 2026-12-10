@@ -30,6 +30,10 @@ spec:
             port: 8080
             targetPort: 8080
             protocol: TCP
+          - name: mcp
+            port: 8081
+            targetPort: 8081
+            protocol: TCP
     monitoring:
       # PodMonitor on the metrics port 15020
       enabled: true
@@ -75,3 +79,48 @@ spec:
               apiKey: ollama
               baseUrl: http://10.42.10.84:11434/v1
               model: qwen3.5:9b
+
+      # MCP servers on their own port, one path per server. Every route needs
+      # a client key; mcpAuthorization decides which clients may use it
+      gateways:
+        mcp:
+          port: 8081
+      routes:
+        - name: mcp-flux
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/flux
+          backends:
+            - mcp:
+                targets:
+                  - name: flux
+                    mcp:
+                      host: http://flux-mcp.ai.svc.cluster.local:8080/mcp
+          policies: &mcpPolicies
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $HERMES_API_KEY
+                  metadata:
+                    client: hermes
+            mcpAuthorization:
+              rules:
+                - apiKey.client == "hermes"
+        - name: mcp-kubernetes
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/kubernetes
+          backends:
+            - mcp:
+                targets:
+                  - name: kubernetes
+                    mcp:
+                      host: http://kubernetes-mcp.ai.svc.cluster.local:8080/mcp
+          policies: *mcpPolicies

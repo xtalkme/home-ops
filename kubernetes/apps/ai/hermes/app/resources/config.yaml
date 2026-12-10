@@ -20,6 +20,27 @@ providers:
         # refuses to start a session below 64000
         context_length: 65536
 
+# MCP servers, all reached through the agentgateway with the same client key.
+# They are read-only. The doubled $ keeps the reference away from Flux's
+# variable substitution, so Hermes fills it from its environment
+mcp_servers:
+  flux:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/flux
+    headers:
+      Authorization: Bearer $${AGENTGATEWAY_API_KEY}
+    tools:
+      # Kubeconfig switching means nothing in the cluster, and the Flux docs
+      # are on the internet, which the MCP server cannot reach
+      exclude:
+        - get_kubeconfig_contexts
+        - set_kubeconfig_context
+        - read_flux_doc
+        - search_flux_docs
+  kubernetes:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/kubernetes
+    headers:
+      Authorization: Bearer $${AGENTGATEWAY_API_KEY}
+
 webapp:
   enabled: true
   # Reached by envoy-internal, not only on the pod's loopback
