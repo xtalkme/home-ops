@@ -1,0 +1,83 @@
+---
+# Mirrors CrowdSec's ban decisions into the Cloudflare account IP list
+# "crowdsec" (see resources/sync.py). A WAF custom rule made once in the
+# Cloudflare dashboard, `ip.src in $crowdsec` with action Managed Challenge,
+# acts on the list at the edge.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec-cloudflare
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      crowdsec-cloudflare:
+        # One writer for the list
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: mirror.gcr.io/library/python
+              tag: 3.15.3-alpine3.25@sha256:48c53a5a356e3f955049f568808a1497e3d2fed2db1f792b6525218e3bf7d8c7
+            command: ["python3", "/app/sync.py"]
+            env:
+              PYTHONDONTWRITEBYTECODE: "1"
+              PYTHONUNBUFFERED: "1"
+              LAPI_URL: http://crowdsec-service.security.svc.cluster.local:8080
+              LAPI_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: crowdsec-secret
+                    key: bouncerKeyCloudflare
+              CF_LIST_NAME: crowdsec
+              # The Free plan's limit for all custom lists together
+              MAX_ITEMS: "10000"
+            # CF_API_TOKEN, CF_ACCOUNT_ID and ALLOWLIST
+            envFrom:
+              - secretRef:
+                  name: crowdsec-cloudflare-secret
+            probes:
+              # The script touches /tmp/healthy after every successful cycle
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["sh", "-c", "find /tmp/healthy -mmin -10 | grep -q ."]
+                  initialDelaySeconds: 300
+                  periodSeconds: 60
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+    persistence:
+      script:
+        type: configMap
+        name: crowdsec-cloudflare-script
+        globalMounts:
+          - path: /app/sync.py
+            subPath: sync.py
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
