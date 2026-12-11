@@ -1,6 +1,7 @@
 ---
-# CrowdSec: the agent reads the envoy-external access logs and
-# Authentik's events, and the Local API (LAPI) turns detections into decisions.
+# CrowdSec: the agent reads the envoy-external access logs, Authentik's events
+# and Home Assistant's failed logins, and the Local API (LAPI) turns detections
+# into decisions.
 # The LAPI shares its detections with CrowdSec's Central API and receives the
 # community blocklist in return. Bouncers enforce the decisions:
 # crowdsec-envoy-bouncer in Envoy (all decisions), crowdsec-cloudflare at
@@ -82,10 +83,17 @@ spec:
           podName: authentik-server-*
           program: authentik
           poll_without_inotify: true
+        # Home Assistant answers a failed login with HTTP 200, so the access
+        # logs cannot show it; its own log names the visitor's IP. The glob
+        # also takes home-assistant-db, whose lines the parser ignores.
+        - namespace: default
+          podName: home-assistant-*
+          program: home-assistant
+          poll_without_inotify: true
       env:
         # Hub items, installed when the agent starts
         - name: COLLECTIONS
-          value: crowdsecurity/base-http-scenarios crowdsecurity/http-cve firix/authentik
+          value: crowdsecurity/base-http-scenarios crowdsecurity/http-cve firix/authentik crowdsecurity/home-assistant
         # cri-logs reads the containerd log lines; whitelists drops private
         # source addresses (LAN, pods), so only public visitors are judged
         - name: PARSERS
