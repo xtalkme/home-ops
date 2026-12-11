@@ -16,6 +16,12 @@ Flow:
 
 The Cloudflare list is read again every RESYNC_SECONDS and after any error,
 so edits made elsewhere are corrected. Only the standard library is used.
+
+Cloudflare rate-limits changes to list items (HTTP 429, code 10040) without
+documenting the threshold. Bulk operations are spaced BATCH_PAUSE_SECONDS
+apart, and a 429 backs off from RATE_LIMIT_BACKOFF_SECONDS, doubling up to
+RATE_LIMIT_BACKOFF_MAX_SECONDS. Items already added stay listed, so a large
+first load simply completes over several rounds.
 """
 
 import ipaddress
@@ -38,6 +44,23 @@ COMMUNITY_ORIGINS = {"CAPI", "lists"}
 BATCH = 1000
 
 
+class RateLimited(RuntimeError):
+    """Cloudflare answered HTTP 429; retry_after is its hint in seconds, if any."""
+
+    def __init__(self, message, retry_after=None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def wait_alive(seconds):
+    """Sleep, marking the pod healthy each minute: waiting on purpose (between
+    bulk operations or out a rate limit) must not trip the liveness probe."""
+    end = time.monotonic() + seconds
+    while (left := end - time.monotonic()) > 0:
+        HEALTH_FILE.touch()
+        time.sleep(min(left, 60))
+
+
 def env(name, default=None):
     value = os.environ.get(name, default)
     if value is None:
@@ -56,6 +79,9 @@ class Config:
         self.interval = int(env("INTERVAL_SECONDS", "60"))
         self.resync = int(env("RESYNC_SECONDS", "3600"))
         self.ipv6_prefix = int(env("IPV6_PREFIX", "64"))
+        self.batch_pause = int(env("BATCH_PAUSE_SECONDS", "60"))
+        self.backoff_min = int(env("RATE_LIMIT_BACKOFF_SECONDS", "300"))
+        self.backoff_max = int(env("RATE_LIMIT_BACKOFF_MAX_SECONDS", "3600"))
         self.allowlist = [
             ipaddress.ip_network(entry.strip(), strict=False)
             for entry in env("ALLOWLIST", "").split(",")
@@ -73,9 +99,13 @@ def request(method, url, headers, body=None, timeout=60):
             raw = resp.read()
     except urllib.error.HTTPError as err:
         detail = err.read().decode(errors="replace")[:500]
-        raise RuntimeError(
-            f"{method} {url.split('?')[0]}: HTTP {err.code}: {detail}"
-        ) from None
+        message = f"{method} {url.split('?')[0]}: HTTP {err.code}: {detail}"
+        if err.code == 429:
+            retry_after = err.headers.get("Retry-After", "")
+            raise RateLimited(
+                message, int(retry_after) if retry_after.isdigit() else None
+            ) from None
+        raise RuntimeError(message) from None
     return json.loads(raw) if raw else None
 
 
@@ -147,8 +177,14 @@ class Cloudflare:
             time.sleep(2)
         raise RuntimeError(f"bulk operation {operation_id} did not finish")
 
+    def pause(self, start):
+        """Wait between bulk operations, not before the first one."""
+        if start:
+            wait_alive(self.cfg.batch_pause)
+
     def delete(self, ids):
         for start in range(0, len(ids), BATCH):
+            self.pause(start)
             body = {"items": [{"id": i} for i in ids[start : start + BATCH]]}
             self.wait(
                 self.call("DELETE", f"/{self.list_id}/items", body)["result"][
@@ -158,6 +194,7 @@ class Cloudflare:
 
     def add(self, entries):
         for start in range(0, len(entries), BATCH):
+            self.pause(start)
             body = [
                 {"ip": ip, "comment": comment}
                 for ip, comment in entries[start : start + BATCH]
@@ -248,7 +285,9 @@ def main():
     cfg = Config()
     cloudflare, decisions = Cloudflare(cfg), Decisions(cfg)
     listed, full, last_resync = {}, True, 0.0
+    backoff = 0
     while True:
+        delay = cfg.interval
         try:
             if full or time.monotonic() - last_resync > cfg.resync:
                 cloudflare.ensure_list()
@@ -261,10 +300,20 @@ def main():
             if changed:
                 listed = sync(cloudflare, decisions, listed)
             HEALTH_FILE.touch()
+            backoff = 0
+        except RateLimited as err:
+            # Throttled, not broken: stay healthy so the liveness probe does
+            # not restart the pod and begin the whole load again
+            backoff = min(max(backoff * 2, cfg.backoff_min), cfg.backoff_max)
+            delay = max(backoff, err.retry_after or 0)
+            LOG.warning("Cloudflare rate limit; retrying in %ds", delay)
+            full = True
+            wait_alive(delay)
+            continue
         except Exception:
             LOG.exception("sync failed; starting over")
             full = True
-        time.sleep(cfg.interval)
+        time.sleep(delay)
 
 
 if __name__ == "__main__":
