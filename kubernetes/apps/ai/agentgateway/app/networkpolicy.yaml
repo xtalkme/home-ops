@@ -1,7 +1,7 @@
 ---
 # The gateway holds the client keys and routes to the model and MCP servers,
 # so it accepts calls only from this namespace and connects only to those
-# servers
+# servers and HA-MCP
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -56,4 +56,13 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    # HA-MCP in the Home Assistant pod
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: default
+            app.kubernetes.io/name: home-assistant
+      toPorts:
+        - ports:
+            - port: "9584"
               protocol: TCP
