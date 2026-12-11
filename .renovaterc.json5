@@ -13,7 +13,17 @@
     "local>xtalkme/home-ops//.renovate/apps/soft-serve.json5",
     "local>xtalkme/home-ops//.renovate/apps/webtop.json5",
   ],
-  schedule: ["every weekend"],
+  // No schedule: PRs open as soon as an update passes its minimumReleaseAge
+  // (3 days for GitHub Actions, mise tools, Talos and soft-serve; none elsewhere).
+  // Security fixes skip that wait: Renovate's vulnerabilityAlerts default to
+  // minimumReleaseAge null and no schedule. OSV adds advisories beyond GitHub's
+  // (e.g. GitHub Actions); container images and charts have no advisory feed.
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: {
+    labels: ["security"],
+    minimumReleaseAge: null,
+    schedule: ["at any time"],
+  },
   mise: {
     managerFilePatterns: ["/^\\.mise/conf\\.d/[^/]+\\.toml$/"],
   },
