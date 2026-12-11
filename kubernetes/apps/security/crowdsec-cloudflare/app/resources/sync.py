@@ -9,8 +9,9 @@ Flow:
 - The decisions stream of the CrowdSec Local API gives every active decision
   on start, then only new and deleted ones.
 - The wanted set is local decisions first (this cluster's own detections and
-  cscli), then the community blocklist, capped at MAX_ITEMS. Addresses in
-  ALLOWLIST are never listed. IPv6 addresses become their /IPV6_PREFIX.
+  cscli), then the community blocklist unless INCLUDE_COMMUNITY is false,
+  capped at MAX_ITEMS. Addresses in ALLOWLIST are never listed. IPv6
+  addresses become their /IPV6_PREFIX.
 - The difference with the Cloudflare list is applied as one delete and one
   add, each an asynchronous bulk operation that is awaited.
 
@@ -76,6 +77,11 @@ class Config:
         self.cf_account = env("CF_ACCOUNT_ID")
         self.list_name = env("CF_LIST_NAME", "crowdsec")
         self.max_items = int(env("MAX_ITEMS", "10000"))
+        self.include_community = env("INCLUDE_COMMUNITY", "true").lower() in (
+            "1",
+            "true",
+            "yes",
+        )
         self.interval = int(env("INTERVAL_SECONDS", "60"))
         self.resync = int(env("RESYNC_SECONDS", "3600"))
         self.ipv6_prefix = int(env("IPV6_PREFIX", "64"))
@@ -241,13 +247,19 @@ class Decisions:
         return changed
 
     def wanted(self, keep):
-        """Up to max_items networks: local first, then community; already
-        listed ones are kept before new ones so a full list does not churn."""
+        """Up to max_items networks: local first, then community (if
+        included); already listed ones are kept before new ones so a full
+        list does not churn."""
         local, community = {}, {}
         for key, origin, scenario in self.active.values():
             if any(ipaddress.ip_network(key).overlaps(a) for a in self.cfg.allowlist):
                 continue
-            target = community if origin in COMMUNITY_ORIGINS else local
+            if origin in COMMUNITY_ORIGINS:
+                if not self.cfg.include_community:
+                    continue
+                target = community
+            else:
+                target = local
             target.setdefault(key, f"crowdsec {origin}: {scenario}"[:100])
         for key in local:
             community.pop(key, None)

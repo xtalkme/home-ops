@@ -1,0 +1,22 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: crowdsec-envoy-bouncer
+spec:
+  # Needs the LAPI, which registers this bouncer's key on start
+  dependsOn:
+    - name: crowdsec
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/security/crowdsec-envoy-bouncer/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: crowdsec-envoy-bouncer
+  targetNamespace: security
+  wait: true

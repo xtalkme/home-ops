@@ -1,0 +1,15 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      description: "A small third-party project in the path of every external request, which sees its headers: wait a week, never automerge, and update chart and image together",
+      matchPackageNames: [
+        "ghcr.io/kdwils/envoy-proxy-bouncer",
+        "ghcr.io/kdwils/charts/envoy-proxy-bouncer",
+      ],
+      minimumReleaseAge: "7 days",
+      automerge: false,
+      groupName: "envoy-proxy-bouncer",
+    },
+  ],
+}

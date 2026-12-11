@@ -11,3 +11,4 @@ resources:
   - ./authentik/ks.yaml
   - ./crowdsec/ks.yaml
   - ./crowdsec-cloudflare/ks.yaml
+  - ./crowdsec-envoy-bouncer/ks.yaml

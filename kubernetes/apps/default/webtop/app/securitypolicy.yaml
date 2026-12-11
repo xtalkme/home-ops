@@ -1,7 +1,8 @@
 ---
 # Webtop has no login of its own and gives a root shell, so every request must
 # carry a valid Authentik session. Envoy runs the OIDC Authorization Code flow
-# (with PKCE) and keeps the session in encrypted cookies.
+# (with PKCE) and keeps the session in encrypted cookies. CrowdSec bans apply
+# too (extAuth below).
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
@@ -25,3 +26,12 @@ spec:
       - profile
       - offline_access
     refreshToken: true
+  # CrowdSec: Envoy asks security/crowdsec-envoy-bouncer about the client IP.
+  # If the bouncer is down, requests go through.
+  extAuth:
+    failOpen: true
+    grpc:
+      backendRefs:
+        - name: crowdsec-envoy-bouncer
+          namespace: security
+          port: 8080
