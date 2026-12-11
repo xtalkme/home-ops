@@ -93,7 +93,12 @@ spec:
       app:
         ports:
           http:
+            primary: true
             port: *port
+          # HA-MCP's MCP server (Marketplace integration, network access
+          # "Local network"); only agentgateway uses it, with the secret path
+          mcp:
+            port: 9584
     # LAN (envoy-internal) and internet (envoy-external, Cloudflare tunnel). No Envoy
     # auth: HA's own login, with Authentik through hass-oidc-auth, keeps the companion
     # apps and long-lived tokens working.

@@ -37,8 +37,10 @@ providers:
         context_length: 65536
 
 # MCP servers, all reached through the agentgateway with the same client key.
-# They are read-only. The doubled $ keeps the reference away from Flux's
-# variable substitution, so Hermes fills it from its environment
+# flux and kubernetes are read-only; home_assistant (HA-MCP) has full access
+# to Home Assistant as its admin user "ha-mcp". The doubled $ keeps the
+# reference away from Flux's variable substitution, so Hermes fills it from
+# its environment
 mcp_servers:
   flux:
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/flux
@@ -54,6 +56,11 @@ mcp_servers:
         - search_flux_docs
   kubernetes:
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/kubernetes
+    headers:
+      Authorization: Bearer $${AGENTGATEWAY_API_KEY}
+  # HA-MCP, with its search mode on: a few search tools instead of 80+
+  home_assistant:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/home-assistant
     headers:
       Authorization: Bearer $${AGENTGATEWAY_API_KEY}
 

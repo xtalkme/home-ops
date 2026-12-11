@@ -22,6 +22,13 @@ spec:
           secretKeyRef:
             name: agentgateway-secret
             key: HERMES_API_KEY
+      # Secret path of the HA-MCP server in Home Assistant (private_...); the
+      # path is its only credential, so only this gateway knows it
+      - name: HA_MCP_PATH
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-secret
+            key: HA_MCP_PATH
     gateway:
       service:
         type: ClusterIP
@@ -124,3 +131,33 @@ spec:
                     mcp:
                       host: http://kubernetes-mcp.ai.svc.cluster.local:8080/mcp
           policies: *mcpPolicies
+        # HA-MCP (homeassistant-ai/ha-mcp), the Marketplace integration that
+        # runs in Home Assistant and acts as its "ha-mcp" admin user. Reached on
+        # its local-network port 9584 (remote access through the public
+        # webhook is off). Full access: it can also change automations,
+        # scripts and settings.
+        - name: mcp-home-assistant
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/home-assistant
+          backends:
+            - mcp:
+                targets:
+                  - name: home-assistant
+                    mcp:
+                      host: http://home-assistant.default.svc.cluster.local:9584/$HA_MCP_PATH
+          policies:
+            urlRewrite:
+              path:
+                prefix: /$HA_MCP_PATH
+            apiKey:
+              mode: strict
+              keys:
+                - key: $HERMES_API_KEY
+                  metadata:
+                    client: hermes
+            mcpAuthorization:
+              rules:
+                - apiKey.client == "hermes"
