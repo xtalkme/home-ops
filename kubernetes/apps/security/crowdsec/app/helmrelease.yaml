@@ -1,8 +1,10 @@
 ---
-# CrowdSec, detection only: the agent reads the envoy-external access logs and
+# CrowdSec: the agent reads the envoy-external access logs and
 # Authentik's events, and the Local API (LAPI) turns detections into decisions.
-# No bouncer enforces them yet. The LAPI shares its detections with CrowdSec's
-# Central API and receives the community blocklist in return.
+# The LAPI shares its detections with CrowdSec's Central API and receives the
+# community blocklist in return. Bouncers enforce the decisions:
+# crowdsec-envoy-bouncer in Envoy (all decisions), crowdsec-cloudflare at
+# Cloudflare's edge (local detections only).
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -41,6 +43,12 @@ spec:
             secretKeyRef:
               name: crowdsec-secret
               key: bouncerKeyCloudflare
+        # Registers the bouncer "envoy"; crowdsec-envoy-bouncer reads the key
+        - name: BOUNCER_KEY_envoy
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-secret
+              key: bouncerKeyEnvoy
       podAnnotations:
         secret.reloader.stakater.com/reload: crowdsec-secret,crowdsec-db-app
       persistentVolume:

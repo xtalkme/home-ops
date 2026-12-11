@@ -1,0 +1,20 @@
+---
+# CrowdSec bans for this route (one SecurityPolicy per route): Envoy asks
+# crowdsec-envoy-bouncer about the client IP and answers 403 for a banned one.
+# If the bouncer is down, requests go through.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: home-assistant
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: home-assistant
+  extAuth:
+    failOpen: true
+    grpc:
+      backendRefs:
+        - name: crowdsec-envoy-bouncer
+          namespace: security
+          port: 8080

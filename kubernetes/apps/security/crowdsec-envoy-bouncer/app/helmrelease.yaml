@@ -1,0 +1,72 @@
+---
+# Enforces CrowdSec decisions in Envoy: an ext_authz server that keeps every
+# decision (local detections and the community blocklist) in memory from the
+# LAPI stream, and answers 403 for a banned client IP.
+#
+# Envoy asks it through a SecurityPolicy with extAuth per HTTPRoute (one
+# policy per route): authentik-server, home-assistant and webtop. Every new
+# route on envoy-external needs one too. flux-webhook has none on purpose:
+# GitHub's IPs must never be blocked, and the route checks an HMAC.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec-envoy-bouncer
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/kdwils/charts/envoy-proxy-bouncer
+      ref:
+        tag: 0.8.5
+  interval: 1h
+  # The chart has no extra env; the exempt IPs come from a SOPS secret
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: crowdsec-envoy-bouncer
+            patch: |
+              - op: add
+                path: /spec/template/spec/containers/0/env/-
+                value:
+                  name: ENVOY_BOUNCER_EXEMPTIPS
+                  valueFrom:
+                    secretKeyRef:
+                      name: crowdsec-envoy-bouncer-secret
+                      key: EXEMPT_IPS
+  values:
+    fullnameOverride: crowdsec-envoy-bouncer
+    image:
+      tag: v0.8.5@sha256:3dfe43dd30aa8c587d611fd2dcc3f6a7428b7063c0b431ff7af8ce2d74c7cf4b
+    podAnnotations:
+      secret.reloader.stakater.com/reload: crowdsec-envoy-bouncer-secret,crowdsec-secret
+    config:
+      # Envoy already resolves the visitor's IP from X-Forwarded-For (the
+      # ClientTrafficPolicy trusts the cloudflared pods) and sets this header.
+      # Without it the bouncer takes the last X-Forwarded-For entry that is
+      # not a pod IP.
+      trustedIPHeader: X-Envoy-External-Address
+      trustedProxies:
+        - 10.242.0.0/16
+      bouncer:
+        name: envoy
+        lapiURL: http://crowdsec-service.security.svc.cluster.local:8080
+        apiKeySecretRef:
+          name: crowdsec-secret
+          key: bouncerKeyEnvoy
+        # Usage metrics to the LAPI (cscli metrics)
+        metrics: true
+      prometheus:
+        enabled: true
+        serviceMonitor:
+          enabled: true
+    # Lets the SecurityPolicies in default point at the Service (authentik's
+    # policy is in this namespace and needs no grant)
+    referenceGrant:
+      create: true
+      fromNamespaces:
+        - default
+    grafana:
+      dashboard:
+        enabled: true

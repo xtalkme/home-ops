@@ -4,4 +4,5 @@ kind: Kustomization
 resources:
   - ./secret.sops.yaml
   - ./blueprints.yaml
+  - ./securitypolicy.yaml
   - ./helmrelease.yaml
