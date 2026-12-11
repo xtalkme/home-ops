@@ -52,6 +52,9 @@ spec:
               TRUSTED_PROXIES: 10.242.0.0/16
               # Failed logins before the client IP is banned (the route is on the internet)
               LOGIN_ATTEMPTS_THRESHOLD: "5"
+              # Change this (e.g. to today's date) to lift all of HA's own IP
+              # bans once, on the next start
+              IP_BANS_RESET: "2026-12-11"
             securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
