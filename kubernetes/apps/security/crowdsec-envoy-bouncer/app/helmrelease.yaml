@@ -1,7 +1,8 @@
 ---
 # Enforces CrowdSec decisions in Envoy: an ext_authz server that keeps every
 # decision (local detections and the community blocklist) in memory from the
-# LAPI stream, and answers 403 for a banned client IP.
+# LAPI stream, and answers 403 for a banned client IP. It also passes each
+# request to CrowdSec's AppSec (WAF) component and blocks what that flags.
 #
 # Envoy asks it through a SecurityPolicy with extAuth per HTTPRoute (one
 # policy per route): authentik-server, home-assistant and webtop. Every new
@@ -57,6 +58,16 @@ spec:
           key: bouncerKeyEnvoy
         # Usage metrics to the LAPI (cscli metrics)
         metrics: true
+      # Also asks CrowdSec's AppSec component about each request (method,
+      # URI, headers) and blocks it when an in-band rule matches. With the
+      # AppSec pod down, requests go through.
+      waf:
+        enabled: true
+        appSecURL: http://crowdsec-appsec-service.security.svc.cluster.local:7422
+        apiKeySecretRef:
+          name: crowdsec-secret
+          key: bouncerKeyEnvoy
+        failOpen: true
       prometheus:
         enabled: true
         serviceMonitor:

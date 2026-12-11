@@ -1,6 +1,6 @@
 ---
 # The bouncer sees every external request's headers, so it accepts calls only
-# from the Envoy proxies and connects only to the LAPI: it cannot send
+# from the Envoy proxies and connects only to the LAPI and AppSec: it cannot send
 # anything out of the cluster
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -44,6 +44,16 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
+    # AppSec, which inspects each request
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: security
+            k8s-app: crowdsec
+            type: appsec
+      toPorts:
+        - ports:
+            - port: "7422"
+              protocol: TCP
     # The LAPI's decision stream
     - toEndpoints:
         - matchLabels:

@@ -6,6 +6,8 @@
 # community blocklist in return. Bouncers enforce the decisions:
 # crowdsec-envoy-bouncer in Envoy (all decisions), crowdsec-cloudflare at
 # Cloudflare's edge (local detections only).
+# The AppSec component inspects each external request for exploits, asked
+# by crowdsec-envoy-bouncer.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -102,6 +104,34 @@ spec:
         requests:
           cpu: 20m
           memory: 128Mi
+        limits:
+          memory: 512Mi
+      metrics:
+        serviceMonitor:
+          enabled: true
+    # AppSec (WAF): crowdsec-envoy-bouncer sends every request's method, URI
+    # and headers here before Envoy forwards it. In-band rules (virtual
+    # patches for known CVEs, generic rules for common attacks) block that
+    # request; the AppSec scenarios turn repeated hits into a ban decision.
+    # Request bodies are not sent (no bodyToExtAuth on the SecurityPolicies).
+    appsec:
+      enabled: true
+      acquisitions:
+        - source: appsec
+          listen_addr: 0.0.0.0:7422
+          path: /
+          appsec_config: crowdsecurity/appsec-default
+          labels:
+            type: appsec
+      env:
+        - name: COLLECTIONS
+          value: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
+      podAnnotations:
+        secret.reloader.stakater.com/reload: crowdsec-secret
+      resources:
+        requests:
+          cpu: 50m
+          memory: 192Mi
         limits:
           memory: 512Mi
       metrics:
