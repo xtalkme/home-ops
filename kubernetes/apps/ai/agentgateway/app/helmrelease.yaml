@@ -76,10 +76,20 @@ spec:
                 metadata:
                   client: hermes
                 allowedModels:
+                  - gemma-4-12b
                   - qwen3.5:9b
         models:
           # Ollama on the GPU machine outside the cluster; it needs no key.
-          # Context length (64k, Hermes' minimum) is set on the Ollama server
+          # Context length (64k, Hermes' minimum) is set on the Ollama server.
+          # Gemma 4 12B, quantization-aware trained (QAT) 4-bit: better tool
+          # calls and automations than qwen3.5:9b, 7.5 GB VRAM at 64k context
+          - name: gemma-4-12b
+            provider: openAI
+            params:
+              apiKey: ollama
+              baseUrl: http://10.42.10.84:11434/v1
+              model: hf.co/unsloth/gemma-4-12B-it-qat-GGUF:UD-Q4_K_XL
+          # Previous default, kept to switch back to
           - name: qwen3.5:9b
             provider: openAI
             params:

@@ -4,12 +4,12 @@ _config_version: 57
 
 model:
   provider: agentgateway
-  default: qwen3.5:9b
+  default: gemma-4-12b
 
-# A 9B model picks tools poorly when offered too many. The pod has no internet
-# (only SearXNG/Firecrawl via the web toolset), no vision or image model and no
-# desktop, so these toolsets can only fail or time out; with them gone the
-# model reaches for web_search/web_extract and the MCP tools instead.
+# A small local model picks tools poorly when offered too many. The pod has no
+# internet (only SearXNG/Firecrawl via the web toolset), no vision or image
+# model and no desktop, so these toolsets can only fail or time out; with them
+# gone the model reaches for web_search/web_extract and the MCP tools instead.
 agent:
   disabled_toolsets:
     - browser
@@ -22,6 +22,14 @@ agent:
     - tts
     - vision
 
+# Every tool is offered to the model directly. With tool search on (Hermes'
+# default "auto"), MCP tools hide behind tool_call, whose argument is a JSON
+# string holding the real arguments; the local models wrote invalid JSON there
+# on every try (0 of 4), and got direct calls right (4 of 4).
+tools:
+  tool_search:
+    enabled: "off"
+
 # The agentgateway (ai/agentgateway) is the only model endpoint. Hermes signs
 # in with its own client key; the gateway decides which models that key may use
 providers:
@@ -31,6 +39,9 @@ providers:
     key_env: AGENTGATEWAY_API_KEY
     transport: chat_completions
     models:
+      gemma-4-12b:
+        # Must match OLLAMA_CONTEXT_LENGTH on the Ollama server
+        context_length: 65536
       qwen3.5:9b:
         # Must match OLLAMA_CONTEXT_LENGTH on the Ollama server; Hermes
         # refuses to start a session below 64000
