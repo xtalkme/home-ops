@@ -14,7 +14,7 @@ All of this comes from this directory, through Flux:
     - It installs hass-oidc-auth at `AUTH_OIDC_VERSION` (pinned in `app/helmrelease.yaml`, updated by Renovate), checked against the sha256 GitHub publishes for the release. Don't install it from the Marketplace.
     - It sets the HTTP server settings, which since HA 2026.8 live only in `.storage/http`:
         - the trusted proxies (`TRUSTED_PROXIES`, the pod network Envoy runs in);
-        - `LOGIN_ATTEMPTS_THRESHOLD`: after that many failed logins, the client IP is banned. The route is on the internet, so this protects the local password login. Bans are listed in `/config/ip_bans.yaml`; to lift one, remove its entry and restart HA.
+        - `LOGIN_ATTEMPTS_THRESHOLD`: after that many failed logins, the client IP is banned. The route is on the internet, so this protects the local password login. Bans are listed in `/config/ip_bans.yaml` and never expire; to lift them all, set `IP_BANS_RESET` in the HelmRelease to a new value (e.g. today's date). The bootstrap then moves the list aside once on the next start.
 
 Automations, scripts and scenes made in the UI stay on the `/config` volume.
 

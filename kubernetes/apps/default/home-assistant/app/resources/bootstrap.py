@@ -11,6 +11,10 @@ script applies them on every start:
    HTTP config (.storage/http). Since HA 2026.8 these exist only in the UI and
    that file; a fresh install creates it on first start, so they apply from the
    second start on.
+3. IP bans: when IP_BANS_RESET differs from the value recorded by the last
+   reset, moves ip_bans.yaml aside (ip_bans.yaml.reset-<value>), so Home
+   Assistant starts with no bans. Changing the value in git lifts every ban
+   once; restarts with the same value leave new bans alone.
 
 It never blocks Home Assistant: on errors it logs and exits 0, so the local
 login keeps working.
@@ -107,10 +111,27 @@ def http_config_from_env() -> dict:
     }
 
 
+def reset_ip_bans(value: str) -> None:
+    if not value:
+        return
+    marker = CONFIG / ".ip_bans_reset"
+    if marker.exists() and marker.read_text().strip() == value:
+        log(f"IP bans already reset for {value}")
+        return
+    bans = CONFIG / "ip_bans.yaml"
+    if bans.exists():
+        bans.replace(CONFIG / f"ip_bans.yaml.reset-{value}")
+        log(f"IP bans cleared (old list kept as ip_bans.yaml.reset-{value})")
+    else:
+        log("no IP bans to clear")
+    marker.write_text(value + "\n")
+
+
 def main() -> int:
     steps = (
         ("auth_oidc", lambda: install_auth_oidc(os.environ["AUTH_OIDC_VERSION"])),
         ("HTTP settings", lambda: set_http_config(http_config_from_env())),
+        ("IP bans reset", lambda: reset_ip_bans(os.environ.get("IP_BANS_RESET", ""))),
     )
     for name, step in steps:
         try:
