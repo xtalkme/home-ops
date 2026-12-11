@@ -58,7 +58,8 @@ mcp_servers:
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/kubernetes
     headers:
       Authorization: Bearer $${AGENTGATEWAY_API_KEY}
-  # HA-MCP, with its search mode on: a few search tools instead of 80+
+  # HA-MCP in search mode (agentgateway connects to /catalog/search): a few
+  # search and proxy tools instead of 77
   home_assistant:
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/home-assistant
     headers:

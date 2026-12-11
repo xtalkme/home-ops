@@ -135,7 +135,9 @@ spec:
         # runs in Home Assistant and acts as its "ha-mcp" admin user. Reached on
         # its local-network port 9584 (remote access through the public
         # webhook is off). Full access: it can also change automations,
-        # scripts and settings.
+        # scripts and settings. /catalog/search always serves HA-MCP's search
+        # mode (11 tools instead of 77), whatever its UI setting says: a 9B
+        # model cannot choose well from 77 tool schemas.
         - name: mcp-home-assistant
           gateways:
             - mcp
@@ -147,11 +149,11 @@ spec:
                 targets:
                   - name: home-assistant
                     mcp:
-                      host: http://home-assistant.default.svc.cluster.local:9584/$HA_MCP_PATH
+                      host: http://home-assistant.default.svc.cluster.local:9584/$HA_MCP_PATH/catalog/search
           policies:
             urlRewrite:
               path:
-                prefix: /$HA_MCP_PATH
+                prefix: /$HA_MCP_PATH/catalog/search
             apiKey:
               mode: strict
               keys:
