@@ -39,7 +39,7 @@ spec:
             seccompProfile:
               type: RuntimeDefault
         initContainers:
-          # Pins the stream IP and base URL (resources/bootstrap.py)
+          # Pins the stream IP, base URL and webserver bind address (resources/bootstrap.py)
           bootstrap:
             image: &image
               repository: ghcr.io/music-assistant/server
@@ -48,9 +48,12 @@ spec:
               - python3
               - /bootstrap/bootstrap.py
             env:
-              PUBLISH_IP: 10.42.20.211
+              PUBLISH_IP: &iotIp 10.42.20.211
               # Reachable from Home Assistant, the speakers and LAN browsers
               BASE_URL: http://10.42.20.211:8095
+              # Listen on the IoT address only, so mDNS announces mass.local
+              # there and not on the pod address
+              BIND_IP: *iotIp
             securityContext: &securityContext
               allowPrivilegeEscalation: false
               capabilities:
@@ -62,14 +65,19 @@ spec:
             env:
               TZ: Europe/Amsterdam
             probes:
+              # The webserver isn't on the pod address, so check it directly
               liveness: &probes
                 enabled: true
                 custom: true
                 spec:
-                  tcpSocket:
-                    port: &port 8095
+                  exec:
+                    command:
+                      - python3
+                      - -c
+                      - import urllib.request; urllib.request.urlopen('http://10.42.20.211:8095/info', timeout=5)
                   initialDelaySeconds: 30
                   periodSeconds: 30
+                  timeoutSeconds: 10
               readiness: *probes
             resources:
               requests:
@@ -77,6 +85,37 @@ spec:
                 memory: 512Mi
               limits:
                 memory: 2Gi
+            securityContext: *securityContext
+          # Relays the pod address (Service, Envoy, in-cluster clients) to the
+          # webserver on the IoT address (resources/forward.py)
+          forward:
+            image: *image
+            command:
+              - python3
+              - /bootstrap/forward.py
+            env:
+              POD_IP:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.podIP
+              LISTEN_PORT: &port 8095
+              TARGET_IP: *iotIp
+              TARGET_PORT: *port
+            probes:
+              liveness: &forwardProbes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 30
+              readiness: *forwardProbes
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
             securityContext: *securityContext
     service:
       app:
@@ -116,5 +155,8 @@ spec:
         advancedMounts:
           music-assistant:
             bootstrap:
+              - path: /bootstrap
+                readOnly: true
+            forward:
               - path: /bootstrap
                 readOnly: true

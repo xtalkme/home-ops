@@ -2,7 +2,7 @@
 
 On auto, Music Assistant advertises the pod address, which changes on every
 restart and which speakers on VLAN 20 can't reach (sbr keeps the IoT
-interface's routes in a separate table). This writes two settings into
+interface's routes in a separate table). This writes three settings into
 settings.json on every start, so the values in git win over the UI:
 
 - core/streams/values/publish_ip (PUBLISH_IP): where speakers fetch audio.
@@ -10,6 +10,10 @@ settings.json on every start, so the values in git win over the UI:
   Assistant's integration takes its URL from that announcement (and updates
   it at every discovery), and players and browsers use it for artwork and
   provider sign-in callbacks, so it has to be reachable from all of them.
+- core/webserver/values/bind_ip (BIND_IP): the webserver listens on the IoT
+  address only. Bound to all interfaces, Music Assistant also advertises the
+  address of the default route (the pod address) as mass.local over mDNS.
+  forward.py relays the pod address to it, for the Service and the probes.
 
 It never blocks Music Assistant: on errors it logs and exits 0.
 """
@@ -25,6 +29,7 @@ def main() -> None:
     wanted = {
         ("streams", "publish_ip"): os.environ["PUBLISH_IP"],
         ("webserver", "base_url"): os.environ["BASE_URL"],
+        ("webserver", "bind_ip"): os.environ["BIND_IP"],
     }
     data = {}
     if os.path.exists(SETTINGS):
