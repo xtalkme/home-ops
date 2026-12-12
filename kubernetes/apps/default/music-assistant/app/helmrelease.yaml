@@ -1,0 +1,118 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: music-assistant
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      music-assistant:
+        annotations:
+          configmap.reloader.stakater.com/reload: music-assistant-bootstrap
+        # One pod at a time: RWO /data, and the IoT VLAN address and MAC are fixed
+        strategy: Recreate
+        pod:
+          annotations:
+            # Second interface on IoT VLAN 20 (kube-system/iot, macvlan on bond0.20)
+            # for player discovery (mDNS/SSDP) and the audio streams the
+            # speakers fetch. The fixed MAC keeps one UniFi client.
+            k8s.v1.cni.cncf.io/networks: |
+              [{
+                "name": "iot",
+                "namespace": "kube-system",
+                "ips": ["10.42.20.211/24"],
+                "mac": "02:a0:f0:99:58:20"
+              }]
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        initContainers:
+          # Pins the published stream IP (resources/bootstrap.py)
+          bootstrap:
+            image: &image
+              repository: ghcr.io/music-assistant/server
+              tag: 2.10.16@sha256:438e425a7490754c6319e7fbacbbd409680922e22a10a991c6b4425101f9c3f6
+            command:
+              - python3
+              - /bootstrap/bootstrap.py
+            env:
+              PUBLISH_IP: 10.42.20.211
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
+            env:
+              TZ: Europe/Amsterdam
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 8095
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+            securityContext: *securityContext
+    service:
+      app:
+        ports:
+          http:
+            primary: true
+            port: *port
+          # Audio streams; speakers use the IoT address, this is for in-cluster clients
+          stream:
+            port: 8097
+    # LAN only. No Envoy auth: Music Assistant has its own login, and Home
+    # Assistant's integration connects in-cluster with a token.
+    route:
+      app:
+        hostnames:
+          - music.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+    persistence:
+      # Settings, library database and cache
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        globalMounts:
+          - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      bootstrap:
+        type: configMap
+        name: music-assistant-bootstrap
+        advancedMounts:
+          music-assistant:
+            bootstrap:
+              - path: /bootstrap
+                readOnly: true
