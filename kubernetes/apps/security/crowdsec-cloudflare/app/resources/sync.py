@@ -16,7 +16,9 @@ Flow:
   add, each an asynchronous bulk operation that is awaited.
 
 The Cloudflare list is read again every RESYNC_SECONDS and after any error,
-so edits made elsewhere are corrected. Only the standard library is used.
+so edits made elsewhere are corrected; each of these checks logs one line,
+so the log shows the sync is alive even when nothing changes. Only the
+standard library is used.
 
 Cloudflare rate-limits changes to list items (HTTP 429, code 10040) without
 documenting the threshold. Bulk operations are spaced BATCH_PAUSE_SECONDS
@@ -300,6 +302,7 @@ def main():
     backoff = 0
     while True:
         delay = cfg.interval
+        resynced = False
         try:
             if full or time.monotonic() - last_resync > cfg.resync:
                 cloudflare.ensure_list()
@@ -307,10 +310,17 @@ def main():
                 last_resync = time.monotonic()
                 changed = decisions.pull(startup=full) or True
                 full = False
+                resynced = True
             else:
                 changed = decisions.pull(startup=False)
             if changed:
                 listed = sync(cloudflare, decisions, listed)
+            if resynced:
+                LOG.info(
+                    "Cloudflare list checked: %d items (%d wanted)",
+                    len(listed),
+                    len(decisions.wanted(listed)),
+                )
             HEALTH_FILE.touch()
             backoff = 0
         except RateLimited as err:
