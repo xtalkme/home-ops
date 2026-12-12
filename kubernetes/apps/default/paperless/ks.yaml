@@ -1,0 +1,54 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: paperless-db
+spec:
+  # Needs the CNPG CRDs and operator
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: database
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: paperless-db
+      namespace: default
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/default/paperless/db
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  # Deleting this Kustomization deletes the database Cluster and its PVC
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: paperless
+  targetNamespace: default
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: paperless
+spec:
+  dependsOn:
+    # Both read one artifact, so this waits for the database to apply the same commit
+    - name: paperless-db
+    # Paperless signs users in against Authentik (OIDC)
+    - name: authentik
+      namespace: security
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/default/paperless/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: paperless
+  targetNamespace: default
+  wait: true
