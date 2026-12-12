@@ -1,0 +1,108 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: jellyfin
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      jellyfin:
+        # /config is an RWO volume
+        strategy: Recreate
+        pod:
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: docker.io/jellyfin/jellyfin
+              tag: 12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+            env:
+              TZ: Europe/Amsterdam
+              # The URL clients are given (e.g. in local network discovery)
+              JELLYFIN_PublishedServerUrl: https://jellyfin.${SECRET_DOMAIN}
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 8096
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+              readiness: *probes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  # Database migrations after an upgrade
+                  failureThreshold: 60
+                  periodSeconds: 10
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 4Gi
+                # Intel iGPU for transcoding (QSV/VA-API on /dev/dri/renderD128),
+                # mounted by the device plugin without hostPath or privileged mode
+                gpu.intel.com/i915: 1
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    # LAN only. No Envoy auth: Jellyfin has its own accounts, which the TV and
+    # phone apps need.
+    route:
+      app:
+        hostnames:
+          - jellyfin.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+    persistence:
+      # Settings, users, library database and metadata (artwork)
+      config:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 20Gi
+        globalMounts:
+          - path: /config
+      # Transcodes and image cache; rebuilt as needed
+      cache:
+        type: emptyDir
+        globalMounts:
+          - path: /cache
+      # Media library on the Synology (LowWatt), read-only
+      media:
+        type: nfs
+        server: 10.42.15.22
+        path: /volume3/Nietflix
+        globalMounts:
+          - path: /media
+            readOnly: true
