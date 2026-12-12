@@ -1,11 +1,15 @@
-"""Set Music Assistant's published stream IP before it starts (init container).
+"""Pin Music Assistant's advertised addresses before it starts (init container).
 
-Speakers fetch audio from the address Music Assistant advertises. Left on auto,
-it picks the address its routes use to reach the speaker, which is the pod
-network (unreachable from VLAN 20), because sbr keeps the IoT interface's
-routes in a separate table. This writes PUBLISH_IP (the IoT VLAN address) into
-settings.json under core/streams/values/publish_ip on every start, so the value
-in git wins over the UI.
+On auto, Music Assistant advertises the pod address, which changes on every
+restart and which speakers on VLAN 20 can't reach (sbr keeps the IoT
+interface's routes in a separate table). This writes two settings into
+settings.json on every start, so the values in git win over the UI:
+
+- core/streams/values/publish_ip (PUBLISH_IP): where speakers fetch audio.
+- core/webserver/values/base_url (BASE_URL): the URL announced over mDNS. Home
+  Assistant's integration takes its URL from that announcement (and updates
+  it at every discovery), and players and browsers use it for artwork and
+  provider sign-in callbacks, so it has to be reachable from all of them.
 
 It never blocks Music Assistant: on errors it logs and exits 0.
 """
@@ -18,21 +22,29 @@ SETTINGS = "/data/settings.json"
 
 
 def main() -> None:
-    publish_ip = os.environ["PUBLISH_IP"]
+    wanted = {
+        ("streams", "publish_ip"): os.environ["PUBLISH_IP"],
+        ("webserver", "base_url"): os.environ["BASE_URL"],
+    }
     data = {}
     if os.path.exists(SETTINGS):
         with open(SETTINGS, encoding="utf-8") as f:
             data = json.load(f)
-    values = data.setdefault("core", {}).setdefault("streams", {}).setdefault("values", {})
-    if values.get("publish_ip") == publish_ip:
-        print(f"publish_ip already {publish_ip}")
+    changed = False
+    for (domain, key), value in wanted.items():
+        values = data.setdefault("core", {}).setdefault(domain, {}).setdefault("values", {})
+        if values.get(key) == value:
+            print(f"{domain}.{key} already {value}")
+            continue
+        values[key] = value
+        changed = True
+        print(f"{domain}.{key} set to {value}")
+    if not changed:
         return
-    values["publish_ip"] = publish_ip
     tmp = f"{SETTINGS}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
     os.replace(tmp, SETTINGS)
-    print(f"publish_ip set to {publish_ip}")
 
 
 if __name__ == "__main__":

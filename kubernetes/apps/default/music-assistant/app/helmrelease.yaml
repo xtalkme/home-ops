@@ -39,7 +39,7 @@ spec:
             seccompProfile:
               type: RuntimeDefault
         initContainers:
-          # Pins the published stream IP (resources/bootstrap.py)
+          # Pins the stream IP and base URL (resources/bootstrap.py)
           bootstrap:
             image: &image
               repository: ghcr.io/music-assistant/server
@@ -49,6 +49,8 @@ spec:
               - /bootstrap/bootstrap.py
             env:
               PUBLISH_IP: 10.42.20.211
+              # Reachable from Home Assistant, the speakers and LAN browsers
+              BASE_URL: http://10.42.20.211:8095
             securityContext: &securityContext
               allowPrivilegeEscalation: false
               capabilities:
