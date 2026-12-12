@@ -1,0 +1,25 @@
+# Immich settings (IMMICH_CONFIG_FILE). Only what differs from the defaults;
+# with this file the Administration > Settings page is read-only.
+# The config init container replaces __OIDC_CLIENT_SECRET__ from immich-secret.
+newVersionCheck:
+  # Renovate updates the image
+  enabled: false
+oauth:
+  enabled: true
+  issuerUrl: https://auth.${SECRET_DOMAIN}/application/o/immich/
+  clientId: immich
+  clientSecret: __OIDC_CLIENT_SECRET__
+  # immich: Authentik scope that sends immich_role (admin for immich-admins)
+  scope: openid email profile immich
+  roleClaim: immich_role
+  buttonText: Inloggen met Authentik
+  autoRegister: true
+  autoLaunch: true
+passwordLogin:
+  # Authentik only. Break-glass: see ../README.md
+  enabled: false
+server:
+  externalDomain: https://immich.${SECRET_DOMAIN}
+storageTemplate:
+  # Files sorted by date on disk (library/<user>/<year>/<date>/<name>)
+  enabled: true
