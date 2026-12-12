@@ -10,6 +10,7 @@ configMapGenerator:
   - name: music-assistant-bootstrap
     files:
       - ./resources/bootstrap.py
+      - ./resources/forward.py
     options:
       annotations:
         # Python, not Flux variables
