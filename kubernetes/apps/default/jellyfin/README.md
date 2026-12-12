@@ -1,0 +1,18 @@
+# Jellyfin
+
+- **URL:** `https://jellyfin.<domain>`, LAN only (envoy-internal).
+- **Media:** `10.42.15.22:/volume3/Nietflix` (the Synology, LowWatt) over NFS, mounted read-only at `/media`. Jellyfin can't write to the share: artwork and metadata go to `/config`, not next to the media.
+- **Storage:** `/config` (settings, users, library database, metadata) on a 20Gi `ceph-block` volume. `/cache` (transcodes, image cache) is an emptyDir.
+- **Transcoding:** the Intel iGPU (`gpu.intel.com/i915`, `/dev/dri/renderD128`).
+- **Login:** Jellyfin's own accounts, so the TV and phone apps work.
+
+## First start
+
+1. Open `https://jellyfin.<domain>` and finish the setup wizard. The admin you create there is the first account.
+2. Add a library with folder `/media/...`.
+3. **Hardware transcoding:** Dashboard → Playback → Transcoding, choose **Intel QuickSync (QSV)** with device `/dev/dri/renderD128`. Enable hardware decoding for the codecs the iGPU supports (H.264, HEVC, VP9 and AV1 on recent Intel), and hardware encoding.
+4. **Known proxies:** Dashboard → Networking, set known proxies to `10.242.0.0/16` (the pod network Envoy runs in), so Jellyfin logs the real client IPs.
+
+## NFS
+
+The share is exported to everyone (`*`) on the Synology. Restricting it to the cluster nodes in DSM (Control Panel → Shared Folder → NFS Permissions) is safer. Jellyfin runs as uid 1000, so files must be readable by others, or by uid/gid 1000.

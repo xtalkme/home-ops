@@ -11,6 +11,7 @@ resources:
   - ./bambuddy/ks.yaml
   - ./home-assistant/ks.yaml
   - ./immich/ks.yaml
+  - ./jellyfin/ks.yaml
   - ./music-assistant/ks.yaml
   - ./paperless/ks.yaml
   - ./webtop/ks.yaml
