@@ -1,0 +1,18 @@
+---
+# Buckets on the Ceph object store. Rook creates a Secret and ConfigMap with
+# the same name, holding the S3 keys and the bucket host.
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: lab-store
+spec:
+  bucketName: lab-store
+  storageClassName: ceph-bucket
+---
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: lab-cache
+spec:
+  bucketName: lab-cache
+  storageClassName: ceph-bucket

@@ -1,0 +1,9 @@
+---
+# The chart is only published as a classic Helm repository, not OCI
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: lab
+spec:
+  interval: 12h
+  url: https://cybercentrecanada.github.io/assemblyline-helm-chart

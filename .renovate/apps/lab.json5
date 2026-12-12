@@ -1,0 +1,12 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      description: "Lab platform chart: stable releases only, neutral PR titles",
+      matchDatasources: ["helm"],
+      matchPackageNames: ["assemblyline"],
+      allowedVersions: "!/-dev$/",
+      commitMessageTopic: "lab platform",
+    },
+  ],
+}

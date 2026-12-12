@@ -1,0 +1,225 @@
+---
+# Sized like the chart's single-host "appliance" preset: one search node, no
+# replicas, no bundled logging/metrics stack. Files go to the Ceph object store
+# instead of the bundled MinIO. Workers are started on demand by the scaler and
+# scale back to zero when idle. Internal only (envoy-internal), login through
+# Authentik; the local admin from assemblyline-system-passwords is break-glass.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: lab
+spec:
+  chart:
+    spec:
+      chart: assemblyline
+      version: 8.0.4
+      sourceRef:
+        kind: HelmRepository
+        name: lab
+  install:
+    remediation:
+      retries: 3
+  interval: 1h
+  # The chart hardcodes PriorityClasses (10000/100000) above every other app in
+  # the cluster (0); never let them evict other workloads.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: PriorityClass
+            patch: |
+              - op: add
+                path: /preemptionPolicy
+                value: Never
+  timeout: 20m
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    # Storage on Ceph RBD
+    persistantStorageClass: ceph-block
+    redisStorageClass: ceph-block
+
+    # Files go to the Ceph object store (lab-store/lab-cache buckets, see
+    # objectbucketclaims.yaml) instead of the bundled MinIO
+    internalFilestore: false
+    coreEnv:
+      - name: STORE_ACCESS
+        valueFrom:
+          secretKeyRef:
+            name: lab-store
+            key: AWS_ACCESS_KEY_ID
+      - name: STORE_KEY
+        valueFrom:
+          secretKeyRef:
+            name: lab-store
+            key: AWS_SECRET_ACCESS_KEY
+      - name: CACHE_ACCESS
+        valueFrom:
+          secretKeyRef:
+            name: lab-cache
+            key: AWS_ACCESS_KEY_ID
+      - name: CACHE_KEY
+        valueFrom:
+          secretKeyRef:
+            name: lab-cache
+            key: AWS_SECRET_ACCESS_KEY
+      - name: OIDC_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: assemblyline-system-passwords
+            key: oidc-client-secret
+
+    # No bundled logging/metrics stack; logs go to stdout (VictoriaLogs)
+    enableLogging: false
+    enableMetrics: false
+    enableMetricbeat: false
+    enableAPM: false
+    internalELKStack: false
+    seperateInternalELKStack: false
+
+    # Exposed through the HTTPRoute in httproute.yaml
+    enableIngress: false
+    # Fixed worker counts; the cluster has no use for the HPA here
+    useAutoScaler: false
+    createAdminAccount: on-install
+
+    # One search node: no replicas and fewer shards
+    elasticDefaultReplicas: 0
+    elasticDefaultShards: 1
+    elasticAlertShards: 1
+    elasticEmptyResultShards: 2
+    elasticFileShards: 2
+    elasticFileScoreShards: 2
+    elasticResultShards: 9
+    elasticSafelistShards: 2
+    elasticSubmissionShards: 3
+
+    # Requests as in the appliance preset; the chart's defaults reserve ~6 cores
+    defaultReqCPU: 0m
+    alerterReqCPU: 0m
+    archiverReqCPU: 0m
+    apmReqCPU: 0m
+    dispatcherReqCPU: 0m
+    elasticHelperReqCPU: 0m
+    esMetricsReqCPU: 0m
+    expiryReqCPU: 0m
+    frontendReqCPU: 0m
+    heartbeatReqCPU: 0m
+    installJobReqCPU: 0m
+    internalUIReqCPU: 0m
+    ingestUIReqCPU: 0m
+    ingesterReqCPU: 0m
+    logstashReqCPU: 0m
+    metricsReqCPU: 0m
+    plumberReqCPU: 0m
+    redisVolatileReqCPU: 0m
+    redisPersistentReqCPU: 0m
+    scalerReqCPU: 0m
+    serviceServerReqCPU: 0m
+    socketIOReqCPU: 0m
+    statisticsReqCPU: 0m
+    uiReqCPU: 0m
+    updaterReqCPU: 0m
+    workflowReqCPU: 0m
+    defaultReqRam: 64Mi
+    dispatcherReqRam: 128Mi
+    frontendReqRam: 32Mi
+    ingestUIReqRam: 256Mi
+    internalUIReqRam: 256Mi
+    scalerReqRam: 256Mi
+    serviceServerReqRam: 256Mi
+    socketIOReqRam: 64Mi
+    uiReqRam: 256Mi
+
+    # $${...} escapes Flux's substitution; the app expands these from coreEnv
+    configuration:
+      auth:
+        oauth:
+          enabled: true
+          gravatar_enabled: false
+          providers:
+            authentik:
+              client_id: lab
+              client_secret: $${OIDC_CLIENT_SECRET}
+              redirect_uri: https://lab.${SECRET_DOMAIN}/oauth/authentik/
+              api_base_url: https://auth.${SECRET_DOMAIN}/application/o/
+              access_token_url: https://auth.${SECRET_DOMAIN}/application/o/token/
+              authorize_url: https://auth.${SECRET_DOMAIN}/application/o/authorize/
+              jwks_uri: https://auth.${SECRET_DOMAIN}/application/o/lab/jwks/
+              client_kwargs:
+                scope: openid email profile
+              user_get: userinfo/
+              username_field: preferred_username
+              auto_create: true
+              auto_sync: true
+              # Only the lab groups get in; lab-admins become admins
+              auto_properties:
+                - field: groups
+                  pattern: ^lab-(users|admins)$
+                  type: access
+                  value: ["True"]
+                - field: groups
+                  pattern: ^lab-admins$
+                  type: type
+                  value: ["admin"]
+      core:
+        scaler:
+          # Workers start when there is work and scale back to zero
+          cpu_overallocation: 2
+          service_defaults:
+            min_instances: 0
+      filestore:
+        cache:
+          - s3://$${CACHE_ACCESS}:$${CACHE_KEY}@rook-ceph-rgw-ceph-objectstore.rook-ceph.svc:80?s3_bucket=lab-cache&use_ssl=False
+        storage:
+          - s3://$${STORE_ACCESS}:$${STORE_KEY}@rook-ceph-rgw-ceph-objectstore.rook-ceph.svc:80?s3_bucket=lab-store&use_ssl=False
+      logging:
+        log_level: WARNING
+      services:
+        cpu_reservation: 0.25
+      submission:
+        max_file_size: 104857600
+      ui:
+        fqdn: lab.${SECRET_DOMAIN}
+
+    datastore:
+      replicas: 1
+      esJavaOpts: -Xms2g -Xmx2g -Dlog4j2.formatMsgNoLookups=true
+      resources:
+        requests:
+          cpu: 250m
+          memory: 3Gi
+        limits:
+          memory: 4Gi
+      # vm.max_map_count is set on the nodes (talos/all/40-sysctls.yaml), so no
+      # privileged init container
+      sysctlInitContainer:
+        enabled: false
+      # Most free memory is on k8s-1
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 50
+            preference:
+              matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: In
+                  values: ["k8s-1"]
+      volumeClaimTemplate:
+        storageClassName: ceph-block
+        resources:
+          requests:
+            storage: 50Gi
+      esConfig:
+        elasticsearch.yml: |
+          cluster.deprecation_indexing.enabled: false
+          ingest.geoip.downloader.enabled: false
+          logger.level: WARN
+          xpack.security.enabled: true
+          xpack.security.transport.ssl.enabled: true
+          xpack.security.transport.ssl.verification_mode: certificate
+          xpack.security.transport.ssl.keystore.path: /usr/share/elasticsearch/config/certs/elastic-certificates.p12
+          xpack.security.transport.ssl.truststore.path: /usr/share/elasticsearch/config/certs/elastic-certificates.p12
+          cluster.routing.allocation.disk.watermark.low: "10gb"
+          cluster.routing.allocation.disk.watermark.high: "5gb"
+          cluster.routing.allocation.disk.watermark.flood_stage: "1gb"
