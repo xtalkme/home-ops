@@ -1,0 +1,24 @@
+---
+# Keeps the workers from using more memory than the cluster has to spare;
+# pods over the quota are not created and the scaler retries later.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: lab
+spec:
+  hard:
+    requests.memory: 26Gi
+    limits.memory: 40Gi
+---
+# The quota rejects pods without memory requests/limits; these fill them in
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: lab
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        memory: 128Mi
+      default:
+        memory: 512Mi

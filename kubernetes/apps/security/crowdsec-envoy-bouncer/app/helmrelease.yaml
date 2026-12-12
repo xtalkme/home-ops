@@ -72,12 +72,13 @@ spec:
         enabled: true
         serviceMonitor:
           enabled: true
-    # Lets the SecurityPolicies in default point at the Service (authentik's
-    # policy is in this namespace and needs no grant)
+    # Lets the SecurityPolicies in default and lab point at the Service
+    # (authentik's policy is in this namespace and needs no grant)
     referenceGrant:
       create: true
       fromNamespaces:
         - default
+        - lab
     grafana:
       dashboard:
         enabled: true

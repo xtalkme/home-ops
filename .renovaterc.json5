@@ -11,6 +11,7 @@
     "local>xtalkme/home-ops//.renovate/apps/cloudnative-pg.json5",
     "local>xtalkme/home-ops//.renovate/apps/envoy-proxy-bouncer.json5",
     "local>xtalkme/home-ops//.renovate/apps/firecrawl.json5",
+    "local>xtalkme/home-ops//.renovate/apps/lab.json5",
     "local>xtalkme/home-ops//.renovate/apps/soft-serve.json5",
     "local>xtalkme/home-ops//.renovate/apps/webtop.json5",
   ],

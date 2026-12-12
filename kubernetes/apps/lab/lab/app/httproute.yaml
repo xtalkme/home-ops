@@ -1,0 +1,36 @@
+---
+# Same paths as the chart's own Ingress template (disabled in the HelmRelease)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: lab
+spec:
+  hostnames:
+    - lab.${SECRET_DOMAIN}
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+      backendRefs:
+        - name: ui
+          port: 5000
+    # Websocket; Envoy Gateway upgrades HTTP/1.1 connections by default
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /socket.io/
+      backendRefs:
+        - name: socketio
+          port: 5002
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: frontend
+          port: 3000
