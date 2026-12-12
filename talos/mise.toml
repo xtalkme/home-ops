@@ -99,10 +99,17 @@ talosctl --nodes "$(yq '[.nodes[] | select(.role == "control-plane")][0].ip' top
     upgrade-k8s --to "$(yq '.kubernetesVersion' topf.yaml)"
 '''
 
+# One topf run per node, workers first, so Ceph is checked before every node
+# and not only before the first one.
 [tasks.upgrade]
 description = "Upgrade Talos on all nodes, one at a time (asks first)"
 interactive = true
-run = "topf upgrade"
+run = '''
+for node in $(yq '(.nodes[] | select(.role != "control-plane") | .host), (.nodes[] | select(.role == "control-plane") | .host)' topf.yaml); do
+    mise run //talos:ceph-ready "$node"
+    topf upgrade --nodes-filter "^${node}$"
+done
+'''
 
 [tasks.upgrade-node]
 description = "Upgrade Talos on a single node (asks first)"
@@ -111,4 +118,53 @@ usage = '''
 arg "<node>" help="Node name from topf.yaml"
 complete "node" run="yq '.nodes[].host' \"$(git rev-parse --show-toplevel)/talos/topf.yaml\""
 '''
-run = 'topf upgrade --nodes-filter "^${usage_node}$"'
+run = '''
+mise run //talos:ceph-ready "$usage_node"
+topf upgrade --nodes-filter "^${usage_node}$"
+'''
+
+# A drain while Ceph is still recovering deadlocks: Rook keeps a
+# rook-ceph-osd-host-<node> PDB with maxUnavailable 0 on the healthy host,
+# the drain evicts the only mon first, and without a mon Rook can never see
+# the PGs go clean, so the OSD eviction is refused until topf times out.
+# Waits until every PG is active+clean, every OSD is up, no other node is
+# cordoned and the node to upgrade has no blocking PDB.
+[tasks.ceph-ready]
+hide = true
+usage = '''
+arg "<node>" help="Node that is about to be drained"
+flag "--timeout <seconds>" help="Give up after this long" default="900"
+'''
+run = '''
+if ! kubectl get namespace rook-ceph >/dev/null 2>&1; then
+    exit 0
+fi
+deadline=$((SECONDS + usage_timeout))
+while true; do
+    problems=()
+    cordoned="$(kubectl get nodes -o json \
+        | jq -r --arg node "$usage_node" '[.items[] | select(.spec.unschedulable == true and .metadata.name != $node) | .metadata.name] | join(",")')"
+    [[ -n "$cordoned" ]] && problems+=("other nodes cordoned: $cordoned")
+    if kubectl -n rook-ceph get pdb "rook-ceph-osd-host-${usage_node}" >/dev/null 2>&1; then
+        problems+=("Rook PDB rook-ceph-osd-host-${usage_node} blocks the drain")
+    fi
+    if ceph="$(kubectl -n rook-ceph exec deploy/rook-ceph-tools --request-timeout=20s -- \
+        timeout 15 sh -c 'ceph pg stat -f json && ceph osd stat -f json' 2>/dev/null)"; then
+        pgs="$(jq -rs '.[0].pg_summary | "\(([.num_pg_by_state[] | select(.name == "active+clean") | .num] | add) // 0)/\(.num_pgs)"' <<<"$ceph")"
+        osds="$(jq -rs '.[1] | "\(.num_up_osds)/\(.num_osds)"' <<<"$ceph")"
+        [[ "${pgs%/*}" != "${pgs#*/}" ]] && problems+=("PGs active+clean: $pgs")
+        [[ "${osds%/*}" != "${osds#*/}" ]] && problems+=("OSDs up: $osds")
+    else
+        problems+=("Ceph does not answer (no mon quorum?)")
+    fi
+    if [[ -z "${problems[*]:-}" ]]; then
+        mise run //:log info "Ceph is healthy, safe to drain" node "$usage_node"
+        exit 0
+    fi
+    if (( SECONDS >= deadline )); then
+        mise run //:log fatal "Ceph is not ready, not upgrading" node "$usage_node" problems "$(IFS=';'; echo "${problems[*]}")"
+    fi
+    mise run //:log warn "Waiting for Ceph" node "$usage_node" problems "$(IFS=';'; echo "${problems[*]}")"
+    sleep 15
+done
+'''
