@@ -98,10 +98,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /cache
-      # Media library on the Synology (LowWatt), read-only
+      # Media library on the NAS, read-only
       media:
         type: nfs
-        server: 10.42.15.22
+        server: "${SECRET_NAS_IP:=nas.invalid}"
         path: /volume3/Nietflix
         globalMounts:
           - path: /media
