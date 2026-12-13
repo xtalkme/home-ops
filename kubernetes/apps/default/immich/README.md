@@ -5,7 +5,7 @@
 - **Queue:** `immich-valkey` (nothing persisted).
 - **Video transcoding:** on the Intel iGPU (QSV, `ffmpeg` in `app/resources/immich.yaml`; the server requests `gpu.intel.com/i915`).
 - **Machine learning:** `immich-machine-learning`, on the CPU. Models are cached on `immich-model-cache`.
-- **Storage:** `immich-library` (300Gi on `ceph-block`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `size` in `app/helmrelease.yaml`. The photos stay in the cluster, not on the NAS: the NAS is not always on.
+- **Storage:** `immich-library` (500Gi on `ceph-block`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `size` in `app/helmrelease.yaml`. The photos stay in the cluster, not on the NAS: the NAS is not always on.
 
 ## Settings
 
