@@ -1,0 +1,10 @@
+---
+# Nightly Kopia backup of one PVC to the repository on the NAS.
+# Use from an app's Flux Kustomization (see apps/volsync-system/volsync/README.md):
+#   components: [../../../../components/volsync]
+#   postBuild.substitute: APP, VOLSYNC_CLAIM, and optionally VOLSYNC_UID/GID
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ./secret.yaml
+  - ./replicationsource.yaml

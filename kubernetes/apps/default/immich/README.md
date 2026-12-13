@@ -4,7 +4,7 @@
 - **Database:** CloudNativePG cluster `immich-db`, Postgres 18 with VectorChord (`ghcr.io/tensorchord/cloudnative-vectorchord`). The `immich` role is superuser, so Immich creates and upgrades its extensions itself.
 - **Queue:** `immich-valkey` (nothing persisted).
 - **Machine learning:** `immich-machine-learning`, on the CPU. Models are cached on `immich-model-cache`.
-- **Storage:** `immich-library` (300Gi on `ceph-block`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `size` in `app/helmrelease.yaml`.
+- **Storage:** `immich-library` (300Gi on `ceph-block`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `size` in `app/helmrelease.yaml`. The photos stay in the cluster, not on the NAS: the NAS is not always on.
 
 ## Settings
 
@@ -20,4 +20,6 @@
 
 ## Backups
 
-There are none yet. Ceph keeps 2 copies, which protects against a failed disk, not against deletion or a lost cluster. Immich's own database dump (Administration → Jobs) lands on the same volume, so it doesn't count.
+- **Library:** `immich-library` is backed up every night at 03:00 UTC to the NAS with VolSync and Kopia (`components/volsync`, set up in `ks.yaml`). Restore and status: [VolSync](../../volsync-system/volsync/README.md).
+- **Database:** Immich dumps its database every night to `/data/backups` (Administration → Jobs), on the same volume, so the volume backup includes it. Restore it with Immich's [database restore](https://docs.immich.app/administration/backup-and-restore).
+- Ceph's own 2 copies protect against a failed disk, not against deletion or a lost cluster.

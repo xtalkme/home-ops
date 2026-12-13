@@ -1,0 +1,44 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: volsync
+spec:
+  dependsOn:
+    # Movers back up from Ceph snapshots (VolumeSnapshot CRDs and controller)
+    - name: snapshot-controller
+      namespace: kube-system
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/volsync-system/volsync/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: volsync
+  targetNamespace: volsync-system
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: volsync-maintenance
+spec:
+  # Needs the KopiaMaintenance CRD from the chart
+  dependsOn:
+    - name: volsync
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/volsync-system/volsync/maintenance
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: volsync
+  targetNamespace: volsync-system

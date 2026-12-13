@@ -1,0 +1,43 @@
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: "${APP}"
+spec:
+  kopia:
+    accessModes:
+      - ReadWriteOnce
+    cacheCapacity: "${VOLSYNC_CACHE_CAPACITY:=4Gi}"
+    compression: zstd-fastest
+    # Backs up a Ceph snapshot, so the app keeps running
+    copyMethod: Snapshot
+    # Files keep the app's owner. The NAS share maps every NFS user to admin,
+    # so any uid can write the repository.
+    moverSecurityContext:
+      runAsUser: ${VOLSYNC_UID:=1000}
+      runAsGroup: ${VOLSYNC_GID:=1000}
+      fsGroup: ${VOLSYNC_GID:=1000}
+      fsGroupChangePolicy: OnRootMismatch
+    moverResources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        memory: 2Gi
+    moverVolumes:
+      - mountPath: repository
+        volumeSource:
+          nfs:
+            server: "${SECRET_NAS_IP:=nas.invalid}"
+            path: /volume1/volsync
+    repository: "${APP}-volsync"
+    retain:
+      daily: 7
+      weekly: 4
+      monthly: 6
+    storageClassName: ceph-block
+    volumeSnapshotClassName: csi-ceph-blockpool
+  sourcePVC: "${VOLSYNC_CLAIM}"
+  trigger:
+    # UTC. If the NAS is off, the mover waits for the share and runs later.
+    schedule: "0 3 * * *"
