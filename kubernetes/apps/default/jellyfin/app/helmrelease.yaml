@@ -21,8 +21,8 @@ spec:
         pod:
           securityContext:
             # The owner of the media on the NAS (uid 1031, group 65538 "users"),
-            # so Jellyfin can write the .trickplay folders in every directory.
-            # fsGroup makes /config writable for that group.
+            # so Jellyfin can read every directory. fsGroup makes /config
+            # writable for that group.
             runAsUser: 1031
             runAsGroup: 65538
             runAsNonRoot: true
@@ -111,9 +111,7 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /cache
-      # Media library on the NAS. Writable for the .trickplay folders next to
-      # each video (resources/bootstrap.sh); runs as the share's owner
-      # (see securityContext).
+      # Media library on the NAS, read-only
       media:
         type: nfs
         server: "${SECRET_NAS_IP:=nas.invalid}"
@@ -122,6 +120,7 @@ spec:
           jellyfin:
             app:
               - path: /media
+                readOnly: true
       bootstrap:
         type: configMap
         name: jellyfin-bootstrap
