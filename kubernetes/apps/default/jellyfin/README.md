@@ -16,4 +16,4 @@
 
 ## NFS
 
-The share is exported to everyone (`*`) on the Synology. Restricting it to the cluster nodes in DSM (Control Panel → Shared Folder → NFS Permissions) is safer. Jellyfin runs as uid 1000, so files must be readable by others, or by uid/gid 1000. For trickplay the folders must also be writable by uid 1000: the NFS rule for the cluster needs _Read/Write_, and no squash that maps uid 1000 to a user without write access.
+The share is exported to everyone (`*`) on the Synology. Restricting it to the cluster nodes in DSM (Control Panel → Shared Folder → NFS Permissions) is safer. Jellyfin runs as uid 1031 and gid 65538 (`users`), the owner of the media on the share, so it can read everything and write the `.trickplay` folders next to the videos. The NFS rule for the cluster needs _Read/Write_ and _No mapping_. Files added later must keep that owner, or be writable by group `users`.

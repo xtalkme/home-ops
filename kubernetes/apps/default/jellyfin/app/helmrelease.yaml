@@ -20,10 +20,13 @@ spec:
         strategy: Recreate
         pod:
           securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
+            # The owner of the media on the NAS (uid 1031, group 65538 "users"),
+            # so Jellyfin can write the .trickplay folders in every directory.
+            # fsGroup makes /config writable for that group.
+            runAsUser: 1031
+            runAsGroup: 65538
             runAsNonRoot: true
-            fsGroup: 1000
+            fsGroup: 65538
             fsGroupChangePolicy: OnRootMismatch
             seccompProfile:
               type: RuntimeDefault
@@ -109,8 +112,8 @@ spec:
         globalMounts:
           - path: /cache
       # Media library on the NAS. Writable for the .trickplay folders next to
-      # each video (resources/bootstrap.sh); needs write access for UID 1000 on
-      # the share.
+      # each video (resources/bootstrap.sh); runs as the share's owner
+      # (see securityContext).
       media:
         type: nfs
         server: "${SECRET_NAS_IP:=nas.invalid}"
