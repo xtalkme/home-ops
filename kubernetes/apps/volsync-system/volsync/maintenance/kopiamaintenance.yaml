@@ -1,0 +1,26 @@
+---
+# One Kopia repository on the NAS holds every app's backups. Maintenance
+# removes data no snapshot refers to any more and compacts the repository.
+# Without it, expired snapshots never free their space.
+apiVersion: volsync.backube/v1alpha1
+kind: KopiaMaintenance
+metadata:
+  name: volsync-repository
+spec:
+  moverVolumes:
+    - mountPath: repository
+      volumeSource:
+        nfs:
+          server: "${SECRET_NAS_IP:=nas.invalid}"
+          path: /volume1/volsync
+  repository:
+    repository: volsync-repository
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 2Gi
+  # UTC, after the nightly backups (03:00)
+  trigger:
+    schedule: "0 6 * * *"

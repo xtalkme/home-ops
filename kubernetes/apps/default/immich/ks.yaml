@@ -33,16 +33,25 @@ kind: Kustomization
 metadata:
   name: immich
 spec:
+  # Nightly backup of the library to the NAS
+  components:
+    - ../../../../components/volsync
   dependsOn:
     # Both read one artifact, so this waits for the database to apply the same commit
     - name: immich-db
     # Immich signs users in against Authentik (OIDC)
     - name: authentik
       namespace: security
+    # ReplicationSource CRD
+    - name: volsync
+      namespace: volsync-system
   interval: 1h
   patches: []
   path: ./kubernetes/apps/default/immich/app
   postBuild:
+    substitute:
+      APP: immich
+      VOLSYNC_CLAIM: immich-library
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

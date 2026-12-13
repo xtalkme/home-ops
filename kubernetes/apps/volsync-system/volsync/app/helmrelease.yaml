@@ -1,0 +1,32 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: volsync
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      # perfectra1n's fork of VolSync, which adds the Kopia mover
+      url: oci://ghcr.io/home-operations/charts-mirror/volsync-perfectra1n
+      ref:
+        tag: 0.18.5
+  interval: 1h
+  values:
+    fullnameOverride: volsync
+    image:
+      repository: ghcr.io/perfectra1n/volsync
+      tag: 0.17.11@sha256:79674d3c48685e21cadaac8e0afd14268130a0a51a10c41a9dd65096c1434a0f
+    # Mover image for the ReplicationSources and KopiaMaintenance jobs
+    kopia:
+      repository: ghcr.io/perfectra1n/volsync
+      tag: 0.17.11@sha256:79674d3c48685e21cadaac8e0afd14268130a0a51a10c41a9dd65096c1434a0f
+    # The chart's ServiceMonitor scrapes without a token
+    metrics:
+      disableAuth: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 512Mi
