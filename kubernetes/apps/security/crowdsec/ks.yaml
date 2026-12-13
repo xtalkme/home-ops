@@ -4,9 +4,17 @@ kind: Kustomization
 metadata:
   name: crowdsec-db
 spec:
+  # Continuous backup to Garage (WAL + nightly base backup)
+  components:
+    - ../../../../components/cnpg-backup
   # Needs the CNPG CRDs and operator, and the PodMonitor CRD
   dependsOn:
     - name: cloudnative-pg
+      namespace: database
+    # ObjectStore CRD, and the S3 endpoint the WAL goes to
+    - name: barman-cloud
+      namespace: database
+    - name: garage
       namespace: database
     - name: prometheus-operator-crds
       namespace: o11y
@@ -19,6 +27,8 @@ spec:
   patches: []
   path: ./kubernetes/apps/security/crowdsec/db
   postBuild:
+    substitute:
+      CNPG_CLUSTER: crowdsec-db
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

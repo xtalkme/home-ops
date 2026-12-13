@@ -1,7 +1,8 @@
 ---
 # Recorder (history) database. CNPG creates the home-assistant-db-app Secret
 # (host, username, password, uri) and the home-assistant-db-rw Service.
-# Single instance on Ceph (2 copies): add backups before storing anything you can't recreate.
+# Single instance on Ceph (2 copies). Backups: WAL and nightly base backups to
+# Garage (components/cnpg-backup, set up in ../ks.yaml).
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:

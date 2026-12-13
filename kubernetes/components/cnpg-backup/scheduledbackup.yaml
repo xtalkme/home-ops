@@ -1,0 +1,16 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: "${CNPG_CLUSTER}"
+spec:
+  cluster:
+    name: "${CNPG_CLUSTER}"
+  # Also one right away, so a restore point exists from the start
+  immediate: true
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+  # sec min hour (UTC): before the nightly copy of Garage to the NAS (03:00)
+  schedule: "0 0 2 * * *"
+  backupOwnerReference: self

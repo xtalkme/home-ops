@@ -8,4 +8,6 @@ components:
 
 resources:
   - ./namespace.yaml
+  - ./barman-cloud/ks.yaml
   - ./cloudnative-pg/ks.yaml
+  - ./garage/ks.yaml

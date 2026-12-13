@@ -13,4 +13,5 @@
 
 ## Backups
 
-There are none yet. Ceph keeps 2 copies, which protects against a failed disk, not against deletion or a lost cluster. Use **Documents → Export** (or `document_exporter`) until backups are in place.
+- **Database:** `paperless-db` is backed up continuously to Garage (WAL plus a nightly base backup), and Garage goes to the NAS every night. See [CNPG backups](../../database/garage/README.md).
+- **Documents (`paperless-media`, `paperless-data`):** no backup yet. Ceph keeps 2 copies, which protects against a failed disk, not against deletion or a lost cluster. Use **Documents → Export** (or `document_exporter`) until they are added to VolSync.

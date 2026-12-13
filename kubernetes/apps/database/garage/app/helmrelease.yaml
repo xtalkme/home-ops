@@ -1,0 +1,97 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: garage
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      garage:
+        annotations:
+          configmap.reloader.stakater.com/reload: garage-config
+          secret.reloader.stakater.com/reload: garage
+        # One volume (RWO)
+        strategy: Recreate
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: docker.io/dxflrs/garage
+              tag: v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+            # --single-node: sets up a one-node layout on first start.
+            # --default-bucket: creates bucket "cnpg" and the access key from
+            # the environment, with read/write/owner on it; on later starts it
+            # only checks that they still match.
+            args:
+              - /garage
+              - server
+              - --single-node
+              - --default-bucket
+            env:
+              GARAGE_CONFIG_FILE: /etc/garage/garage.toml
+              GARAGE_DEFAULT_BUCKET: cnpg
+              TZ: Europe/Amsterdam
+            envFrom:
+              - secretRef:
+                  name: garage
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &adminPort 3903
+                  periodSeconds: 30
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      app:
+        ports:
+          s3:
+            primary: true
+            port: 3900
+          admin:
+            port: *adminPort
+    persistence:
+      # Metadata (sqlite) and data blocks; backed up nightly to the NAS (ks.yaml)
+      garage:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 20Gi
+        globalMounts:
+          - path: /var/lib/garage
+      config:
+        type: configMap
+        name: garage-config
+        globalMounts:
+          - path: /etc/garage/garage.toml
+            subPath: garage.toml
+            readOnly: true
