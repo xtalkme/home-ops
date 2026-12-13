@@ -22,6 +22,6 @@ secret:
 docker exec -i forgejo forgejo forgejo-cli actions register --secret-stdin - --name k8s < secret
 ```
 
-`secret.sops.yaml` holds the UUID that command prints and the token (the last
-24 characters of the 40-character secret). To replace it, register again with a
-new secret and update both keys.
+`secret.sops.yaml` holds the UUID that command prints and the token, which is
+the whole 40-character secret (not only part of it). To replace it, register
+again with a new secret and update both keys.
