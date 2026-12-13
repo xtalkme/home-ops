@@ -14,6 +14,8 @@ spec:
   values:
     controllers:
       jellyfin:
+        annotations:
+          configmap.reloader.stakater.com/reload: jellyfin-bootstrap
         # /config is an RWO volume
         strategy: Recreate
         pod:
@@ -25,11 +27,23 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
             seccompProfile:
               type: RuntimeDefault
-        containers:
-          app:
-            image:
+        initContainers:
+          # Sets library options that must survive a rebuild (resources/bootstrap.sh)
+          bootstrap:
+            image: &image
               repository: docker.io/jellyfin/jellyfin
               tag: 12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+            command:
+              - sh
+              - /bootstrap/bootstrap.sh
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
             env:
               TZ: Europe/Amsterdam
               # The URL clients are given (e.g. in local network discovery)
@@ -64,11 +78,7 @@ spec:
                 # Intel iGPU for transcoding (QSV/VA-API on /dev/dri/renderD128),
                 # mounted by the device plugin without hostPath or privileged mode
                 gpu.intel.com/i915: 1
-            securityContext:
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop:
-                  - ALL
+            securityContext: *securityContext
     service:
       app:
         ports:
@@ -98,11 +108,21 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /cache
-      # Media library on the NAS, read-only
+      # Media library on the NAS. Writable for the .trickplay folders next to
+      # each video (resources/bootstrap.sh); needs write access for UID 1000 on
+      # the share.
       media:
         type: nfs
         server: "${SECRET_NAS_IP:=nas.invalid}"
         path: /volume3/Nietflix
-        globalMounts:
-          - path: /media
-            readOnly: true
+        advancedMounts:
+          jellyfin:
+            app:
+              - path: /media
+      bootstrap:
+        type: configMap
+        name: jellyfin-bootstrap
+        advancedMounts:
+          jellyfin:
+            bootstrap:
+              - path: /bootstrap
