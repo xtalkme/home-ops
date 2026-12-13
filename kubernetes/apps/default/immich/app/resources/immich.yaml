@@ -1,6 +1,11 @@
 # Immich settings (IMMICH_CONFIG_FILE). Only what differs from the defaults;
 # with this file the Administration > Settings page is read-only.
 # The config init container replaces __OIDC_CLIENT_SECRET__ from immich-secret.
+ffmpeg:
+  # Intel iGPU (gpu.intel.com/i915 in the HelmRelease). Encoding stays H.264,
+  # which the iGPU encodes; it can't encode AV1.
+  accel: qsv
+  accelDecode: true
 newVersionCheck:
   # Renovate updates the image
   enabled: false
