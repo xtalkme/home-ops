@@ -1,0 +1,28 @@
+---
+# The Kopia UI runs without a password of its own and shows the backups of
+# every app, so every request must carry an Authentik session (kopia-admins
+# only). Envoy runs the OIDC Authorization Code flow (with PKCE) and keeps the
+# session in encrypted cookies.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: kopia
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: kopia
+  oidc:
+    provider:
+      issuer: https://auth.${SECRET_DOMAIN}/application/o/kopia/
+    clientID: kopia
+    clientSecret:
+      name: kopia-oidc
+    redirectURL: https://kopia.${SECRET_DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    scopes:
+      - openid
+      - email
+      - profile
+      - offline_access
+    refreshToken: true

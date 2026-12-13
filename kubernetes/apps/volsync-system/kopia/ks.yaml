@@ -1,0 +1,24 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kopia
+spec:
+  dependsOn:
+    # The login provider must exist before the route is opened
+    - name: authentik
+      namespace: security
+    # Provides the volsync-repository Secret (repository password)
+    - name: volsync-maintenance
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/volsync-system/kopia/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: kopia
+  targetNamespace: volsync-system

@@ -30,6 +30,7 @@ spec:
                 - hass.${SECRET_DOMAIN}
                 - hermes.${SECRET_DOMAIN}
                 - hubble.${SECRET_DOMAIN}
+                - kopia.${SECRET_DOMAIN}
                 - rook.${SECRET_DOMAIN}
         containers:
           app:

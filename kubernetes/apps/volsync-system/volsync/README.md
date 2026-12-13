@@ -47,6 +47,15 @@ kubectl -n volsync-system get kopiamaintenance volsync-repository -o yaml
 
 A backup outside the schedule: set `spec.trigger.manual` on the ReplicationSource in git (any new value) instead of the schedule, and put the schedule back afterwards.
 
+## Web UI
+
+`https://kopia.<domain>` (LAN only, envoy-internal): the Kopia server in `volsync-system/kopia`, for browsing every app's snapshots and downloading files.
+
+- **Login:** Authentik, group `kopia-admins` (Envoy SecurityPolicy). Kopia itself runs without a password behind it.
+- **Read-only:** the server connects with `--readonly` and the NAS share is mounted read-only, so the UI can't change or delete snapshots. Restores of whole volumes go through a `ReplicationDestination` (above).
+- **Snapshots of all apps:** choose _All Snapshots_ in the Snapshots list; the UI's own identity is `kopia-ui@volsync-system`, which has none.
+- **NAS off:** the pod waits for the NFS share and starts once the NAS is back.
+
 ## Restore
 
 Not tested yet. All of it goes through git: no `kubectl apply` by hand.

@@ -1,0 +1,125 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kopia
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      kopia:
+        annotations:
+          secret.reloader.stakater.com/reload: volsync-repository
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        initContainers:
+          # Read-only connection: the UI can browse and download, but can't
+          # change or delete snapshots (the share is mounted read-only too)
+          connect:
+            image: &image
+              repository: docker.io/kopia/kopia
+              # Same Kopia version as the VolSync mover (ghcr.io/perfectra1n/volsync)
+              tag: 0.22.3@sha256:4dcc208c1b191770bf4d0854f8deec06b4a16b35be4b63abdcfa9755cee7960e
+            args:
+              - repository
+              - connect
+              - filesystem
+              - --path=/repository
+              - --readonly
+              - --override-hostname=volsync-system
+              - --override-username=kopia-ui
+            env:
+              KOPIA_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: volsync-repository
+                    key: KOPIA_PASSWORD
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
+            args:
+              - server
+              - start
+              - --address=0.0.0.0:51515
+              # Plain HTTP and no password: Envoy terminates TLS and the
+              # SecurityPolicy only lets kopia-admins through
+              - --insecure
+              - --without-password
+              - --ui
+              # Only the web UI: no remote Kopia clients
+              - --no-grpc
+              - --no-control-api
+              - --no-persistent-logs
+            env:
+              KOPIA_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: volsync-repository
+                    key: KOPIA_PASSWORD
+              TZ: Europe/Amsterdam
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 51515
+                  periodSeconds: 30
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+            securityContext: *securityContext
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames:
+          - kopia.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+    persistence:
+      # The Kopia repository on the NAS, the same share the VolSync movers write
+      repository:
+        type: nfs
+        server: "${SECRET_NAS_IP:=nas.invalid}"
+        path: /volume1/volsync
+        globalMounts:
+          - path: /repository
+            readOnly: true
+      # Connection config (KOPIA_CONFIG_PATH), cache and logs; rebuilt on start
+      app:
+        type: emptyDir
+        globalMounts:
+          - path: /app
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
