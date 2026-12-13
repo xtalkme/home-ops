@@ -1,0 +1,26 @@
+---
+# Continuous backup of one CNPG Cluster with the Barman Cloud plugin: WAL as
+# it is written, plus a base backup every night, to the "cnpg" bucket in
+# Garage (database/garage). Garage's volume goes to the NAS every night.
+# Use from the database's Flux Kustomization (see apps/database/garage/README.md):
+#   components: [../../../../components/cnpg-backup]
+#   postBuild.substitute: CNPG_CLUSTER (the Cluster's name)
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ./secret.yaml
+  - ./objectstore.yaml
+  - ./scheduledbackup.yaml
+patches:
+  # Adds the plugin to the Cluster: it archives WAL from now on
+  - target:
+      group: postgresql.cnpg.io
+      kind: Cluster
+    patch: |-
+      - op: add
+        path: /spec/plugins
+        value:
+          - name: barman-cloud.cloudnative-pg.io
+            isWALArchiver: true
+            parameters:
+              barmanObjectName: ${CNPG_CLUSTER}

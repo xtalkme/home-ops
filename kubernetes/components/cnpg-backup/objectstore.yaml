@@ -1,0 +1,35 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: "${CNPG_CLUSTER}"
+spec:
+  configuration:
+    # Backups land under cnpg/<cluster name>/
+    destinationPath: s3://cnpg/
+    endpointURL: http://garage.database.svc.cluster.local:3900
+    # Garage serves buckets by path, not as <bucket>.<host>
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId:
+        name: "${CNPG_CLUSTER}-garage"
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: "${CNPG_CLUSTER}-garage"
+        key: SECRET_ACCESS_KEY
+      region:
+        name: "${CNPG_CLUSTER}-garage"
+        key: REGION
+    data:
+      compression: gzip
+    wal:
+      compression: gzip
+  # Base backups and the WAL to restore to any moment of the last 14 days
+  retentionPolicy: 14d
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 512Mi

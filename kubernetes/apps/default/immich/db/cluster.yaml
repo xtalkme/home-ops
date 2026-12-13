@@ -2,7 +2,8 @@
 # Immich database: Postgres with the VectorChord extension (smart search,
 # face recognition). CNPG creates the immich-db-app Secret (uri) and the
 # immich-db-rw Service.
-# Single instance on Ceph (2 copies), no backups yet: see ../README.md.
+# Single instance on Ceph (2 copies). Backups: WAL and nightly base backups to
+# Garage (components/cnpg-backup, set up in ../ks.yaml).
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:

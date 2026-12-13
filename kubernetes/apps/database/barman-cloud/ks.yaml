@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: barman-cloud
+spec:
+  dependsOn:
+    # The plugin runs next to the operator, in its namespace
+    - name: cloudnative-pg
+    # Certificates for the operator <-> plugin connection
+    - name: cert-manager
+      namespace: cert-manager
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/database/barman-cloud/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: barman-cloud
+  targetNamespace: database
+  wait: true
