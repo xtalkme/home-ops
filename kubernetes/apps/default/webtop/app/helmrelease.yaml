@@ -21,6 +21,18 @@ spec:
         # network/envoy-gateway) so the desktop can open them. Add new internal
         # apps here.
         pod:
+          # Own image in Forgejo's registry on Han, which requires a login
+          imagePullSecrets:
+            - name: forgejo-registry
+          # s6-overlay (/init) starts as root to chown /config and the GPU
+          # device, then drops to abc (PUID/PGID); explicit so no default can
+          # force non-root.
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            seccompProfile:
+              type: RuntimeDefault
           hostAliases:
             - ip: 10.42.15.201
               hostnames:
@@ -35,14 +47,18 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/linuxserver/webtop
-              # Selkies-based build (Ubuntu + XFCE); tags are <commit>-ls<N>, and N restarts per release
-              tag: ubuntu-xfce-ce206d66-ls292@sha256:908ffe1c103868d82e189927716eae13fc5b12a0974dff94ec188f9c6927c581
+              # linuxserver webtop (Selkies, Ubuntu + XFCE) with Spotify, Signal,
+              # Brave, VSCodium, FileZilla and 1Password baked in; built from
+              # stefan/containers in Forgejo (images/webtop). Tag = base tag.
+              repository: 10.42.15.13:3000/stefan/webtop
+              tag: ubuntu-xfce-ce206d66-ls292@sha256:e62174ef38573052da17cf25b9e40b62b643848bf5301af10c7d45c204c08ac3
             env:
               PUID: 1000
               PGID: 1000
               TZ: Europe/Amsterdam
               TITLE: Webtop
+              # Defaults to true; no Docker-in-Docker here (and no privileges for it)
+              START_DOCKER: "false"
               # No CUSTOM_USER/PASSWORD: Envoy's SecurityPolicy handles login
               # Intel iGPU from the device plugin (see limits): render and encode (VA-API) on it
               DRINODE: /dev/dri/renderD128
@@ -67,6 +83,20 @@ spec:
                 memory: 8Gi
                 # Mounts /dev/dri without hostPath or privileged mode
                 gpu.intel.com/i915: 1
+            # s6-overlay starts as root, chowns /config and drops to abc. These
+            # capabilities are what that needs; no privilege escalation, so
+            # sudo inside the desktop does not work.
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+                add:
+                  - CHOWN
+                  - DAC_OVERRIDE
+                  - FOWNER
+                  - KILL
+                  - SETGID
+                  - SETUID
     service:
       app:
         ports:
