@@ -4,5 +4,6 @@ kind: Kustomization
 # The SecurityPolicy is listed before the HelmRelease that creates the route
 resources:
   - ./secret.sops.yaml
+  - ./pullsecret.sops.yaml
   - ./securitypolicy.yaml
   - ./helmrelease.yaml
