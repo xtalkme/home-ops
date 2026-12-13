@@ -1,0 +1,9 @@
+# Forgejo on Han serves its container registry over plain HTTP on the LAN
+# (no TLS yet). Without this, containerd only tries HTTPS. Pulls need an
+# imagePullSecret: the registry requires a login.
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: 10.42.15.13:3000
+endpoints:
+  - url: http://10.42.15.13:3000
+skipFallback: true
