@@ -32,7 +32,7 @@ spec:
             image: &image
               repository: docker.io/kopia/kopia
               # Same Kopia version as the VolSync mover (ghcr.io/perfectra1n/volsync)
-              tag: 0.22.3@sha256:4dcc208c1b191770bf4d0854f8deec06b4a16b35be4b63abdcfa9755cee7960e
+              tag: 0.23.1@sha256:89fd95ee2942880ca00eae964266958a394421ddbdf69bca62e38afc55f5900e
             args:
               - repository
               - connect
