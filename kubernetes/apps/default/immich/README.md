@@ -3,6 +3,7 @@
 - **URL:** `https://immich.<domain>`, LAN only (envoy-internal).
 - **Database:** CloudNativePG cluster `immich-db`, Postgres 18 with VectorChord (`ghcr.io/tensorchord/cloudnative-vectorchord`). The `immich` role is superuser, so Immich creates and upgrades its extensions itself.
 - **Queue:** `immich-valkey` (nothing persisted).
+- **Video transcoding:** on the Intel iGPU (QSV, `ffmpeg` in `app/resources/immich.yaml`; the server requests `gpu.intel.com/i915`).
 - **Machine learning:** `immich-machine-learning`, on the CPU. Models are cached on `immich-model-cache`.
 - **Storage:** `immich-library` (300Gi on `ceph-block`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `size` in `app/helmrelease.yaml`. The photos stay in the cluster, not on the NAS: the NAS is not always on.
 

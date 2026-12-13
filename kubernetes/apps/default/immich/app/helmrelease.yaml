@@ -89,8 +89,13 @@ spec:
               requests:
                 cpu: 100m
                 memory: 512Mi
+              # 4Gi ran out (OOMKilled) during the first big upload, with
+              # thumbnails, faces and video encoding all running at once
               limits:
-                memory: 4Gi
+                memory: 8Gi
+                # Intel iGPU for video transcoding (QSV, see resources/immich.yaml),
+                # mounted by the device plugin without hostPath or privileged mode
+                gpu.intel.com/i915: 1
             securityContext: *securityContext
       machine-learning:
         # Smart search, faces and OCR on the CPU

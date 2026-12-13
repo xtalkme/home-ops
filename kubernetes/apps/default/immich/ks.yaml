@@ -45,6 +45,9 @@ spec:
     # ReplicationSource CRD
     - name: volsync
       namespace: volsync-system
+    # Provides the gpu.intel.com/i915 resource the server requests
+    - name: intel-device-plugin-gpu
+      namespace: hardware
   interval: 1h
   patches: []
   path: ./kubernetes/apps/default/immich/app
