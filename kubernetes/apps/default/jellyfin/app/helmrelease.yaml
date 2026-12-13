@@ -90,7 +90,7 @@ spec:
         type: persistentVolumeClaim
         storageClass: ceph-block
         accessMode: ReadWriteOnce
-        size: 20Gi
+        size: 100Gi
         globalMounts:
           - path: /config
       # Transcodes and image cache; rebuilt as needed

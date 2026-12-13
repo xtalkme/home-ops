@@ -2,7 +2,7 @@
 
 - **URL:** `https://jellyfin.<domain>`, LAN only (envoy-internal).
 - **Media:** the NAS (`${SECRET_NAS_IP}` from cluster-secrets) over NFS, mounted read-only at `/media`. Jellyfin can't write to the share: artwork and metadata go to `/config`, not next to the media.
-- **Storage:** `/config` (settings, users, library database, metadata) on a 20Gi `ceph-block` volume. `/cache` (transcodes, image cache) is an emptyDir.
+- **Storage:** `/config` (settings, users, library database, metadata) on a 100Gi `ceph-block` volume; metadata for a large library outgrew 20Gi. `/cache` (transcodes, image cache) is an emptyDir.
 - **Transcoding:** the Intel iGPU (`gpu.intel.com/i915`, `/dev/dri/renderD128`).
 - **Login:** Jellyfin's own accounts, so the TV and phone apps work.
 
