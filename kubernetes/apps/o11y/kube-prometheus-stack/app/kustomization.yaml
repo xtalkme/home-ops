@@ -33,5 +33,14 @@ configMapGenerator:
         grafana_dashboard: "1"
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
+  # Cloudflare tunnel: traffic volume and per app, against the CDN terms (Prometheus)
+  - name: cloudflare-tunnel-dashboard
+    files:
+      - ./dashboards/cloudflare-tunnel.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
 generatorOptions:
   disableNameSuffixHash: true

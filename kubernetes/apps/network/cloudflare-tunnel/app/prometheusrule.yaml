@@ -1,0 +1,69 @@
+---
+# Traffic through the Cloudflare tunnel. Cloudflare sets no data cap on
+# Tunnel, but public hostnames fall under the CDN terms: no serving video or
+# other large files from outside Cloudflare (Stream, Images, R2) on non-
+# Enterprise plans. These alerts flag unusual volume and which app causes it.
+# Thresholds are about 10x normal use (December 2026: ~0.5 GB/day, mostly
+# Webtop). Dashboard: Grafana "Cloudflare tunnel traffic".
+# Notifications are not wired up yet (Alertmanager is off): firing alerts show
+# in Prometheus and on the dashboard.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cloudflare-tunnel-traffic
+spec:
+  groups:
+    - name: cloudflare-tunnel-traffic
+      rules:
+        - alert: CloudflareTunnelHighDailyTraffic
+          expr: sum(increase(quic_client_sent_bytes[24h])) > 5e9
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Cloudflare tunnel sent {{ $value | humanize }}B in the last 24h
+            description: >-
+              More than 5 GB went out through the tunnel in 24 hours. Check the
+              "Per app" table on the Cloudflare tunnel traffic dashboard for the
+              app behind it; video or large files through the tunnel go against
+              Cloudflare's CDN terms.
+        - alert: CloudflareTunnelHighWeeklyTraffic
+          expr: sum(increase(quic_client_sent_bytes[7d])) > 20e9
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Cloudflare tunnel sent {{ $value | humanize }}B in the last 7 days
+            description: >-
+              More than 20 GB went out through the tunnel in 7 days. Check the
+              Cloudflare tunnel traffic dashboard for the app behind it.
+        - alert: CloudflareTunnelAppHighTraffic
+          expr: |
+            sum by (app) (
+              label_replace(
+                sum by (envoy_cluster_name) (
+                  increase(envoy_cluster_upstream_cx_rx_bytes_total{pod=~"envoy-external-.*",envoy_cluster_name=~"httproute/.*"}[24h])
+                ),
+                "app", "$1/$2", "envoy_cluster_name", "httproute/([^/]+)/([^/]+)/.*"
+              )
+            ) > 2e9
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.app }} sent {{ $value | humanize }}B through the tunnel in 24h"
+            description: >-
+              One app sent more than 2 GB to visitors through envoy-external
+              (the tunnel) in 24 hours. If that is media, it belongs on a
+              private network route (WARP) rather than a public hostname.
+        - alert: CloudflareTunnelTrafficMetricsMissing
+          expr: absent(quic_client_sent_bytes)
+          for: 30m
+          labels:
+            severity: info
+          annotations:
+            summary: No Cloudflare tunnel traffic metrics for 30 minutes
+            description: >-
+              Prometheus has no quic_client_sent_bytes, so the traffic alerts
+              above can't fire. Check the cloudflare-tunnel pod and its
+              ServiceMonitor.
