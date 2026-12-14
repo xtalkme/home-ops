@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>zon</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+    pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>zon</h1>
+  <p>Placeholder. Vervang deze pagina en <a href="data.json">data.json</a> via home-ops.</p>
+  <pre id="data">laden…</pre>
+  <script>
+    fetch("data.json")
+      .then((r) => r.json())
+      .then((d) => { document.getElementById("data").textContent = JSON.stringify(d, null, 2); })
+      .catch((e) => { document.getElementById("data").textContent = String(e); });
+  </script>
+</body>
+</html>

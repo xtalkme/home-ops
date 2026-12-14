@@ -1,0 +1,37 @@
+# static-web-server: GET and HEAD for the files in /srv/site, nothing else
+# (other methods get 405). Runs as nobody on a read-only root.
+[general]
+host = "::"
+port = 8080
+root = "/srv/site"
+log-level = "info"
+directory-listing = false
+# Kubernetes mounts the ConfigMap with hidden ..data entries: never serve
+# those or any other dotfile. Its files are symlinks into ..data, so symlinks
+# stay allowed (they can't point outside the mount).
+ignore-hidden-files = true
+disable-symlinks = false
+# Own headers below instead of the built-in set
+security-headers = false
+cache-control-headers = false
+compression = true
+# /health for the probes
+health = true
+
+[advanced]
+
+[[advanced.headers]]
+source = "**"
+
+[advanced.headers.headers]
+# The page may load only its own files (no third-party scripts, fonts or
+# trackers) and can't be framed. Inline <script> and <style> in the HTML are
+# allowed so a single-file page works.
+Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+Strict-Transport-Security = "max-age=31536000"
+X-Content-Type-Options = "nosniff"
+X-Frame-Options = "DENY"
+Referrer-Policy = "no-referrer"
+Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+# Revalidate every time (Last-Modified), so a change from git shows at once
+Cache-Control = "no-cache"
