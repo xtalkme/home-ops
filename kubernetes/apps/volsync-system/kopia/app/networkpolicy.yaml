@@ -1,0 +1,21 @@
+---
+# The UI has no login of its own (Authentik in securitypolicy.yaml does that),
+# so only envoy-internal may reach it; other pods can't browse or download the
+# backups directly.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kopia
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kopia
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "51515"
+              protocol: TCP
