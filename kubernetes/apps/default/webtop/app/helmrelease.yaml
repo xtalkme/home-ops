@@ -11,6 +11,9 @@ spec:
       ref:
         tag: 5.4.0
   interval: 1h
+  # The first pull of a new image (~3 GB) from the registry on Han can take
+  # longer than Helm's default 5m, after which Flux would roll back
+  timeout: 15m
   values:
     controllers:
       webtop:
@@ -47,11 +50,11 @@ spec:
         containers:
           app:
             image:
-              # linuxserver webtop (Selkies, Ubuntu + XFCE) with Spotify, Signal,
+              # linuxserver webtop (Selkies, Ubuntu + KDE Plasma) with Spotify, Signal,
               # Brave, VSCodium, FileZilla and 1Password baked in; built from
               # stefan/containers in Forgejo (images/webtop). Tag = base tag.
               repository: 10.42.15.13:3000/stefan/webtop
-              tag: ubuntu-xfce-ce206d66-ls292@sha256:e62174ef38573052da17cf25b9e40b62b643848bf5301af10c7d45c204c08ac3
+              tag: ubuntu-kde-17456abc-ls197@sha256:868ecbea755971740da4c9595fc0156061dac7f8f6fefe49a96b2f8abfcce2ba
             env:
               PUID: 1000
               PGID: 1000
