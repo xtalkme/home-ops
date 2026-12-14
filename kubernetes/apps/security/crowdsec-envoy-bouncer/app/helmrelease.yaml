@@ -5,9 +5,9 @@
 # request to CrowdSec's AppSec (WAF) component and blocks what that flags.
 #
 # Envoy asks it through a SecurityPolicy with extAuth per HTTPRoute (one
-# policy per route): authentik-server, home-assistant and webtop. Every new
-# route on envoy-external needs one too. flux-webhook has none on purpose:
-# GitHub's IPs must never be blocked, and the route checks an HMAC.
+# policy per route): authentik-server, home-assistant, webtop and webtop-lxqt.
+# Every new route on envoy-external needs one too. flux-webhook has none on
+# purpose: GitHub's IPs must never be blocked, and the route checks an HMAC.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:

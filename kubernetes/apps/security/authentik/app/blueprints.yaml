@@ -72,7 +72,8 @@ data:
             - !KeyOf email-setup
           webauthn_user_verification: required
 
-  # OIDC client for Envoy Gateway in front of webtop. Only webtop-users may use it.
+  # OIDC client for Envoy Gateway in front of webtop and webtop-lxqt (one client,
+  # one redirect URI per host). Only webtop-users may use it.
   app-webtop.yaml: |
     version: 1
     metadata:
@@ -111,6 +112,9 @@ data:
           redirect_uris:
             - matching_mode: strict
               url: https://webtop.${SECRET_DOMAIN}/oauth2/callback
+              redirect_uri_type: authorization
+            - matching_mode: strict
+              url: https://webtop-lxqt.${SECRET_DOMAIN}/oauth2/callback
               redirect_uri_type: authorization
           grant_types:
             - authorization_code

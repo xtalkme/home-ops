@@ -15,3 +15,4 @@ resources:
   - ./music-assistant/ks.yaml
   - ./paperless/ks.yaml
   - ./webtop/ks.yaml
+  - ./webtop-lxqt/ks.yaml
