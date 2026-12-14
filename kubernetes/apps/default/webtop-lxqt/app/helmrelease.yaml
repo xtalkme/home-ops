@@ -1,0 +1,131 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: webtop-lxqt
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  # The first pull of a new image (~3 GB) from the registry on Han can take
+  # longer than Helm's default 5m, after which Flux would roll back
+  timeout: 15m
+  values:
+    controllers:
+      webtop-lxqt:
+        # One desktop with one /config volume
+        strategy: Recreate
+        # The envoy-internal hosts only exist in LAN DNS; cluster DNS asks
+        # 1.1.1.1 for them. Pin them to envoy-internal's address (see
+        # network/envoy-gateway) so the desktop can open them. Add new internal
+        # apps here.
+        pod:
+          # Own image in Forgejo's registry on Han, which requires a login
+          imagePullSecrets:
+            - name: forgejo-registry
+          # s6-overlay (/init) starts as root to chown /config and the GPU
+          # device, then drops to abc (PUID/PGID); explicit so no default can
+          # force non-root.
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            seccompProfile:
+              type: RuntimeDefault
+          hostAliases:
+            - ip: 10.42.15.201
+              hostnames:
+                - bambuddy.${SECRET_DOMAIN}
+                - flux.${SECRET_DOMAIN}
+                - grafana.${SECRET_DOMAIN}
+                - hass.${SECRET_DOMAIN}
+                - hermes.${SECRET_DOMAIN}
+                - hubble.${SECRET_DOMAIN}
+                - kopia.${SECRET_DOMAIN}
+                - rook.${SECRET_DOMAIN}
+        containers:
+          app:
+            image:
+              # linuxserver webtop (Selkies, Ubuntu + LXQt) with Spotify, Signal,
+              # Brave, VSCodium, FileZilla and 1Password baked in; built from
+              # stefan/containers in Forgejo (images/webtop-lxqt). Tag = base tag.
+              repository: 10.42.15.13:3000/stefan/webtop-lxqt
+              tag: ubuntu-lxqt-7927f20b-ls8@sha256:df433d87b5682a0b191f6d5b9aa40c673c68aeede324560cc9414e5ecdba691b
+            env:
+              PUID: 1000
+              PGID: 1000
+              TZ: Europe/Amsterdam
+              TITLE: Webtop LXQt
+              # Defaults to true; no Docker-in-Docker here (and no privileges for it)
+              START_DOCKER: "false"
+              # No CUSTOM_USER/PASSWORD: Envoy's SecurityPolicy handles login
+              # Intel iGPU from the device plugin (see limits): render and encode (VA-API) on it
+              DRINODE: /dev/dri/renderD128
+              DRI_NODE: /dev/dri/renderD128
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 3000
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+              readiness: *probes
+            resources:
+              # No CPU limit, so it can use idle cores; the request reserves
+              # about its usual load. The memory limit leaves room for browser tabs.
+              requests:
+                cpu: 1500m
+                memory: 2Gi
+              limits:
+                memory: 8Gi
+                # Mounts /dev/dri without hostPath or privileged mode
+                gpu.intel.com/i915: 1
+            # s6-overlay starts as root, chowns /config and drops to abc. These
+            # capabilities are what that needs; no privilege escalation, so
+            # sudo inside the desktop does not work.
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+                add:
+                  - CHOWN
+                  - DAC_OVERRIDE
+                  - FOWNER
+                  - KILL
+                  - SETGID
+                  - SETUID
+    service:
+      app:
+        ports:
+          http:
+            # Plain-HTTP port meant for a reverse proxy; Envoy terminates TLS
+            port: *port
+    route:
+      app:
+        hostnames:
+          - webtop-lxqt.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-external
+            namespace: network
+            sectionName: https
+    persistence:
+      config:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 20Gi
+        globalMounts:
+          - path: /config
+      # Replaces docker's --shm-size for browsers and the desktop
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 1Gi
+        globalMounts:
+          - path: /dev/shm
