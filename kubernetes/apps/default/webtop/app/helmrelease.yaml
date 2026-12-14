@@ -54,7 +54,7 @@ spec:
               # Brave, VSCodium, FileZilla and 1Password baked in; built from
               # stefan/containers in Forgejo (images/webtop). Tag = base tag.
               repository: 10.42.15.13:3000/stefan/webtop
-              tag: ubuntu-i3-a2e6302d-ls304@sha256:1c630a89ad31775215baa5ebd96d2adb9894f4503a33f2138b59bed5f77ebeb6
+              tag: ubuntu-i3-a2e6302d-ls304@sha256:c5b4e1765e07c8c772130f3c1860eb29e3d1a397812ce426b301c4a3c6a574dd
             env:
               PUID: 1000
               PGID: 1000
