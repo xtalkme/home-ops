@@ -60,10 +60,14 @@ spec:
               - server
               - start
               - --address=0.0.0.0:51515
-              # Plain HTTP and no password: Envoy terminates TLS and the
-              # SecurityPolicy only lets kopia-admins through
+              # Plain HTTP and no password: Envoy terminates TLS, the
+              # SecurityPolicy only lets kopia-admins through, and
+              # networkpolicy.yaml only lets envoy-internal reach the pod.
+              # Kopia 0.23+ refuses this on a non-loopback address without the
+              # last flag.
               - --insecure
               - --without-password
+              - --allow-extremely-dangerous-unauthenticated-server-on-the-network
               - --ui
               # Only the web UI: no remote Kopia clients
               - --no-grpc
