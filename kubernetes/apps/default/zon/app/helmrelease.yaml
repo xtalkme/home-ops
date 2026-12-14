@@ -1,7 +1,10 @@
 ---
-# zon: a public, read-only static site (HTML and JSON from resources/site/,
-# changed only through git). static-web-server serves the files: one Rust
-# binary in a scratch image (no shell), see resources/sws.toml.
+# zon: a read-only static site for people with the link. The files (HTML,
+# JSON) are in the SOPS-encrypted Secret zon-site (site.sops.yaml, written by
+# `mise run //:zon-site <dir>`), as the repo is public. Envoy only routes
+# requests under the secret path /${SECRET_ZON_PATH}/ (`mise run //:zon-link`);
+# everything else is a 404 from Envoy. static-web-server serves the files: one
+# Rust binary in a scratch image (no shell), see resources/sws.toml.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -69,6 +72,34 @@ spec:
           - name: envoy-external
             namespace: network
             sectionName: https
+        rules:
+          # Without the trailing slash, relative links in the page would miss
+          # the secret path
+          - matches:
+              - path:
+                  type: Exact
+                  value: /${SECRET_ZON_PATH}
+            filters:
+              - type: RequestRedirect
+                requestRedirect:
+                  path:
+                    type: ReplaceFullPath
+                    replaceFullPath: /${SECRET_ZON_PATH}/
+                  statusCode: 302
+          # The secret path is stripped before the request reaches the pod
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /${SECRET_ZON_PATH}
+            filters:
+              - type: URLRewrite
+                urlRewrite:
+                  path:
+                    type: ReplacePrefixMatch
+                    replacePrefixMatch: /
+            backendRefs:
+              - identifier: app
+                port: *port
     persistence:
       config:
         type: configMap
@@ -78,7 +109,7 @@ spec:
             subPath: sws.toml
             readOnly: true
       site:
-        type: configMap
+        type: secret
         name: zon-site
         globalMounts:
           - path: /srv/site

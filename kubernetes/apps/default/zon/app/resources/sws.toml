@@ -24,10 +24,11 @@ health = true
 source = "**"
 
 [advanced.headers.headers]
-# The page may load only its own files (no third-party scripts, fonts or
-# trackers) and can't be framed. Inline <script> and <style> in the HTML are
-# allowed so a single-file page works.
-Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+# The page may load only its own files plus Google Fonts (no third-party
+# scripts or trackers) and can't be framed. Inline <script> and <style> in the
+# HTML are allowed so a single-file page works. No referrer, so Google never
+# sees the secret path.
+Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 Strict-Transport-Security = "max-age=31536000"
 X-Content-Type-Options = "nosniff"
 X-Frame-Options = "DENY"
