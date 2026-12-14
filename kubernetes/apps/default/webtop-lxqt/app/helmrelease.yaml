@@ -54,7 +54,7 @@ spec:
               # Brave, VSCodium, FileZilla and 1Password baked in; built from
               # stefan/containers in Forgejo (images/webtop-lxqt). Tag = base tag.
               repository: 10.42.15.13:3000/stefan/webtop-lxqt
-              tag: ubuntu-lxqt-7927f20b-ls8@sha256:f288ed3e44c8bcf2fb4cb4295aa5ac7f993d8ce60dd0c6c9258105e56879c5e3
+              tag: ubuntu-lxqt-7927f20b-ls8@sha256:49c7379a4e3f70e0ede5313804a6d8ab1989bbfd299913d884536de47e6407aa
             env:
               PUID: 1000
               PGID: 1000
