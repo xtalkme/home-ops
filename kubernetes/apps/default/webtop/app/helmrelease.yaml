@@ -50,11 +50,11 @@ spec:
         containers:
           app:
             image:
-              # linuxserver webtop (Selkies, Ubuntu + KDE Plasma) with Spotify, Signal,
+              # linuxserver webtop (Selkies, Ubuntu + i3) with Spotify, Signal,
               # Brave, VSCodium, FileZilla and 1Password baked in; built from
               # stefan/containers in Forgejo (images/webtop). Tag = base tag.
               repository: 10.42.15.13:3000/stefan/webtop
-              tag: ubuntu-kde-17456abc-ls197@sha256:868ecbea755971740da4c9595fc0156061dac7f8f6fefe49a96b2f8abfcce2ba
+              tag: ubuntu-i3-a2e6302d-ls304@sha256:417ce8d8a0304927d906dc88a5bff88cbd190452b3c3ac42b342c81e3185674f
             env:
               PUID: 1000
               PGID: 1000
