@@ -1,0 +1,116 @@
+---
+# zon: a read-only static site for people with the link. The files (HTML,
+# JSON) are in the SOPS-encrypted Secret zon-site (site.sops.yaml, written by
+# `mise run //:zon-site <dir>`), as the repo is public. Envoy only routes
+# requests under the secret path /${SECRET_ZON_PATH}/ (`mise run //:zon-link`);
+# everything else is a 404 from Envoy. static-web-server serves the files: one
+# Rust binary in a scratch image (no shell), see resources/sws.toml.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: zon
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      zon:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: ghcr.io/static-web-server/static-web-server
+              tag: 2.44.3@sha256:ccf2d666ffe5f8ef2ec96bc40f07757605998c04b78f7d8fdb98a584dd4f5717
+            env:
+              SERVER_CONFIG_FILE: /etc/sws/sws.toml
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 8080
+                  periodSeconds: 30
+              readiness: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames:
+          - zon.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-external
+            namespace: network
+            sectionName: https
+        rules:
+          # Without the trailing slash, relative links in the page would miss
+          # the secret path
+          - matches:
+              - path:
+                  type: Exact
+                  value: /${SECRET_ZON_PATH}
+            filters:
+              - type: RequestRedirect
+                requestRedirect:
+                  path:
+                    type: ReplaceFullPath
+                    replaceFullPath: /${SECRET_ZON_PATH}/
+                  statusCode: 302
+          # The secret path is stripped before the request reaches the pod
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /${SECRET_ZON_PATH}
+            filters:
+              - type: URLRewrite
+                urlRewrite:
+                  path:
+                    type: ReplacePrefixMatch
+                    replacePrefixMatch: /
+            backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      config:
+        type: configMap
+        name: zon-config
+        globalMounts:
+          - path: /etc/sws/sws.toml
+            subPath: sws.toml
+            readOnly: true
+      site:
+        type: secret
+        name: zon-site
+        globalMounts:
+          - path: /srv/site
+            readOnly: true

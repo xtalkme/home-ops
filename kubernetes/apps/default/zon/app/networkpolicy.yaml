@@ -1,0 +1,23 @@
+---
+# Only envoy-external reaches the site, and the site reaches nothing (it only
+# serves its ConfigMap); kubelet probes still pass
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: zon
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: zon
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-external
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  # No egress (an empty rule turns on default deny)
+  egress:
+    - {}

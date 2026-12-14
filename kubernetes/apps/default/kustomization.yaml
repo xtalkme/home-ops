@@ -16,3 +16,4 @@ resources:
   - ./paperless/ks.yaml
   - ./webtop/ks.yaml
   - ./webtop-lxqt/ks.yaml
+  - ./zon/ks.yaml
