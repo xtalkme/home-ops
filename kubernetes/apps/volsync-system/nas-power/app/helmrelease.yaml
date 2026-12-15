@@ -1,0 +1,116 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nas-power
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      # Before the backups (03:00 UTC) and Kopia maintenance (03:30 UTC)
+      wake:
+        type: cronjob
+        cronjob:
+          schedule: "45 2 * * *"
+          timeZone: Etc/UTC
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+          backoffLimit: 2
+        pod:
+          annotations:
+            # Wake-on-LAN is a broadcast on the NAS's own network and would
+            # never leave the pod network, so the job gets a second interface
+            # on the LAN (kube-system/lan, macvlan on bond0). Fixed address and
+            # MAC: one known client on the router; keep it out of the DHCP pool.
+            k8s.v1.cni.cncf.io/networks: |
+              [{
+                "name": "lan",
+                "namespace": "kube-system",
+                "ips": ["10.42.15.210/24"],
+                "mac": "ae:93:ab:46:a7:00"
+              }]
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+        containers:
+          app:
+            image: &image
+              repository: docker.io/library/python
+              tag: 3.14-alpine@sha256:a5d0bf95b38e0fdbba2cc10f5097c6eb5ba679d9dd2272f8888c3169fe43182d
+            command:
+              - python
+              - /app/wake.py
+            env:
+              NAS_IP: &nasIp "${SECRET_NAS_IP:=nas.invalid}"
+              NAS_MAC:
+                valueFrom:
+                  secretKeyRef:
+                    name: nas-power
+                    key: NAS_MAC
+              PYTHONDONTWRITEBYTECODE: "1"
+            resources: &resources
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 64Mi
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+      # After the backups; each run shuts the NAS down once nothing needs it
+      # (shutdown.py), so a stream or a late backup only delays it
+      shutdown:
+        type: cronjob
+        cronjob:
+          schedule: "*/15 4-7 * * *"
+          timeZone: Etc/UTC
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+          backoffLimit: 0
+        # Bound to read-only roles in rbac.yaml
+        serviceAccount:
+          name: nas-power-shutdown
+        pod:
+          automountServiceAccountToken: true
+          restartPolicy: Never
+        containers:
+          app:
+            image: *image
+            command:
+              - python
+              - /app/shutdown.py
+            env:
+              JELLYFIN_URL: http://jellyfin.default.svc.cluster.local:8096
+              NAS_IP: *nasIp
+              PYTHONDONTWRITEBYTECODE: "1"
+            # DSM_USER, DSM_PASSWORD, DSM_CERT_SHA256, JELLYFIN_API_KEY (and
+            # NAS_MAC, unused here)
+            envFrom:
+              - secretRef:
+                  name: nas-power
+            resources: *resources
+            securityContext: *securityContext
+    persistence:
+      scripts:
+        type: configMap
+        name: nas-power-scripts
+        globalMounts:
+          - path: /app
+            readOnly: true

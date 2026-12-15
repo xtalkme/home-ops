@@ -9,4 +9,5 @@ components:
 resources:
   - ./namespace.yaml
   - ./kopia/ks.yaml
+  - ./nas-power/ks.yaml
   - ./volsync/ks.yaml

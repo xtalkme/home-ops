@@ -1,0 +1,47 @@
+---
+# The ServiceAccount comes from the HelmRelease (serviceAccount.name)
+# Read-only: which backups are running
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: nas-power-shutdown
+rules:
+  - apiGroups: ["volsync.backube"]
+    resources: ["replicationsources"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: nas-power-shutdown
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: nas-power-shutdown
+subjects:
+  - kind: ServiceAccount
+    name: nas-power-shutdown
+    namespace: volsync-system
+---
+# Read-only: whether Kopia maintenance is running
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nas-power-shutdown
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nas-power-shutdown
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: nas-power-shutdown
+subjects:
+  - kind: ServiceAccount
+    name: nas-power-shutdown
+    namespace: volsync-system

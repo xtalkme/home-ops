@@ -21,6 +21,7 @@ spec:
       memory: 256Mi
     limits:
       memory: 2Gi
-  # UTC, after the nightly backups (03:00)
+  # UTC, after the nightly backups (03:00) and before nas-power shuts the NAS
+  # down (from 04:00; nas-power/app/helmrelease.yaml)
   trigger:
-    schedule: "0 6 * * *"
+    schedule: "30 3 * * *"

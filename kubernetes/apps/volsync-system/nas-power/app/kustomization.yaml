@@ -1,0 +1,19 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./secret.sops.yaml
+  - ./rbac.yaml
+  - ./helmrelease.yaml
+# Fixed name, mounted by both CronJobs
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: nas-power-scripts
+    files:
+      - ./resources/shutdown.py
+      - ./resources/wake.py
+    options:
+      annotations:
+        # Python, not Flux variables
+        kustomize.toolkit.fluxcd.io/substitute: disabled
