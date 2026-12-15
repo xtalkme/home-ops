@@ -1,5 +1,11 @@
 ---
-# The ServiceAccount comes from the HelmRelease (serviceAccount.name)
+# The shutdown job's account; app-template only creates one named after the
+# release (nas-power), and serviceAccount.name just refers to this one
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nas-power-shutdown
+---
 # Read-only: which backups are running
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
