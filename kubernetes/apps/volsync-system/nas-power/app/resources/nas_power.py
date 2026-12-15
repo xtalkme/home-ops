@@ -5,7 +5,8 @@ Checks once a minute:
 - On (Wake-on-LAN) when backup work needs the NAS: the backup window
   (BACKUP_WINDOW, UTC), a VolSync ReplicationSource that is synchronizing or a
   running Kopia maintenance job. Also when someone uses Jellyfin, so the NAS
-  boots while they pick something (browsing needs no NAS).
+  boots while they pick something (browsing needs no NAS). Jellyfin clients
+  that accept messages are told it is starting, and again when it is ready.
 - Off (DSM shutdown) when the NAS is no longer needed: no backup work for
   QUIET_MINUTES and no Jellyfin stream for IDLE_MINUTES. Only if this service
   woke it or backups ran on it. A NAS turned on by hand stays on until the
@@ -54,6 +55,9 @@ SHUTDOWN_RETRY = timedelta(minutes=15)
 INTERVAL = 60
 
 SA = "/var/run/secrets/kubernetes.io/serviceaccount"
+
+STARTING = ("NAS start op", "De films staan op de NAS, die nu opstart. Over ongeveer 2 minuten kun je kijken; bladeren kan al.", 20000)
+READY = ("NAS is klaar", "Je kunt nu kijken. Veel plezier!", 10000)
 
 
 def log(msg: str) -> None:
@@ -113,6 +117,29 @@ def jellyfin_sessions() -> list[dict]:
         return json.load(resp)
 
 
+def can_message(session: dict) -> bool:
+    commands = session.get("SupportedCommands") or (session.get("Capabilities") or {}).get("SupportedCommands") or []
+    return "DisplayMessage" in commands or (not commands and session.get("SupportsRemoteControl", False))
+
+
+def message(sessions: list[dict], note: tuple[str, str, int]) -> None:
+    """Show a message on each client; a client that can't is skipped."""
+    header, text, timeout_ms = note
+    for session in sessions:
+        req = urllib.request.Request(
+            f"{JELLYFIN_URL}/Sessions/{session['Id']}/Message",
+            data=json.dumps({"Header": header, "Text": text, "TimeoutMs": timeout_ms}).encode(),
+            headers={"Authorization": f'MediaBrowser Token="{JELLYFIN_API_KEY}"', "Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10):
+                pass
+            log(f"message '{header}' to {describe(session)}")
+        except Exception as e:  # noqa: BLE001
+            log(f"message '{header}' to {describe(session)} failed: {e}")
+
+
 def is_user(session: dict) -> bool:
     return session.get("Client") not in IGNORE_CLIENTS and session.get("DeviceName") not in IGNORE_CLIENTS
 
@@ -167,6 +194,7 @@ def main() -> None:
     was_up = None
     up_since = datetime.now(timezone.utc)
     last_work = last_playback = last_shutdown = last_wol = None
+    told = set()  # Jellyfin sessions told the NAS is starting
 
     while True:
         now = datetime.now(timezone.utc)
@@ -197,6 +225,9 @@ def main() -> None:
         ]
         if playing:
             last_playback = now
+        if up and told and sessions is not None:
+            message([s for s in sessions if s.get("Id") in told], READY)
+            told.clear()
 
         if not up:
             reason = None
@@ -209,6 +240,10 @@ def main() -> None:
                 wake()
                 last_wol = now
                 armed = True
+            if reason:
+                new = [s for s in active if s.get("Id") not in told and can_message(s)]
+                message(new, STARTING)
+                told.update(s["Id"] for s in new)
         elif (
             armed
             and work == []
