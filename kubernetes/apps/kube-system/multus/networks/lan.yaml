@@ -1,0 +1,21 @@
+---
+# The node network (10.42.15.0/24, untagged on bond0), for pods that must be on
+# the LAN itself, such as nas-power-wake's Wake-on-LAN broadcast. Pods pick their
+# address and MAC with the k8s.v1.cni.cncf.io/networks annotation; keep each
+# address outside the router's DHCP pool. No routes: only the subnet itself is
+# reached over this interface; the pod's default route stays on Cilium.
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: lan
+spec:
+  config: |-
+    {
+      "cniVersion": "0.3.1",
+      "name": "lan",
+      "type": "macvlan",
+      "master": "bond0",
+      "mode": "bridge",
+      "capabilities": { "ips": true, "mac": true },
+      "ipam": { "type": "static" }
+    }

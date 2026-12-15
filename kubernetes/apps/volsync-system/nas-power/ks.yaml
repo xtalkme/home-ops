@@ -4,6 +4,10 @@ kind: Kustomization
 metadata:
   name: nas-power
 spec:
+  dependsOn:
+    # The lan NetworkAttachmentDefinition the wake job attaches to
+    - name: multus-networks
+      namespace: kube-system
   interval: 1h
   patches: []
   path: ./kubernetes/apps/volsync-system/nas-power/app

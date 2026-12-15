@@ -5,13 +5,14 @@ resources:
   - ./secret.sops.yaml
   - ./rbac.yaml
   - ./helmrelease.yaml
-# Fixed name (Reloader restarts the pod when it changes)
+# Fixed name, mounted by both CronJobs
 generatorOptions:
   disableNameSuffixHash: true
 configMapGenerator:
-  - name: nas-power-script
+  - name: nas-power-scripts
     files:
-      - ./resources/nas_power.py
+      - ./resources/shutdown.py
+      - ./resources/wake.py
     options:
       annotations:
         # Python, not Flux variables

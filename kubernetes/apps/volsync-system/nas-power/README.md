@@ -1,22 +1,27 @@
 # nas-power
 
-Turns the Synology NAS on for the nightly backups and for Jellyfin, and off again when nothing needs it. One small Python loop ([`app/resources/nas_power.py`](app/resources/nas_power.py)), checking once a minute.
+Turns the Synology NAS on for the nightly backups and off again afterwards. The NAS is usually off; the backups need it from 03:00 UTC.
 
-- **On (Wake-on-LAN):**
-    - 02:45 UTC, before the backups (03:00) and Kopia maintenance (03:30);
-    - whenever a VolSync mover or maintenance job is waiting for the NAS (e.g. a backup started by hand);
-    - when someone uses Jellyfin. Browsing works without the NAS (posters and metadata are in the cluster), so it boots while they pick something. Pressing play before it is up (about 1–2 minutes) can fail once; try again.
-- **Messages in Jellyfin:** clients that accept remote messages (web, Android, Android TV, Jellyfin Media Player) show _NAS start op_ when nas-power wakes the NAS and _NAS is klaar_ once it is up. Others (e.g. Swiftfin, Infuse) show nothing. The texts are `STARTING` and `READY` in the script.
-- **Off (DSM shutdown):** when there has been no backup work for 10 minutes and no Jellyfin stream for 30 minutes. Only a NAS that nas-power woke or that backups ran on: a NAS you turned on by hand stays on until the backups of the next night are done. A stream keeps it on.
-- **Unsure means on:** if it can't read the backup state or Jellyfin, it doesn't turn the NAS off. After a restart it has forgotten who turned the NAS on, so it leaves it on until the next backups.
-- **After a shutdown,** Jellyfin can't wake the NAS for 15 minutes, so an app left open doesn't turn it straight back on. If that still happens, the log names the device.
+- **On, `nas-power-wake` (02:45 UTC):** a CronJob sends a Wake-on-LAN packet ([`wake.py`](app/resources/wake.py)).
+- **Off, `nas-power-shutdown` (every 15 minutes, 04:00–07:45 UTC):** a CronJob shuts the NAS down through the DSM API when it is on, no VolSync backup or Kopia maintenance is running and no Jellyfin stream is playing ([`shutdown.py`](app/resources/shutdown.py)). Otherwise the next run checks again. If it can't tell (Kubernetes, Jellyfin or DSM unreachable), it leaves the NAS on.
+- **Always off after the backups:** a NAS you turned on by hand is also turned off in the morning, unless something is streaming. Still running after 07:45? It stays on until the next night.
+- **Logs:** `kubectl -n volsync-system logs job/<job>`; the last run of each is kept.
 
-Times and limits: `BACKUP_WINDOW` in [`app/helmrelease.yaml`](app/helmrelease.yaml), `QUIET_MINUTES`, `IDLE_MINUTES` and `WAKE_COOLDOWN_MINUTES` in the script. Log: `kubectl -n volsync-system logs deploy/nas-power`.
+## Security
+
+The two jobs are split so neither has both: `nas-power-wake` gets a second interface on the LAN (a Wake-on-LAN broadcast can't leave the pod network; see below) but only knows the NAS's MAC address and runs for seconds. `nas-power-shutdown` has the DSM password and has no LAN interface, with read-only access to ReplicationSources and the maintenance Jobs (`app/rbac.yaml`).
+
+- **DSM account:** shutting down needs an administrator. `power-admin` exists only for this, without 2FA. Whoever has this password can do anything on the NAS, including deleting the backups, so keep it in the SOPS secret only.
+- **Certificate pin:** DSM's certificate is self-signed. `nas-power-shutdown` sends the password only if the certificate's SHA-256 matches `DSM_CERT_SHA256`; otherwise it refuses and leaves the NAS on. After DSM gets a new certificate, update it:
+
+    ```sh
+    openssl s_client -connect <NAS>:5001 </dev/null 2>/dev/null | openssl x509 -outform DER | sha256sum
+    sops kubernetes/apps/volsync-system/nas-power/app/secret.sops.yaml   # DSM_CERT_SHA256
+    ```
 
 ## Setup
 
-- **Network:** the pod uses the node's network (`hostNetwork`). A Wake-on-LAN packet is a broadcast on the NAS's own subnet and would not leave the pod network. It listens on no port.
-- **NAS:** DSM → Control Panel → Hardware & Power → General → _Enable WOL on LAN 1_ (the port that is plugged in). Its MAC address is `NAS_MAC` in the secret.
-- **DSM account:** shutting down needs an administrator. `power-admin` is used only for this, without 2FA (`DSM_USER`, `DSM_PASSWORD` in [`app/secret.sops.yaml`](app/secret.sops.yaml)). The API is HTTPS on port 5001; DSM's certificate is self-signed, so it isn't verified.
-- **Jellyfin:** an API key with app name `GiveStorage` (Dashboard → API Keys, `JELLYFIN_API_KEY`). Its own requests don't count as someone watching (`JELLYFIN_IGNORE_CLIENTS`).
-- **Edit the secret:** `sops kubernetes/apps/volsync-system/nas-power/app/secret.sops.yaml`.
+- **LAN interface:** `nas-power-wake` attaches to `kube-system/lan` (macvlan on bond0, [`multus/networks/lan.yaml`](../../kube-system/multus/networks/lan.yaml)) as `10.42.15.204` with MAC `ae:93:ab:46:a7:00` (`app/helmrelease.yaml`). That address must stay outside the router's DHCP pool.
+- **NAS:** DSM → Control Panel → Hardware & Power → General → _Enable WOL on LAN 1_. Its MAC address is `NAS_MAC` in the secret.
+- **Jellyfin:** an API key with app name `GiveStorage` (Dashboard → API Keys, `JELLYFIN_API_KEY`), only to see whether something is playing.
+- **Secret:** [`app/secret.sops.yaml`](app/secret.sops.yaml): `NAS_MAC`, `DSM_USER`, `DSM_PASSWORD`, `DSM_CERT_SHA256`, `JELLYFIN_API_KEY`.

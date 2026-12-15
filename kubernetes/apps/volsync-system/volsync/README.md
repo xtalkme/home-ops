@@ -13,7 +13,7 @@ Nightly backups of app volumes to the NAS, with [perfectra1n's fork](https://per
 - **Shared folder:** `volsync`, NFS rule for the cluster nodes with _Read/Write_ and squash **_Map all users to admin_**. Movers run as the app's own uid (Immich: 1000), so the share must accept any uid. Restored files then keep the app's owner.
 - **Recycle Bin:** turn it off for this share. Maintenance deletes old repository files; in the recycle bin they would keep using space.
 - **On and off:** [nas-power](../nas-power/README.md) turns the NAS on at 02:45 UTC and off again when the backups and maintenance are done.
-- **NAS off:** a mover waits for the NFS share and runs as soon as the NAS is back (nas-power also wakes it for a waiting mover). Nothing is lost, the backup is just late. After about two days without a backup, `VolSyncVolumeOutOfSync` fires (in Prometheus; notifications are not set up yet).
+- **NAS off:** a mover waits for the NFS share and runs as soon as the NAS is back. Nothing is lost, the backup is just late. After about two days without a backup, `VolSyncVolumeOutOfSync` fires (in Prometheus; notifications are not set up yet).
 - **Not off-site:** the NAS is in the same house as the cluster. A copy elsewhere (e.g. Hyper Backup from the NAS) is a separate step.
 
 ## Back up an app
