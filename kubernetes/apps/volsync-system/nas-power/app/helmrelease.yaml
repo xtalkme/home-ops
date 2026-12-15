@@ -1,0 +1,85 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nas-power
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      nas-power:
+        annotations:
+          configmap.reloader.stakater.com/reload: nas-power-script
+          secret.reloader.stakater.com/reload: nas-power
+        # Keeps its state in memory: never two at once
+        strategy: Recreate
+        # Bound to read-only roles in rbac.yaml
+        serviceAccount:
+          name: nas-power
+        pod:
+          automountServiceAccountToken: true
+          # Wake-on-LAN is a broadcast on the NAS's own network (the nodes'
+          # LAN); from the pod network it would never reach the NAS. The pod
+          # listens on no port.
+          hostNetwork: true
+          dnsPolicy: ClusterFirstWithHostNet
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: docker.io/library/python
+              tag: 3.14-alpine@sha256:a5d0bf95b38e0fdbba2cc10f5097c6eb5ba679d9dd2272f8888c3169fe43182d
+            command:
+              - python
+              - /app/nas_power.py
+            env:
+              # UTC: wakes the NAS at the start, the backups start at 03:00 and
+              # Kopia maintenance at 03:30 (volsync/maintenance)
+              BACKUP_WINDOW: "02:45-03:45"
+              # Our API key's app name in Jellyfin (Dashboard → API Keys)
+              JELLYFIN_IGNORE_CLIENTS: GiveStorage
+              JELLYFIN_URL: http://jellyfin.default.svc.cluster.local:8096
+              NAS_IP: "${SECRET_NAS_IP:=nas.invalid}"
+              PYTHONDONTWRITEBYTECODE: "1"
+              PYTHONUNBUFFERED: "1"
+            # NAS_MAC, DSM_USER, DSM_PASSWORD, JELLYFIN_API_KEY
+            envFrom:
+              - secretRef:
+                  name: nas-power
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 64Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    persistence:
+      script:
+        type: configMap
+        name: nas-power-script
+        globalMounts:
+          - path: /app
+            readOnly: true

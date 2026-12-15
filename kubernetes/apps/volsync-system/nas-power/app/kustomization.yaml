@@ -1,0 +1,18 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./secret.sops.yaml
+  - ./rbac.yaml
+  - ./helmrelease.yaml
+# Fixed name (Reloader restarts the pod when it changes)
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: nas-power-script
+    files:
+      - ./resources/nas_power.py
+    options:
+      annotations:
+        # Python, not Flux variables
+        kustomize.toolkit.fluxcd.io/substitute: disabled

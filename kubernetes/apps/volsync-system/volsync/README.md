@@ -6,13 +6,14 @@ Nightly backups of app volumes to the NAS, with [perfectra1n's fork](https://per
 - **Where:** one Kopia repository on the NAS, `/volume1/volsync`, mounted over NFS in every mover at `/mnt/repository`. Each app's snapshots are separate inside it: the user is the app name and the host is its namespace.
 - **Password:** `SECRET_VOLSYNC_KOPIA_PASSWORD` in cluster-secrets. **Without it the backups can't be read.** Keep a copy outside the cluster, e.g. in your password manager: `sops -d kubernetes/components/sops/cluster-secrets.sops.yaml`.
 - **Retention:** 7 daily, 4 weekly and 6 monthly snapshots per app (`components/volsync/replicationsource.yaml`).
-- **Maintenance:** `KopiaMaintenance/volsync-repository` (`maintenance/`) runs at 06:00 UTC. It removes the data of expired snapshots and compacts the repository.
+- **Maintenance:** `KopiaMaintenance/volsync-repository` (`maintenance/`) runs at 03:30 UTC. It removes the data of expired snapshots and compacts the repository.
 
 ## NAS
 
 - **Shared folder:** `volsync`, NFS rule for the cluster nodes with _Read/Write_ and squash **_Map all users to admin_**. Movers run as the app's own uid (Immich: 1000), so the share must accept any uid. Restored files then keep the app's owner.
 - **Recycle Bin:** turn it off for this share. Maintenance deletes old repository files; in the recycle bin they would keep using space.
-- **NAS off:** a mover waits for the NFS share and runs as soon as the NAS is back. Nothing is lost, the backup is just late. After about two days without a backup, `VolSyncVolumeOutOfSync` fires (in Prometheus; notifications are not set up yet).
+- **On and off:** [nas-power](../nas-power/README.md) turns the NAS on at 02:45 UTC and off again when the backups and maintenance are done.
+- **NAS off:** a mover waits for the NFS share and runs as soon as the NAS is back (nas-power also wakes it for a waiting mover). Nothing is lost, the backup is just late. After about two days without a backup, `VolSyncVolumeOutOfSync` fires (in Prometheus; notifications are not set up yet).
 - **Not off-site:** the NAS is in the same house as the cluster. A copy elsewhere (e.g. Hyper Backup from the NAS) is a separate step.
 
 ## Back up an app
