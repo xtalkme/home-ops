@@ -21,7 +21,7 @@ The two jobs are split so neither has both: `nas-power-wake` gets a second inter
 
 ## Setup
 
-- **LAN interface:** `nas-power-wake` attaches to `kube-system/lan` (macvlan on bond0, [`multus/networks/lan.yaml`](../../kube-system/multus/networks/lan.yaml)) as `10.42.15.204` with MAC `ae:93:ab:46:a7:00` (`app/helmrelease.yaml`). That address must stay outside the router's DHCP pool.
+- **LAN interface:** `nas-power-wake` attaches to `kube-system/lan` (macvlan on bond0, [`multus/networks/lan.yaml`](../../kube-system/multus/networks/lan.yaml)) as `10.42.15.210` with MAC `ae:93:ab:46:a7:00` (`app/helmrelease.yaml`). That address must stay outside the router's DHCP pool.
 - **NAS:** DSM → Control Panel → Hardware & Power → General → _Enable WOL on LAN 1_. Its MAC address is `NAS_MAC` in the secret.
 - **Jellyfin:** an API key with app name `GiveStorage` (Dashboard → API Keys, `JELLYFIN_API_KEY`), only to see whether something is playing.
 - **Secret:** [`app/secret.sops.yaml`](app/secret.sops.yaml): `NAS_MAC`, `DSM_USER`, `DSM_PASSWORD`, `DSM_CERT_SHA256`, `JELLYFIN_API_KEY`.

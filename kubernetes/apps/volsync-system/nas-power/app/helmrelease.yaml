@@ -40,7 +40,7 @@ spec:
               [{
                 "name": "lan",
                 "namespace": "kube-system",
-                "ips": ["10.42.15.204/24"],
+                "ips": ["10.42.15.210/24"],
                 "mac": "ae:93:ab:46:a7:00"
               }]
           automountServiceAccountToken: false
