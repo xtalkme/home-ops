@@ -4,6 +4,7 @@ Turns the Synology NAS on for the nightly backups and off again afterwards. The 
 
 - **On, `nas-power-wake` (02:45 UTC):** a CronJob sends a Wake-on-LAN packet ([`wake.py`](app/resources/wake.py)).
 - **Off, `nas-power-shutdown` (every 15 minutes, 04:00–07:45 UTC):** a CronJob shuts the NAS down through the DSM API when it is on, no VolSync backup or Kopia maintenance is running and no Jellyfin stream is playing ([`shutdown.py`](app/resources/shutdown.py)). Otherwise the next run checks again. If it can't tell (Kubernetes, Jellyfin or DSM unreachable), it leaves the NAS on.
+- **Keep it on:** set `STAY_ON_UNTIL` in `app/helmrelease.yaml` to a date (`YYYY-MM-DD`, UTC). Up to and including that date the shutdown job leaves the NAS on; after it, the normal schedule applies again without another change. For one night, use the date of the next morning.
 - **Always off after the backups:** a NAS you turned on by hand is also turned off in the morning, unless something is streaming. Still running after 07:45? It stays on until the next night.
 - **Logs:** `kubectl -n volsync-system logs job/<job>`; the last run of each is kept.
 
