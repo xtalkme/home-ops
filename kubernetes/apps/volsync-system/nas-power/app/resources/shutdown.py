@@ -17,11 +17,14 @@ import ssl
 import sys
 import urllib.parse
 import urllib.request
+from datetime import UTC, date, datetime
 
 NAS_IP = os.environ["NAS_IP"]
 DSM_PORT = int(os.environ.get("DSM_PORT", "5001"))
 DSM_CERT_SHA256 = os.environ.get("DSM_CERT_SHA256", "").replace(":", "").lower()
 JELLYFIN_URL = os.environ["JELLYFIN_URL"].rstrip("/")
+# YYYY-MM-DD: leave the NAS on through this date (UTC), e.g. for one night
+STAY_ON_UNTIL = os.environ.get("STAY_ON_UNTIL", "").strip()
 SA = "/var/run/secrets/kubernetes.io/serviceaccount"
 
 
@@ -118,6 +121,9 @@ def dsm_shutdown() -> None:
 
 
 def main() -> None:
+    if STAY_ON_UNTIL and datetime.now(UTC).date() <= date.fromisoformat(STAY_ON_UNTIL):
+        log(f"NAS stays on: STAY_ON_UNTIL is {STAY_ON_UNTIL}")
+        return
     if not nas_up():
         log("NAS is off: nothing to do")
         return
