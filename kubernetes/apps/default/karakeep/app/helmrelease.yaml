@@ -1,0 +1,228 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: karakeep
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      karakeep:
+        annotations:
+          secret.reloader.stakater.com/reload: karakeep-secret
+        # SQLite on an RWO volume: one pod at a time
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/karakeep-app/karakeep
+              tag: 0.36.0@sha256:b6edd18580d4db13093fcddc6cd1fafc9787524a265c4060352f34c91ca8c9d2
+            # s6-overlay runs the migrations, the web app and the workers; as a
+            # non-root user it only sets no_new_privs
+            env:
+              DATA_DIR: /data
+              DB_WAL_MODE: "true"
+              NEXTAUTH_URL: https://karakeep.${SECRET_DOMAIN}
+              MEILI_ADDR: http://karakeep-meilisearch:7700
+              BROWSER_WEB_URL: http://karakeep-chrome:9222
+              LOG_LEVEL: info
+              DISABLE_NEW_RELEASE_CHECK: "true"
+              # Login only through Authentik; its policy binding decides who
+              # may sign in. Signups stay on, or the first OIDC login (which
+              # creates the account, and the first one becomes admin) fails
+              DISABLE_PASSWORD_AUTH: "true"
+              OAUTH_AUTO_REDIRECT: "true"
+              OAUTH_PROVIDER_NAME: Authentik
+              OAUTH_CLIENT_ID: karakeep
+              OAUTH_WELLKNOWN_URL: https://auth.${SECRET_DOMAIN}/application/o/karakeep/.well-known/openid-configuration
+              # Local AI: Ollama behind the agentgateway, which only lets the
+              # karakeep key use gemma-4-12b. The model also has vision, so it
+              # tags images too
+              OPENAI_BASE_URL: http://agentgateway.ai.svc.cluster.local:8080/v1
+              INFERENCE_TEXT_MODEL: gemma-4-12b
+              INFERENCE_IMAGE_MODEL: gemma-4-12b
+              INFERENCE_LANG: dutch
+              INFERENCE_ENABLE_AUTO_SUMMARIZATION: "true"
+              # Tokens of page content sent to the model; Ollama allows 64k,
+              # less keeps tagging quick and the GPU free for Hermes
+              INFERENCE_CONTEXT_LENGTH: "8192"
+              # One GPU, shared with Hermes: allow for a queue
+              INFERENCE_JOB_TIMEOUT_SEC: "300"
+              OCR_LANGS: nld,eng
+            envFrom:
+              # NEXTAUTH_SECRET, MEILI_MASTER_KEY, OAUTH_CLIENT_SECRET and
+              # OPENAI_API_KEY (the agentgateway client key)
+              - secretRef:
+                  name: karakeep-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health
+                    port: &port 3000
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+              readiness: *probes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health
+                    port: *port
+                  # Database migrations on the first start and after upgrades
+                  failureThreshold: 60
+                  periodSeconds: 10
+            resources:
+              requests:
+                cpu: 50m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+      chrome:
+        containers:
+          app:
+            # Karakeep's own Chrome image: runs as 65534, DevTools on 9222
+            image:
+              repository: ghcr.io/karakeep-app/karakeep-chrome
+              tag: 158.0.8127.88-r2@sha256:c3c6c4c0ec25cc0a843bbf3bc92f51f6c4ba0bbf2bbcbef97854fc83cf88196d
+            args:
+              - --disable-gpu
+              - --disable-dev-shm-usage
+              - --hide-scrollbars
+              - --disable-blink-features=AutomationControlled
+              - --window-size=1440,900
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              runAsUser: 65534
+              runAsGroup: 65534
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+      meilisearch:
+        annotations:
+          secret.reloader.stakater.com/reload: karakeep-secret
+        # RWO volume
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: docker.io/getmeili/meilisearch
+              tag: v1.60.2@sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64
+            args:
+              - /bin/meilisearch
+              # Migrate the index after a Meilisearch upgrade
+              - --experimental-dumpless-upgrade
+            env:
+              MEILI_NO_ANALYTICS: "true"
+              MEILI_ENV: production
+              MEILI_MASTER_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: karakeep-secret
+                    key: MEILI_MASTER_KEY
+            resources:
+              requests:
+                cpu: 20m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      app:
+        controller: karakeep
+        ports:
+          http:
+            primary: true
+            port: *port
+      chrome:
+        controller: chrome
+        ports:
+          http:
+            port: 9222
+      meilisearch:
+        controller: meilisearch
+        ports:
+          http:
+            port: 7700
+    route:
+      app:
+        hostnames:
+          - karakeep.${SECRET_DOMAIN}
+        # LAN only
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      # SQLite database (WAL mode) and assets; backed up nightly (ks.yaml)
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        advancedMounts:
+          karakeep:
+            app:
+              - path: /data
+      # Search index only: Karakeep can rebuild it (Admin > Background jobs),
+      # so it isn't backed up
+      meilisearch:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 2Gi
+        advancedMounts:
+          meilisearch:
+            app:
+              - path: /meili_data
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          karakeep:
+            app:
+              - path: /tmp
+          chrome:
+            app:
+              - path: /tmp
+          meilisearch:
+            app:
+              - path: /tmp
