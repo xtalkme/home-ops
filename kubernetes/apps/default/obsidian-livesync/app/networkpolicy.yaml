@@ -1,0 +1,23 @@
+---
+# Only envoy-internal reaches CouchDB, and CouchDB reaches nothing; kubelet
+# probes still pass
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: obsidian-livesync
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: obsidian-livesync
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "5984"
+              protocol: TCP
+  # No egress (an empty rule turns on default deny)
+  egress:
+    - {}

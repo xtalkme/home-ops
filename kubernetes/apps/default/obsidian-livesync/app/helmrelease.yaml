@@ -1,0 +1,107 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: obsidian-livesync
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      obsidian-livesync:
+        annotations:
+          secret.reloader.stakater.com/reload: obsidian-livesync-secret
+          configmap.reloader.stakater.com/reload: obsidian-livesync-config
+        # RWO volume
+        strategy: Recreate
+        pod:
+          securityContext:
+            # The image's couchdb user; as non-root the entrypoint changes no
+            # ownership and starts CouchDB directly
+            runAsNonRoot: true
+            runAsUser: 5984
+            runAsGroup: 5984
+            fsGroup: 5984
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: docker.io/library/couchdb
+              tag: 3.5.4@sha256:7a230ebf27b5889f263108ea3d3bb37ae3337302c4a40520ded6571690425214
+            envFrom:
+              # COUCHDB_USER and COUCHDB_PASSWORD: the admin, which LiveSync
+              # also uses
+              - secretRef:
+                  name: obsidian-livesync-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    # Answers without login
+                    path: /_up
+                    port: &port 5984
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 20m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      app:
+        ports:
+          http:
+            primary: true
+            port: *port
+    route:
+      app:
+        hostnames:
+          - obsidian.${SECRET_DOMAIN}
+        # LAN only
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+    persistence:
+      # The vaults (end-to-end encrypted by LiveSync); backed up nightly
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        globalMounts:
+          - path: /opt/couchdb/data
+      config:
+        type: configMap
+        name: obsidian-livesync-config
+        globalMounts:
+          - path: /opt/couchdb/etc/default.d/livesync.ini
+            subPath: livesync.ini
+            readOnly: true
+      # The entrypoint writes the admin user to local.d/docker.ini at every
+      # start, and CouchDB stores settings changed at runtime there
+      local-d:
+        type: emptyDir
+        globalMounts:
+          - path: /opt/couchdb/etc/local.d
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
