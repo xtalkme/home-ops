@@ -757,9 +757,9 @@ data:
         attrs:
           order: 0
 
-  # OIDC client for Immich, web and mobile app. Members of immich-admins may
-  # sign in; the immich scope gives them immich_role admin, which Immich
-  # applies at every login.
+  # OIDC client for Immich, web and mobile app. Members of immich-admins and
+  # immich-users may sign in; the immich scope gives immich-admins immich_role
+  # admin and everyone else user, which Immich applies at every login.
   app-immich.yaml: |
     version: 1
     metadata:
@@ -770,6 +770,12 @@ data:
         attrs:
           identifiers:
             name: home-ops - Webtop
+          required: true
+      # Creates the household member (HASS_USER_USERNAME)
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: home-ops - Home Assistant
           required: true
       - model: authentik_providers_oauth2.scopemapping
         id: immich-scope
@@ -829,11 +835,24 @@ data:
           users:
             - !Find [authentik_core.user, [username, stefan]]
             - !Find [authentik_core.user, [username, stefan.home]]
-      # Without a binding every user may use the app; this limits it to the group.
-      # Add a second group (and binding) for normal users.
+      # Normal Immich users: the household member
+      - model: authentik_core.group
+        id: immich-users
+        identifiers:
+          name: immich-users
+        attrs:
+          users:
+            - !Find [authentik_core.user, [username, !Env HASS_USER_USERNAME]]
+      # Without a binding every user may use the app; these limit it to the two groups
       - model: authentik_policies.policybinding
         identifiers:
           target: !KeyOf immich-app
           group: !KeyOf immich-admins
         attrs:
           order: 0
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf immich-app
+          group: !KeyOf immich-users
+        attrs:
+          order: 1
