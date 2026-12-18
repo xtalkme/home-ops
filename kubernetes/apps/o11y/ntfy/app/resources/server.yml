@@ -18,9 +18,8 @@ auth-access:
   - "stefan:*:read-write"
   - "alertmanager:alerts:write-only"
 
-# iOS push: per message only its ID and a hash of the topic URL go to ntfy.sh,
-# which wakes the app through Apple; the app then fetches the message here
-upstream-base-url: https://ntfy.sh
+# No upstream-base-url: nothing goes to ntfy.sh. The iPhone app gets no
+# instant push through Apple; it fetches messages itself (see README).
 
 # Requests come through Envoy (pod network); the client is the last address in
 # X-Forwarded-For that is not a pod
