@@ -10,9 +10,13 @@ spec:
       namespace: o11y
   interval: 1h
   patches: []
-  # No postBuild substitution: the agentgateway config refers to its own
-  # environment variables ($HERMES_API_KEY), which Flux must leave alone
   path: ./kubernetes/apps/ai/agentgateway/app
+  # Only for the route's hostname: the HelmRelease and Secret opt out, since
+  # the gateway config refers to its own environment variables ($HERMES_API_KEY)
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   sourceRef:
     kind: ExternalArtifact

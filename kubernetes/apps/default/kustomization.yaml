@@ -14,7 +14,10 @@ resources:
   - ./jellyfin/ks.yaml
   - ./karakeep/ks.yaml
   - ./music-assistant/ks.yaml
+  - ./obsidian-livesync/ks.yaml
   - ./paperless/ks.yaml
+  - ./syncthing/ks.yaml
+  - ./syncthing-ylona/ks.yaml
   - ./webtop/ks.yaml
   - ./webtop-lxqt/ks.yaml
   - ./zon/ks.yaml

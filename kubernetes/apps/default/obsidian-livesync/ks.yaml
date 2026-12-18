@@ -1,0 +1,32 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: obsidian-livesync
+spec:
+  # Nightly backup of the CouchDB data (the encrypted vaults) to the NAS
+  components:
+    - ../../../../components/volsync
+  dependsOn:
+    # ReplicationSource CRD
+    - name: volsync
+      namespace: volsync-system
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/default/obsidian-livesync/app
+  postBuild:
+    substitute:
+      APP: obsidian-livesync
+      VOLSYNC_CLAIM: obsidian-livesync
+      # CouchDB's own user
+      VOLSYNC_UID: "5984"
+      VOLSYNC_GID: "5984"
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: obsidian-livesync
+  targetNamespace: default
+  wait: true
