@@ -14,7 +14,7 @@
 ## Login
 
 - **Authentik** only: password login is off and the login page goes straight to Authentik.
-- Only members of the Authentik group `immich-admins` (`stefan`, `stefan.home`) may sign in. Authentik's `immich` scope sends `immich_role: admin` for them; Immich applies it at every login.
+- Only members of the Authentik groups `immich-admins` (`stefan`, `stefan.home`) and `immich-users` (the household member from `HASS_USER_USERNAME`) may sign in. Authentik's `immich` scope sends `immich_role: admin` for `immich-admins` and `user` for the rest; Immich applies it at every login. With `autoRegister` the Immich account is created at the first OAuth login.
 - **First start:** sign in with Authentik right after the first deploy. As long as no admin exists, Immich may offer admin sign-up to whoever opens it first.
 - **Mobile app:** server URL `https://immich.<domain>`, then **Login with OAuth** (redirect `app.immich:///oauth-callback`). Works on the LAN only.
 - **Break-glass:** set `passwordLogin.enabled: true` in git, then `kubectl -n default exec deploy/immich-server -- immich-admin reset-admin-password`.
