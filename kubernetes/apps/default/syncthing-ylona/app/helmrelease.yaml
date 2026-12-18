@@ -77,9 +77,10 @@ spec:
             resources:
               requests:
                 cpu: 20m
-                memory: 128Mi
+                memory: 512Mi
+              # The index of a large folder (100k+ files) needs well over 1Gi
               limits:
-                memory: 1Gi
+                memory: 3Gi
     service:
       app:
         ports:
