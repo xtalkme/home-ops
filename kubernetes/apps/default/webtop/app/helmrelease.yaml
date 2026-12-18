@@ -45,16 +45,20 @@ spec:
                 - hass.${SECRET_DOMAIN}
                 - hermes.${SECRET_DOMAIN}
                 - hubble.${SECRET_DOMAIN}
+                - karakeep.${SECRET_DOMAIN}
                 - kopia.${SECRET_DOMAIN}
+                # CouchDB for Obsidian LiveSync
+                - obsidian.${SECRET_DOMAIN}
                 - rook.${SECRET_DOMAIN}
         containers:
           app:
             image:
               # linuxserver webtop (Selkies, Ubuntu + i3) with Spotify, Signal,
-              # Brave, VSCodium, FileZilla and 1Password baked in; built from
-              # stefan/containers in Forgejo (images/webtop). Tag = base tag.
+              # Brave, VSCodium, FileZilla, 1Password and Obsidian baked in;
+              # built from stefan/containers in Forgejo (images/webtop).
+              # Tag = base tag.
               repository: 10.42.15.13:3000/stefan/webtop
-              tag: ubuntu-i3-a2e6302d-ls304@sha256:6f4ce114c6d6cab34531202248461586176fee5a245d5c05d2193b7eec92abc9
+              tag: ubuntu-i3-a2e6302d-ls304@sha256:fc171801455268a0a59757de5e42ec7ef0b910142b1e351ddc8237158d7dad6f
             env:
               PUID: 1000
               PGID: 1000
