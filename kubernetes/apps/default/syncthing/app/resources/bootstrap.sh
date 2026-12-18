@@ -28,4 +28,7 @@ set_option startBrowser false
 # Fixed ports instead of "default" (which also means relays)
 sed -i '/<listenAddress>/d' "$cfg"
 sed -i "s|</options>|    <listenAddress>tcp://0.0.0.0:22000</listenAddress>\n        <listenAddress>quic://0.0.0.0:22000</listenAddress>\n    </options>|" "$cfg"
+# New folders (added in the GUI or auto-accepted) go on the volume; the
+# default is empty, which means / (read-only)
+sed -i 's|<folder id="" label="" path="[^"]*"|<folder id="" label="" path="/var/syncthing"|' "$cfg"
 echo "Syncthing config ready"
