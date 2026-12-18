@@ -32,8 +32,17 @@ spec:
               enabled: false
             host:
               workdir_parent: /data/act
-          # Forgejo serves its registry over plain HTTP on the LAN
+          # Forgejo serves its registry over plain HTTP on the LAN.
+          # GC: without limits BuildKit only cleans up past a share of the
+          # node's disk, so the cache outgrew the 40Gi emptyDir (sizeLimit
+          # below) and the kubelet evicted the pod mid-build. Keep the cache
+          # under 25 GB, which leaves room for one build of every image.
           buildkitd.toml: |
+            [worker.oci]
+              gc = true
+              reservedSpace = "10GB"
+              maxUsedSpace = "25GB"
+
             [registry."10.42.15.13:3000"]
               http = true
     controllers:
