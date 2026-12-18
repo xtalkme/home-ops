@@ -1,0 +1,16 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The SecurityPolicy is listed before the HelmRelease that creates the route
+resources:
+  - ./secret.sops.yaml
+  - ./securitypolicy.yaml
+  - ./helmrelease.yaml
+  - ./networkpolicy.yaml
+# Fixed name (Reloader restarts the pod when it changes)
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: ntfy-config
+    files:
+      - ./resources/server.yml
