@@ -1,0 +1,135 @@
+---
+# Syncthing for Ylona: her own instance next to default/syncthing, with its
+# own login, volume and LAN address (10.42.15.205:22000). Home only, like
+# default/syncthing. See ../../syncthing/README.md.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: syncthing-ylona
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      syncthing-ylona:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # /var/syncthing is an RWO volume
+        strategy: Recreate
+        pod:
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        initContainers:
+          # Applies the settings in resources/bootstrap.sh before every start
+          bootstrap:
+            image: &image
+              repository: docker.io/syncthing/syncthing
+              tag: 2.2.0@sha256:49a99e4b6c1304ecd7b726a0fc04c6481a51aa47b5b1cecfb7b595f2ef4f9078
+            command:
+              - sh
+              - /bootstrap/bootstrap.sh
+            env:
+              HOME: /var/syncthing
+            # GUI_USER, GUI_PASSWORD
+            envFrom:
+              - secretRef:
+                  name: syncthing-ylona-secret
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
+            # The image's entrypoint only switches user when started as root
+            command:
+              - /bin/syncthing
+            env:
+              TZ: Europe/Amsterdam
+              HOME: /var/syncthing
+              # Image updates come through Renovate
+              STNOUPGRADE: "1"
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /rest/noauth/health
+                    port: &guiPort 8384
+                  periodSeconds: 30
+              readiness: *probe
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 20m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+    service:
+      app:
+        ports:
+          http:
+            port: *guiPort
+      # Sync protocol on a LAN address (pool "apps" in
+      # kube-system/cilium/app/networks.yaml)
+      sync:
+        controller: syncthing-ylona
+        type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: "10.42.15.205"
+        ports:
+          tcp:
+            port: 22000
+            protocol: TCP
+          quic:
+            port: 22000
+            protocol: UDP
+    # Web GUI: LAN only, with Syncthing's own login (syncthing-ylona-secret)
+    route:
+      app:
+        hostnames:
+          - syncthing-ylona.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *guiPort
+    persistence:
+      # Keys, config, database and the synced folders; backed up nightly
+      # (VolSync, see ../ks.yaml). Grow with size.
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 200Gi
+        globalMounts:
+          - path: /var/syncthing
+      bootstrap:
+        type: configMap
+        name: syncthing-ylona-bootstrap
+        advancedMounts:
+          syncthing-ylona:
+            bootstrap:
+              - path: /bootstrap
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

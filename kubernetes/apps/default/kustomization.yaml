@@ -15,6 +15,7 @@ resources:
   - ./music-assistant/ks.yaml
   - ./paperless/ks.yaml
   - ./syncthing/ks.yaml
+  - ./syncthing-ylona/ks.yaml
   - ./webtop/ks.yaml
   - ./webtop-lxqt/ks.yaml
   - ./zon/ks.yaml

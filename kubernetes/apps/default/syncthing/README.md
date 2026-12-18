@@ -22,3 +22,7 @@ On the device, turn off global discovery and relays as well (Settings → Connec
 ## Changing settings
 
 Settings in `bootstrap.sh` are reset on every start; anything else (devices, folders) is kept in `config/config.xml` on the PVC. A new GUI password: change `GUI_PASSWORD` with `sops kubernetes/apps/default/syncthing/app/secret.sops.yaml`; Reloader restarts the pod.
+
+## Ylona's instance
+
+[`default/syncthing-ylona`](../syncthing-ylona) is a second, separate instance with the same setup: its own login (`GUI_USER` `ylona`, in its own `app/secret.sops.yaml`), its own 200Gi PVC `syncthing-ylona` with its own nightly backup, the GUI at `https://syncthing-ylona.<domain>` and the sync address `tcp://10.42.15.205:22000`. Add her devices the same way, with that address. The two instances don't see each other's folders; to share a folder between them, add each as a device of the other.
