@@ -13,6 +13,7 @@ resources:
   - ./immich/ks.yaml
   - ./jellyfin/ks.yaml
   - ./music-assistant/ks.yaml
+  - ./obsidian-livesync/ks.yaml
   - ./paperless/ks.yaml
   - ./syncthing/ks.yaml
   - ./syncthing-ylona/ks.yaml
