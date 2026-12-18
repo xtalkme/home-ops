@@ -1,8 +1,7 @@
 ---
 # WAL archiving to Garage (components/cnpg-backup). While it fails, WAL piles
 # up on the database volume; when that is full, Postgres stops.
-# Notifications are not wired up yet (Alertmanager is off): firing alerts show
-# in Prometheus.
+# Alertmanager sends firing alerts to ntfy (o11y/ntfy).
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -12,13 +11,16 @@ spec:
     - name: cnpg-backup
       rules:
         - alert: CNPGWALArchivingFailing
-          # archive_timeout is 5 minutes, so a healthy cluster archives at least that often
-          expr: cnpg_pg_stat_archiver_seconds_since_last_archival > 1800
-          for: 15m
+          # WAL segments that are complete but not archived. Normally zero:
+          # each is archived within seconds. Time since the last archival is no
+          # use here: archive_timeout only switches WAL after a write, so an
+          # idle database (e.g. immich-db at night) archives nothing for hours.
+          expr: cnpg_collector_pg_wal_archive_status{value="ready"} > 0
+          for: 30m
           labels:
             severity: warning
           annotations:
-            summary: "{{ $labels.namespace }}/{{ $labels.pod }} has archived no WAL for {{ $value | humanizeDuration }}"
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }}: {{ $value }} WAL segments waiting to be archived for over 30 minutes"
             description: >-
               WAL goes to Garage (database/garage). Check that Garage runs and
               the plugin sidecar logs (container plugin-barman-cloud) in the
