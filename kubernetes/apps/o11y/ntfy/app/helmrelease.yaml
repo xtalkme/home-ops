@@ -23,6 +23,13 @@ spec:
         strategy: Recreate
         pod:
           automountServiceAccountToken: false
+          # Look up names with a dot as-is first, so the CNP's toFQDNs rule
+          # for ntfy.sh matches (with ndots:5 CoreDNS autopath answers under a
+          # cluster name)
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000

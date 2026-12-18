@@ -1,6 +1,6 @@
 ---
 # In: Envoy (both gateways), Alertmanager, and Prometheus for metrics.
-# Out: nothing (ntfy only answers; no ntfy.sh upstream).
+# Out: DNS and ntfy.sh (iOS push relay) only.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -32,6 +32,23 @@ spec:
         - ports:
             - port: "9090"
               protocol: TCP
-  # No egress (an empty rule turns on default deny)
   egress:
-    - {}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          # Lookups go through Cilium's DNS proxy so the toFQDNs rule below
+          # learns ntfy.sh's addresses
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: ntfy.sh
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

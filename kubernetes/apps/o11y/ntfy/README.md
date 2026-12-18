@@ -7,8 +7,7 @@ Push notifications to the phone. Alertmanager (kube-prometheus-stack) posts ever
 - **Users** (`app/secret.sops.yaml`, applied on every start; changes in the web app are refused):
     - `stefan`: read-write on every topic, for the app and the web app.
     - `alertmanager`: write-only on `alerts`, through a token. The same token is in `kube-prometheus-stack/app/alertmanager-ntfy.sops.yaml`.
-- **No ntfy.sh:** `upstream-base-url` is not set, and the CNP allows no traffic out of the pod. Nothing leaves the cluster.
-- **iPhone, the trade-off:** instant push on iOS goes through Apple, and for a self-hosted server only through ntfy.sh as relay. Without it the app gets messages while it is open, and in the background only when iOS lets it refresh (irregular, sometimes hours later). Android has no such limit: its app keeps its own connection to this server.
+- **iPhone:** Apple push needs `upstream-base-url: https://ntfy.sh`. Per message only its ID and a SHA-256 hash of the topic URL go to ntfy.sh; the app then fetches the message from this server with its login. The CNP allows ntfy.sh on 443 and nothing else outside the cluster.
 - **Storage:** `/var/lib/ntfy` (1Gi `ceph-block`): the message cache (12 hours) and the auth database, rebuilt from the config on every start. No backup needed.
 - **Metrics:** port 9090, ServiceMonitor.
 
