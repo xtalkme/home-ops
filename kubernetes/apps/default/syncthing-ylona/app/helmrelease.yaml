@@ -103,7 +103,7 @@ spec:
     route:
       app:
         hostnames:
-          - syncthing-ylona.${SECRET_DOMAIN}
+          - sync-ylona.${SECRET_DOMAIN}
         parentRefs:
           - name: envoy-internal
             namespace: network

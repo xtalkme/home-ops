@@ -103,7 +103,7 @@ spec:
     route:
       app:
         hostnames:
-          - syncthing.${SECRET_DOMAIN}
+          - sync-stefan.${SECRET_DOMAIN}
         parentRefs:
           - name: envoy-internal
             namespace: network
