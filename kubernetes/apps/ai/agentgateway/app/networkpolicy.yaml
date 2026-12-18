@@ -27,6 +27,7 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: default
             app.kubernetes.io/name: karakeep
+            app.kubernetes.io/controller: karakeep
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             gateway.envoyproxy.io/owning-gateway-name: envoy-internal
