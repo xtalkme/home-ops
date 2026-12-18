@@ -12,7 +12,7 @@ Postgres (CNPG) ──WAL, continuous; base backup 02:00 UTC──▶ Garage (bu
 - **Garage:** a single node (`--single-node`), metadata in sqlite, data and metadata on the `garage` PVC (20Gi, `ceph-block`). On every start `--default-bucket` makes sure bucket `cnpg` and the access key exist (from cluster-secrets: `SECRET_GARAGE_ACCESS_KEY`, `SECRET_GARAGE_SECRET_KEY`; RPC secret `SECRET_GARAGE_RPC_SECRET`).
 - **Barman Cloud plugin:** `database/barman-cloud`, next to the CNPG operator. Each database's backups are in `cnpg/<cluster name>/`.
 - **Retention:** 14 days of base backups and WAL (`retentionPolicy` in `components/cnpg-backup/objectstore.yaml`). Within those days a database can be restored to any moment.
-- **Alerts:** `CNPGWALArchivingFailing` and `CNPGWALArchivingErrors` (`barman-cloud/app/prometheusrule.yaml`). Notifications are not set up yet: they show in Prometheus.
+- **Alerts:** `CNPGWALArchivingFailing` (WAL segments waiting to be archived for 30 minutes) and `CNPGWALArchivingErrors` (`barman-cloud/app/prometheusrule.yaml`), sent to ntfy by Alertmanager.
 
 ## Back up a database
 
