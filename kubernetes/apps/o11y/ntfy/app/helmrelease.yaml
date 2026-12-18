@@ -1,0 +1,120 @@
+---
+# ntfy: push notifications to the phone. Alertmanager posts to the topic
+# "alerts"; the ntfy app on the iPhone subscribes to it. Private (deny-all);
+# see ../README.md.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ntfy
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      ntfy:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # /var/lib/ntfy is an RWO volume
+        strategy: Recreate
+        pod:
+          automountServiceAccountToken: false
+          # Look up names with a dot as-is first, so the CNP's toFQDNs rule
+          # for ntfy.sh matches (with ndots:5 CoreDNS autopath answers under a
+          # cluster name)
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: docker.io/binwiederhier/ntfy
+              tag: v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+            args:
+              - serve
+            env:
+              TZ: Europe/Amsterdam
+            # NTFY_AUTH_USERS, NTFY_AUTH_TOKENS
+            envFrom:
+              - secretRef:
+                  name: ntfy-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /v1/health
+                    port: &port 8080
+                  periodSeconds: 30
+              readiness: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+          metrics:
+            port: 9090
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: metrics
+    # Also outside the LAN, so alerts reach the phone anywhere. CrowdSec bans
+    # through securitypolicy.yaml; ntfy itself requires a login or token.
+    route:
+      app:
+        hostnames:
+          - ntfy.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+          - name: envoy-external
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      config:
+        type: configMap
+        name: ntfy-config
+        globalMounts:
+          - path: /etc/ntfy/server.yml
+            subPath: server.yml
+            readOnly: true
+      # Message cache (so the iPhone can fetch a message after the push) and
+      # the auth database (rebuilt from the config on every start)
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 1Gi
+        globalMounts:
+          - path: /var/lib/ntfy

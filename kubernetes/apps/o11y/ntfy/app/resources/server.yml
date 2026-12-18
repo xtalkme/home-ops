@@ -1,0 +1,29 @@
+# ntfy server config. Users and tokens come from the secret ntfy-secret
+# (NTFY_AUTH_USERS, NTFY_AUTH_TOKENS); see ../../README.md.
+base-url: https://ntfy.${SECRET_DOMAIN}
+listen-http: ":8080"
+metrics-listen-http: ":9090"
+cache-file: /var/lib/ntfy/cache.db
+auth-file: /var/lib/ntfy/auth.db
+
+# Private: nothing without a login or token
+auth-default-access: deny-all
+enable-login: true
+enable-signup: false
+# No file uploads: attachment-cache-dir is not set
+require-login: true
+
+# Access per user, applied on every start
+auth-access:
+  - "stefan:*:read-write"
+  - "alertmanager:alerts:write-only"
+
+# iOS push: per message only its ID and a hash of the topic URL go to ntfy.sh,
+# which wakes the app through Apple; the app then fetches the message here
+upstream-base-url: https://ntfy.sh
+
+# Requests come through Envoy (pod network); the client is the last address in
+# X-Forwarded-For that is not a pod
+behind-proxy: true
+proxy-forwarded-header: X-Forwarded-For
+proxy-trusted-hosts: 10.242.0.0/16
