@@ -120,7 +120,7 @@ spec:
         type: persistentVolumeClaim
         storageClass: ceph-block
         accessMode: ReadWriteOnce
-        size: 200Gi
+        size: 400Gi
         globalMounts:
           - path: /var/syncthing
       bootstrap:
