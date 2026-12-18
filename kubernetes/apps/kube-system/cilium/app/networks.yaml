@@ -22,6 +22,29 @@ spec:
     - cidr: "10.42.15.202/32"
     - cidr: "10.42.15.203/32"
 ---
+# LAN addresses for app Services, one per Service: the selector keeps any other
+# LoadBalancer Service from taking one. Keep them outside the router's DHCP
+# pool.
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: apps
+spec:
+  allowFirstLastIPs: "No"
+  serviceSelector:
+    matchExpressions:
+      - { key: io.kubernetes.service.namespace, operator: In, values: ["default"] }
+      - {
+          key: io.kubernetes.service.name,
+          operator: In,
+          values: ["syncthing-sync", "syncthing-ylona-sync"],
+        }
+  blocks:
+    # Syncthing sync port (default/syncthing)
+    - cidr: "10.42.15.204/32"
+    # Syncthing sync port (default/syncthing-ylona)
+    - cidr: "10.42.15.205/32"
+---
 apiVersion: cilium.io/v2alpha1
 kind: CiliumL2AnnouncementPolicy
 metadata:

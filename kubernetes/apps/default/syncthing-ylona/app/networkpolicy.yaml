@@ -1,0 +1,37 @@
+---
+# In: the GUI from envoy-internal, the sync port from the LAN. Out: only
+# devices on the LAN (port 22000), no internet (no syncthing.net).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: syncthing-ylona
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: syncthing-ylona
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "8384"
+              protocol: TCP
+    - fromCIDRSet:
+        - cidr: 10.42.0.0/16
+      toPorts:
+        - ports:
+            - port: "22000"
+              protocol: TCP
+            - port: "22000"
+              protocol: UDP
+  egress:
+    - toCIDRSet:
+        - cidr: 10.42.0.0/16
+      toPorts:
+        - ports:
+            - port: "22000"
+              protocol: TCP
+            - port: "22000"
+              protocol: UDP

@@ -1,0 +1,29 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: syncthing-ylona
+spec:
+  # Nightly backup of the synced folders and keys to the NAS
+  components:
+    - ../../../../components/volsync
+  dependsOn:
+    # ReplicationSource CRD
+    - name: volsync
+      namespace: volsync-system
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/default/syncthing-ylona/app
+  postBuild:
+    substitute:
+      APP: syncthing-ylona
+      VOLSYNC_CLAIM: syncthing-ylona
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: syncthing-ylona
+  targetNamespace: default
+  wait: true
