@@ -3,6 +3,10 @@
 Home Assistant keeps some settings where a ConfigMap can't reach them, so this
 script applies them on every start:
 
+0. configuration.yaml: copies the file from git (the ConfigMap at /git-config)
+   to /config. It is a plain file there, not a mount, so HA's backup restore
+   can replace the whole directory. A different file already there (e.g. the
+   one a restored backup brought) is kept as configuration.yaml.previous.
 1. hass-oidc-auth: installs the release in AUTH_OIDC_VERSION into
    custom_components/auth_oidc if another version (or none) is there. The zip is
    checked against the sha256 GitHub publishes for the release asset.
@@ -31,6 +35,7 @@ import zipfile
 from pathlib import Path
 
 CONFIG = Path(os.environ.get("HASS_CONFIG_DIR", "/config"))
+GIT_CONFIG = Path(os.environ.get("GIT_CONFIG_DIR", "/git-config"))
 REPO = "christiaangoossens/hass-oidc-auth"
 ASSET = "hass-oidc-auth.zip"
 HEADERS = {"User-Agent": "home-ops-hass-bootstrap", "Accept": "application/vnd.github+json"}
@@ -44,6 +49,21 @@ def fetch(url: str) -> bytes:
     req = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=60) as resp:
         return resp.read()
+
+
+def sync_configuration() -> None:
+    want = (GIT_CONFIG / "configuration.yaml").read_text()
+    dest = CONFIG / "configuration.yaml"
+    if dest.is_file() and dest.read_text() == want:
+        log("configuration.yaml matches git")
+        return
+    if dest.is_file():
+        shutil.copyfile(dest, CONFIG / "configuration.yaml.previous")
+        log("kept the replaced configuration.yaml as configuration.yaml.previous")
+    tmp = dest.with_name("configuration.yaml.bootstrap.tmp")
+    tmp.write_text(want)
+    os.replace(tmp, dest)
+    log("configuration.yaml copied from git")
 
 
 def install_auth_oidc(tag: str) -> None:
@@ -129,6 +149,7 @@ def reset_ip_bans(value: str) -> None:
 
 def main() -> int:
     steps = (
+        ("configuration.yaml", sync_configuration),
         ("auth_oidc", lambda: install_auth_oidc(os.environ["AUTH_OIDC_VERSION"])),
         ("HTTP settings", lambda: set_http_config(http_config_from_env())),
         ("IP bans reset", lambda: reset_ip_bans(os.environ.get("IP_BANS_RESET", ""))),

@@ -1,5 +1,6 @@
-# Managed in git (kubernetes/apps/default/home-assistant/app/resources); mounted
-# read-only, so edits in the HA UI file editor won't stick. Change it here.
+# Managed in git (kubernetes/apps/default/home-assistant/app/resources); the
+# bootstrap init container copies it to /config on every start, so edits in the
+# HA UI file editor are lost at the next restart. Change it here.
 
 # Loads default set of integrations. Do not remove.
 default_config:

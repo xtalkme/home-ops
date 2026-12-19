@@ -9,8 +9,9 @@
 
 All of this comes from this directory, through Flux:
 
-- **`app/resources/configuration.yaml`:** mounted read-only over `/config/configuration.yaml`. It sets the recorder, the `auth_oidc` (Authentik) settings and the UI includes. Reloader restarts HA when it changes.
-- **`app/resources/bootstrap.py`:** an init container, run before HA starts, for what HA keeps outside `configuration.yaml`:
+- **`app/resources/configuration.yaml`:** sets the recorder, the `auth_oidc` (Authentik) settings and the UI includes. Reloader restarts HA when it changes.
+- **`app/resources/bootstrap.py`:** an init container, run before HA starts:
+    - It copies `configuration.yaml` from git to `/config/configuration.yaml`. It is a plain file there, not a mount, because HA's backup restore deletes everything in `/config` and would fail halfway on a mounted file. If the file on the volume differs from git, the bootstrap keeps the old one as `configuration.yaml.previous`.
     - It installs hass-oidc-auth at `AUTH_OIDC_VERSION` (pinned in `app/helmrelease.yaml`, updated by Renovate), checked against the sha256 GitHub publishes for the release. Don't install it from the Marketplace.
     - It sets the HTTP server settings, which since HA 2026.8 live only in `.storage/http`:
         - the trusted proxies (`TRUSTED_PROXIES`, the pod network Envoy runs in);
@@ -31,6 +32,16 @@ Until `bond0.20` exists, the pod stays in ContainerCreating with a Multus/macvla
 2. Restart HA once: `kubectl -n default rollout restart deploy/home-assistant`. On a fresh volume, `.storage/http` only exists after the first start, so these HTTP settings apply from the second start; `https://hass.<domain>` returns 400 until then.
 3. Log in at `https://hass.<domain>` with **Authentik**.
 4. **Companion app:** sign in with the code shown in the app, at `https://hass.<domain>/auth/oidc/device`.
+
+## Restoring a backup (e.g. from HAOS)
+
+1. In HA: **Settings → System → Backups**, upload the backup and restore it. Leave the history (database) out. The recorder writes to PostgreSQL, so the old SQLite history would go unused. The backup must not be newer than the HA version here.
+2. HA restarts inside the container with the restored `/config`, including the old `configuration.yaml`. Login with Authentik and `https://hass.<domain>` don't work yet.
+3. Restart the pod: `kubectl -n default rollout restart deploy/home-assistant`. The bootstrap then puts back `configuration.yaml` from git, hass-oidc-auth and the HTTP settings. It keeps the restored file as `configuration.yaml.previous`.
+4. Merge whatever the old `configuration.yaml.previous` set into `app/resources/configuration.yaml`, through a PR.
+5. Add-ons are not part of a restore outside HAOS. Each one you still need becomes its own app in the cluster.
+
+The restore replaces the users too. Afterwards, set up HA-MCP again (the `ha-mcp` user and its token for agentgateway), and add the Music Assistant integration again.
 
 ## Users
 
