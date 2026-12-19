@@ -41,6 +41,8 @@ Until `bond0.20` exists, the pod stays in ContainerCreating with a Multus/macvla
 4. Merge whatever the old `configuration.yaml.previous` set into `app/resources/configuration.yaml`, through a PR.
 5. Add-ons are not part of a restore outside HAOS. Each one you still need becomes its own app in the cluster.
 
+**Authentik after a restore:** the restore brings back the old users, which have only a local login. While `automatic_user_linking` is on in `configuration.yaml`, the first Authentik login links to the HA user whose local username equals the Authentik username. That user keeps its dashboards, person and app tokens. A user with no match gets a new HA account. Once everyone has logged in with Authentik once, turn `automatic_user_linking` off again: the links stay.
+
 The restore replaces the users too. Afterwards, set up HA-MCP again (the `ha-mcp` user and its token for agentgateway), and add the Music Assistant integration again.
 
 ## Users
