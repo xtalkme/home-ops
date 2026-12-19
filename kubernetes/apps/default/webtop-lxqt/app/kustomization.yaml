@@ -1,8 +1,0 @@
----
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-# The SecurityPolicy is listed before the HelmRelease that creates the route.
-# No secrets of its own: forgejo-registry and webtop-oidc come from ../webtop.
-resources:
-  - ./securitypolicy.yaml
-  - ./helmrelease.yaml
