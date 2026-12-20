@@ -216,7 +216,7 @@ spec:
         type: persistentVolumeClaim
         storageClass: ceph-block
         accessMode: ReadWriteOnce
-        size: 750Gi
+        size: 1Ti
         advancedMounts:
           server:
             app:
