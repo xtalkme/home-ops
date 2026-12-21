@@ -49,6 +49,7 @@ spec:
                 - kopia.${SECRET_DOMAIN}
                 # CouchDB for Obsidian LiveSync
                 - obsidian.${SECRET_DOMAIN}
+                - paperless.${SECRET_DOMAIN}
                 - rook.${SECRET_DOMAIN}
         containers:
           app:
