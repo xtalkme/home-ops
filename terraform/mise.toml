@@ -1,0 +1,14 @@
+# secrets.sops.yaml holds the Proxmox API token and the state passphrase. Commit
+# terraform.tfstate (encrypted) after every apply.
+[tasks.init]
+description = "Download the OpenTofu providers"
+run = "sops exec-env secrets.sops.yaml 'tofu init'"
+
+[tasks.plan]
+description = "Show what OpenTofu would change on Proxmox"
+run = "sops exec-env secrets.sops.yaml 'tofu plan'"
+
+[tasks.apply]
+description = "Apply the changes to Proxmox (shows a plan and asks first)"
+interactive = true
+run = "sops exec-env secrets.sops.yaml 'tofu apply'"
