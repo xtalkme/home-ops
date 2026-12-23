@@ -38,6 +38,11 @@ spec:
         grafana_dashboard: "1"
     vector:
       enabled: true
+      # Also collect vLLM's logs on the tainted GPU node
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
       # 256Mi was OOM-killed on every start while catching up on existing logs;
       # after a node reboot it still peaked at ~825Mi, so leave headroom above 1Gi
       resources:

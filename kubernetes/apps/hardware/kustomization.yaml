@@ -9,3 +9,4 @@ components:
 resources:
   - ./namespace.yaml
   - ./intel-device-plugin/ks.yaml
+  - ./nvidia-device-plugin/ks.yaml

@@ -1,0 +1,27 @@
+---
+# Exposes the RTX 3080 Ti as the nvidia.com/gpu resource. The driver and the
+# container runtime are Talos extensions (talos/topf.yaml)
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nvidia-device-plugin
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/nvidia-device-plugin
+      ref:
+        tag: 0.20.2
+  interval: 1h
+  values:
+    fullnameOverride: nvidia-device-plugin
+    runtimeClassName: nvidia
+    # No Node Feature Discovery in this cluster: drop the chart's affinity on its
+    # labels and select the node directly. The chart tolerates the GPU taint
+    affinity: null
+    nodeSelector:
+      kubernetes.io/hostname: k8s-gpu-0
+    # The chart always adds a DaemonSet for GPU sharing (MPS), which matches no node
+    # here. Without this label both DaemonSets would select the same pods
+    componentSelectorLabels:
+      enabled: true

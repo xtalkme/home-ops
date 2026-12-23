@@ -1,0 +1,23 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: vllm
+spec:
+  # The GPU resource and runtime class, and the ServiceMonitor CRD
+  dependsOn:
+    - name: nvidia-device-plugin
+      namespace: hardware
+    - name: prometheus-operator-crds
+      namespace: o11y
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/vllm/app
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: vllm
+  targetNamespace: ai
+  # The first start downloads the image and 10 GB of weights
+  timeout: 1h
+  wait: true
