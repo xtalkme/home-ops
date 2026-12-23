@@ -14,3 +14,4 @@ resources:
   - ./hermes/ks.yaml
   - ./kubernetes-mcp/ks.yaml
   - ./searxng/ks.yaml
+  - ./vllm/ks.yaml
