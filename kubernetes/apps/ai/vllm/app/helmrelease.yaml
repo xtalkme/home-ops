@@ -17,6 +17,8 @@ spec:
   values:
     controllers:
       vllm:
+        # Off: ai/llama-cpp uses the GPU, which fits one model
+        replicas: 0
         # The GPU fits one instance, so stop the old pod first
         strategy: Recreate
         pod:

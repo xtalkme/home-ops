@@ -4,13 +4,15 @@ _config_version: 57
 
 model:
   provider: agentgateway
-  default: gemma-4-12b
+  default: muse-glimmer-30b
 
 # A small local model picks tools poorly when offered too many. The pod has no
 # internet (only SearXNG/Firecrawl via the web toolset), no vision or image
 # model and no desktop, so these toolsets can only fail or time out; with them
 # gone the model reaches for web_search/web_extract and the MCP tools instead.
 agent:
+  # Enough for tools and web questions, and much faster than more thinking
+  reasoning_effort: low
   disabled_toolsets:
     - browser
     - code_execution
@@ -39,8 +41,8 @@ providers:
     key_env: AGENTGATEWAY_API_KEY
     transport: chat_completions
     models:
-      gemma-4-12b:
-        # Must match --max-model-len of ai/vllm; Hermes refuses to start a
+      muse-glimmer-30b:
+        # Must match --ctx-size of ai/llama-cpp; Hermes refuses to start a
         # session below 64000
         context_length: 65536
 

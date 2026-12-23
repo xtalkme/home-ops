@@ -90,13 +90,15 @@ spec:
                 metadata:
                   client: hermes
                 allowedModels:
+                  - muse-glimmer-30b
                   - gemma-4-12b
-              # Karakeep tags and summarizes bookmarks; gemma-4-12b also reads
+              # Karakeep tags and summarizes bookmarks; the model also reads
               # images (vision), so it tags image bookmarks too
               - key: $KARAKEEP_API_KEY
                 metadata:
                   client: karakeep
                 allowedModels:
+                  - muse-glimmer-30b
                   - gemma-4-12b
               # Obsidian (Copilot plugin) on the LAN, through ai.<domain>: chat,
               # and embeddings to search the vault
@@ -104,18 +106,23 @@ spec:
                 metadata:
                   client: obsidian
                 allowedModels:
+                  - muse-glimmer-30b
                   - gemma-4-12b
                   - embed
         models:
-          # vLLM in this namespace (ai/vllm), on the RTX 3080 Ti. It needs no
-          # key: its network policy only lets this gateway in. The context
-          # length (64k, Hermes' minimum) is set there
+          # llama.cpp in this namespace (ai/llama-cpp), on the RTX 3080 Ti. It
+          # needs no key: its network policy only lets this gateway in. The
+          # context length (64k, Hermes' minimum) is set there
+          - name: muse-glimmer-30b
+            provider: openAI
+            params: &museParams
+              apiKey: llama-cpp
+              baseUrl: http://llama-cpp.ai.svc.cluster.local:8000/v1
+              model: muse-glimmer-30b
+          # The previous model's name, for clients that still ask for it
           - name: gemma-4-12b
             provider: openAI
-            params:
-              apiKey: vllm
-              baseUrl: http://vllm.ai.svc.cluster.local:8000/v1
-              model: gemma-4-12b
+            params: *museParams
           # Embeddings (/v1/embeddings) for Obsidian's vault search. Does not
           # work now: the Ollama machine is gone and the GPU has no room for a
           # second model. A model on the CPU will replace it
