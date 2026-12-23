@@ -1,5 +1,5 @@
-# Talos worker with the RTX 3080 Ti, for vLLM. The desktop and Home Assistant OS
-# VMs on this host are not managed here.
+# Talos worker with the RTX 3080 Ti, for vLLM. The Home Assistant OS VM on this
+# host is not managed here.
 locals {
   node = "pve"
 }
@@ -48,7 +48,7 @@ resource "proxmox_virtual_environment_vm" "k8s_gpu_0" {
     cores = 6
   }
 
-  # Pinned in full by the GPU passthrough, so no ballooning. With the desktop (8,
+  # Pinned in full by the GPU passthrough, so no ballooning. With the desktop (6,
   # also pinned) and Home Assistant OS (8) this leaves the 32 GiB host little room
   memory {
     dedicated = 12288
