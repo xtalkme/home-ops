@@ -71,6 +71,18 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+    # Hugging Face: the first voice message downloads the Whisper model (1.6 GB)
+    # to the PVC. The files come from different hosts under hf.co, and * does
+    # not match a dot
+    - toFQDNs:
+        - matchName: huggingface.co
+        - matchPattern: "*.hf.co"
+        - matchPattern: "*.xethub.hf.co"
+        - matchPattern: "*.*.cdn.hf.co"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
     # auth.${SECRET_DOMAIN} (see the pod's hostAliases)
     - toEndpoints:
         - matchLabels:
