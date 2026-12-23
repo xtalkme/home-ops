@@ -21,6 +21,7 @@ spec:
     affinity: null
     nodeSelector:
       kubernetes.io/hostname: k8s-gpu-0
-    # One pod owns the GPU, so no sharing daemon
-    mps:
-      disableMPS: true
+    # The chart always adds a DaemonSet for GPU sharing (MPS), which matches no node
+    # here. Without this label both DaemonSets would select the same pods
+    componentSelectorLabels:
+      enabled: true
