@@ -46,6 +46,18 @@ providers:
         # session below 64000
         context_length: 65536
 
+# Speech to text runs in this pod on the CPU, so recordings stay in the cluster.
+# On 12 Dutch recordings turbo got 6% of the words wrong, small 14% and base,
+# the default, 37%. It takes about 5 seconds per message and 2 GB of memory,
+# which it gives back after 15 minutes without messages
+stt:
+  provider: local
+  # The default is "en", which turns Dutch speech into English text
+  language: nl
+  local:
+    model: turbo
+    unload_after_idle_seconds: 900
+
 # MCP servers, all reached through the agentgateway with the same client key.
 # flux and kubernetes are read-only; home_assistant (HA-MCP) has full access
 # to Home Assistant as its admin user "ha-mcp". The doubled $ keeps the
