@@ -83,6 +83,8 @@ spec:
     kubeEtcd:
       endpoints:
         - 10.42.15.46
+        - 10.42.15.64
+        - 10.42.15.75
     # Cilium replaces kube-proxy
     kubeProxy:
       enabled: false
