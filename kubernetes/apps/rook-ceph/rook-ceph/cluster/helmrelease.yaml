@@ -20,14 +20,14 @@ spec:
       createPrometheusRules: true
     # Three nodes, one OSD each: every pool keeps 2 copies, one per host
     # (failureDomain: host), so losing a disk or a node's data loses nothing.
-    # Still one mon on k8s-0: two mons would need both up for quorum, which is
-    # worse than one. Ceph (like the Kubernetes API) stops while k8s-0 is down.
-    # Next step, now that there is a third node: mon count 3, pool sizes 3,
-    # requireSafeReplicaSize true, and drop the cephConfig overrides.
+    # Three mons, one per node: quorum survives losing any one node. The
+    # Kubernetes API still stops while k8s-0 is down.
+    # Possible next step: pool sizes 3, requireSafeReplicaSize true, and drop the
+    # cephConfig overrides.
     cephClusterSpec:
       mon:
-        count: 1
-        allowMultiplePerNode: true
+        count: 3
+        allowMultiplePerNode: false
       # Active + standby, one per node; a mgr needs no quorum
       mgr:
         count: 2
