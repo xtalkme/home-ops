@@ -50,15 +50,15 @@ spec:
               OAUTH_PROVIDER_NAME: Authentik
               OAUTH_CLIENT_ID: karakeep
               OAUTH_WELLKNOWN_URL: https://auth.${SECRET_DOMAIN}/application/o/karakeep/.well-known/openid-configuration
-              # Local AI: vLLM behind the agentgateway, which only lets the
-              # karakeep key use gemma-4-12b. The model also has vision, so it
+              # Local AI: llama.cpp behind the agentgateway, which only lets the
+              # karakeep key use the local model. The model also has vision, so it
               # tags images too
               OPENAI_BASE_URL: http://agentgateway.ai.svc.cluster.local:8080/v1
-              INFERENCE_TEXT_MODEL: gemma-4-12b
-              INFERENCE_IMAGE_MODEL: gemma-4-12b
+              INFERENCE_TEXT_MODEL: muse-glimmer-30b
+              INFERENCE_IMAGE_MODEL: muse-glimmer-30b
               INFERENCE_LANG: dutch
               INFERENCE_ENABLE_AUTO_SUMMARIZATION: "true"
-              # Tokens of page content sent to the model; vLLM allows 64k,
+              # Tokens of page content sent to the model; it allows 64k,
               # less keeps tagging quick and the GPU free for Hermes
               INFERENCE_CONTEXT_LENGTH: "8192"
               # One GPU, shared with Hermes: allow for a queue

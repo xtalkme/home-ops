@@ -21,7 +21,7 @@ All three run from `app/helmrelease.yaml` (app-template):
 ## Local AI
 
 - **Route:** Karakeep calls the agentgateway (`ai/agentgateway`) with its own client key (`OPENAI_API_KEY` in `karakeep-secret`, `KARAKEEP_API_KEY` in `agentgateway-secret`: keep the two equal).
-- **Allowed model:** only `gemma-4-12b`, on Ollama on the GPU machine. The model also reads images, so it tags image bookmarks too.
+- **Allowed model:** `muse-glimmer-30b`, on llama.cpp on the GPU node (`ai/llama-cpp`). The old name `gemma-4-12b` reaches the same model. The model also reads images, so it tags image bookmarks too.
 - **Settings:**
     - tags are in Dutch (`INFERENCE_LANG`) and every bookmark gets a summary;
     - at most 8k tokens of a page go to the model;

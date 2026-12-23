@@ -53,11 +53,11 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
-    # vLLM in this namespace
+    # llama.cpp in this namespace
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
-            app.kubernetes.io/name: vllm
+            app.kubernetes.io/name: llama-cpp
       toPorts:
         - ports:
             - port: "8000"

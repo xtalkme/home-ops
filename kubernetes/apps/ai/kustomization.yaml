@@ -13,5 +13,6 @@ resources:
   - ./flux-mcp/ks.yaml
   - ./hermes/ks.yaml
   - ./kubernetes-mcp/ks.yaml
+  - ./llama-cpp/ks.yaml
   - ./searxng/ks.yaml
   - ./vllm/ks.yaml
