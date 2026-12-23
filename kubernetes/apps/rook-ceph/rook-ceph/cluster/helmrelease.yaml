@@ -18,12 +18,12 @@ spec:
     monitoring:
       enabled: true
       createPrometheusRules: true
-    # Two nodes, one OSD each: every pool keeps 2 copies, one per host
+    # Three nodes, one OSD each: every pool keeps 2 copies, one per host
     # (failureDomain: host), so losing a disk or a node's data loses nothing.
     # Still one mon on k8s-0: two mons would need both up for quorum, which is
     # worse than one. Ceph (like the Kubernetes API) stops while k8s-0 is down.
-    # With a third node: mon count 3, pool sizes 3, requireSafeReplicaSize true,
-    # and drop the cephConfig overrides.
+    # Next step, now that there is a third node: mon count 3, pool sizes 3,
+    # requireSafeReplicaSize true, and drop the cephConfig overrides.
     cephClusterSpec:
       mon:
         count: 1
@@ -79,6 +79,9 @@ spec:
             devicePathFilter: ^/dev/disk/by-id/nvme-Samsung_SSD_980_PRO_2TB_[A-Z0-9]+$
           # Same idea: the Talos disk is a PNY CS1030 (nvme1n1 here), the OSD disk the 990 PRO
           - name: k8s-1
+            devicePathFilter: ^/dev/disk/by-id/nvme-Samsung_SSD_990_PRO_2TB_[A-Z0-9]+$
+          # The Talos disk is a Samsung 960 EVO 250GB, the OSD disk the 990 PRO
+          - name: k8s-2
             devicePathFilter: ^/dev/disk/by-id/nvme-Samsung_SSD_990_PRO_2TB_[A-Z0-9]+$
     route:
       dashboard:
