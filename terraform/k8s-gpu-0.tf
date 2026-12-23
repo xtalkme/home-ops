@@ -1,5 +1,5 @@
-# Talos worker with the RTX 3080 Ti, for vLLM. The desktop and Home Assistant OS
-# VMs on this host are not managed here.
+# Talos worker with the RTX 3080 Ti, for vLLM. The Home Assistant OS VM on this
+# host is not managed here.
 locals {
   node = "pve"
 }
