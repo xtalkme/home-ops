@@ -1,7 +1,8 @@
 # The desktop VM that home-ops is managed from, so OpenTofu must never restart or
-# delete it: prevent_destroy, no reboot after updates, and the API token only has
-# VM.Audit, VM.GuestAgent.Audit and VM.Config.Memory on it. Other changes need
-# root on Proxmox. A new memory size applies after a full shutdown and start.
+# delete it: prevent_destroy, no reboot after updates, and an API token that can
+# only read this VM. OpenTofu records the settings and reports drift. To change
+# one, run qm set as root on Proxmox and update this file. A new memory size
+# applies after a full shutdown and start.
 import {
   to = proxmox_virtual_environment_vm.linux_desktop
   id = "pve/301"
