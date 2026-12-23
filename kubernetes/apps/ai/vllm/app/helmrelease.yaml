@@ -41,10 +41,11 @@ spec:
               - vllm
               - serve
             # Gemma 4 12B, quantization-aware trained (QAT) 4-bit in vLLM's own
-            # format. Measured on the card: 8.3 GiB for the model and 2.6 GiB for
-            # 64k context (Hermes' minimum), one long conversation at a time. That
-            # needs 97% of the GPU. No CUDA graphs, small batches and one image per
-            # request leave room for the peaks
+            # format, 8.3 GiB on the card. 64k context (Hermes' minimum) needs
+            # another 1.6 GiB, for one long conversation at a time. Every extra token
+            # in max-num-batched-tokens costs memory twice: in the KV cache of the
+            # sliding-window layers and in the working memory. An image takes 280.
+            # vLLM measures what is free itself, so gpu-memory-utilization stays unset
             args:
               - google/gemma-4-12B-it-qat-w4a16-ct
               - --revision=1d2c2d7f2466070e69d6fb3fd5ce9a7d75f2f6ee
@@ -53,8 +54,7 @@ spec:
               - --port=8000
               - --max-model-len=65536
               - --max-num-seqs=2
-              - --max-num-batched-tokens=2048
-              - --gpu-memory-utilization=0.97
+              - --max-num-batched-tokens=512
               - --enforce-eager
               - --limit-mm-per-prompt={"image":1,"audio":0,"video":0}
               - --enable-auto-tool-choice
