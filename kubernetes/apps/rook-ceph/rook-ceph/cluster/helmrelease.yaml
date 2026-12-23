@@ -44,7 +44,9 @@ spec:
         global:
           bdev_async_discard_threads: "1"
           bdev_enable_discard: "true"
-          mon_warn_on_pool_no_redundancy: "false"
+          # Warn about pools with one copy. This is Ceph's default, but Rook does
+          # not undo a setting that is removed here, and it was "false" before
+          mon_warn_on_pool_no_redundancy: "true"
           # Pools Ceph creates on its own (e.g. by RGW) get 2 copies too
           osd_pool_default_size: "2"
       crashCollector:
