@@ -91,7 +91,6 @@ spec:
                   client: hermes
                 allowedModels:
                   - gemma-4-12b
-                  - qwen3.5:9b
               # Karakeep tags and summarizes bookmarks; gemma-4-12b also reads
               # images (vision), so it tags image bookmarks too
               - key: $KARAKEEP_API_KEY
@@ -108,25 +107,18 @@ spec:
                   - gemma-4-12b
                   - embed
         models:
-          # Ollama on the GPU machine outside the cluster; it needs no key.
-          # Context length (64k, Hermes' minimum) is set on the Ollama server.
-          # Gemma 4 12B, quantization-aware trained (QAT) 4-bit: better tool
-          # calls and automations than qwen3.5:9b, 7.5 GB VRAM at 64k context
+          # vLLM in this namespace (ai/vllm), on the RTX 3080 Ti. It needs no
+          # key: its network policy only lets this gateway in. The context
+          # length (64k, Hermes' minimum) is set there
           - name: gemma-4-12b
             provider: openAI
             params:
-              apiKey: ollama
-              baseUrl: http://10.42.10.84:11434/v1
-              model: hf.co/unsloth/gemma-4-12B-it-qat-GGUF:UD-Q4_K_XL
-          # Previous default, kept to switch back to
-          - name: qwen3.5:9b
-            provider: openAI
-            params:
-              apiKey: ollama
-              baseUrl: http://10.42.10.84:11434/v1
-              model: qwen3.5:9b
-          # Embeddings (/v1/embeddings) for Obsidian's vault search. Pull it on
-          # the Ollama server first: ollama pull embeddinggemma
+              apiKey: vllm
+              baseUrl: http://vllm.ai.svc.cluster.local:8000/v1
+              model: gemma-4-12b
+          # Embeddings (/v1/embeddings) for Obsidian's vault search. Does not
+          # work now: the Ollama machine is gone and the GPU has no room for a
+          # second model. A model on the CPU will replace it
           - name: embed
             provider: openAI
             params:

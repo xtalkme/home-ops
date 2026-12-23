@@ -50,7 +50,7 @@ spec:
               OAUTH_PROVIDER_NAME: Authentik
               OAUTH_CLIENT_ID: karakeep
               OAUTH_WELLKNOWN_URL: https://auth.${SECRET_DOMAIN}/application/o/karakeep/.well-known/openid-configuration
-              # Local AI: Ollama behind the agentgateway, which only lets the
+              # Local AI: vLLM behind the agentgateway, which only lets the
               # karakeep key use gemma-4-12b. The model also has vision, so it
               # tags images too
               OPENAI_BASE_URL: http://agentgateway.ai.svc.cluster.local:8080/v1
@@ -58,7 +58,7 @@ spec:
               INFERENCE_IMAGE_MODEL: gemma-4-12b
               INFERENCE_LANG: dutch
               INFERENCE_ENABLE_AUTO_SUMMARIZATION: "true"
-              # Tokens of page content sent to the model; Ollama allows 64k,
+              # Tokens of page content sent to the model; vLLM allows 64k,
               # less keeps tagging quick and the GPU free for Hermes
               INFERENCE_CONTEXT_LENGTH: "8192"
               # One GPU, shared with Hermes: allow for a queue
