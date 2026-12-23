@@ -52,3 +52,20 @@ nodes:
       mtu: 1500
       encryptDisk: false
       kernelModules: []
+  # VM on Proxmox with an RTX 3080 Ti, for vLLM (created by terraform/). Always a
+  # worker, tainted in node/k8s-gpu-0/
+  - host: "k8s-gpu-0"
+    ip: "10.42.15.76"
+    role: worker
+    # nvidia-open-gpu-kernel-modules-production, nvidia-container-toolkit-production
+    # and qemu-guest-agent
+    schematicId: "a31d81eceab05afdc2c59b0002701173e117a5fb81bdc1f64062d27655145848"
+    data:
+      # The only disk, a virtual one without a serial
+      installDisk: "/dev/sda"
+      installDiskSerial: ""
+      # Set in terraform/k8s-gpu-0.tf
+      macAddr: "bc:24:11:15:00:76"
+      mtu: 1500
+      encryptDisk: false
+      kernelModules: ["nvidia", "nvidia_uvm", "nvidia_drm", "nvidia_modeset"]

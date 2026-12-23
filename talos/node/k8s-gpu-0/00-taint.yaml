@@ -1,0 +1,5 @@
+# Only pods that ask for the GPU: the VM's 12 GiB is meant for vLLM
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  nvidia.com/gpu: present:NoSchedule
