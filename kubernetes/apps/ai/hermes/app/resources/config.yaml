@@ -40,11 +40,8 @@ providers:
     transport: chat_completions
     models:
       gemma-4-12b:
-        # Must match OLLAMA_CONTEXT_LENGTH on the Ollama server
-        context_length: 65536
-      qwen3.5:9b:
-        # Must match OLLAMA_CONTEXT_LENGTH on the Ollama server; Hermes
-        # refuses to start a session below 64000
+        # Must match --max-model-len of ai/vllm; Hermes refuses to start a
+        # session below 64000
         context_length: 65536
 
 # MCP servers, all reached through the agentgateway with the same client key.

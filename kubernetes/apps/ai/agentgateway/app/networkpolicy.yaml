@@ -53,7 +53,16 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
-    # Ollama on the GPU machine
+    # vLLM in this namespace
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: vllm
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    # Ollama on the old GPU machine, only for embeddings
     - toCIDR:
         - 10.42.10.84/32
       toPorts:
