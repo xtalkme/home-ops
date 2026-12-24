@@ -129,7 +129,7 @@ spec:
               baseUrl: http://llama-cpp.ai.svc.cluster.local:8000/v1
               model: muse-glimmer-30b
           # Claude models, through CLIProxyAPI (ai/cliproxyapi), as OpenAI-compatible
-          # entries like starforge: the gateway name (claude/opus-5.5) is separate
+          # entries: the gateway name (claude/opus-5.5) is separate
           # from the upstream model ID (claude-opus-5-5). No wildcard, so
           # /v1/models lists only these six. Only Hermes may use them
           - name: claude/fable-5.2

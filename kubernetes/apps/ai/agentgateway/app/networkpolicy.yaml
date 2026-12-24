@@ -13,8 +13,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: agentgateway
   ingress:
-    # Hermes only: LLM (8080) and MCP (8081). Like starforge, not the whole ai
-    # namespace
+    # Hermes only: LLM (8080) and MCP (8081), not the whole ai namespace
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
