@@ -1,10 +1,14 @@
 ---
 # Publishes LAN DNS records into the UniFi gateway, so local clients resolve
 # HTTPRoute hostnames without forwarding the domain to k8s-gateway.
-# - service source: internal.<domain> / external.<domain> A records from the
-#   envoy Services' external-dns.kubernetes.io/hostname annotations
-# - gateway-httproute source: each route gets a CNAME to its Gateway's target
-#   (internal.<domain> or external.<domain>), which those A records resolve
+# - service source: the internal.<domain> A record from the envoy-internal
+#   Service's external-dns.kubernetes.io/hostname annotation
+# - gateway-httproute source: each route on envoy-internal gets a CNAME to
+#   internal.<domain>
+# Public apps belong on both gateways. Their LAN records must not point at
+# external.<domain>: the router passes on its public HTTPS record, whose
+# Cloudflare ECH key makes browsers fail against the own gateway. A route on
+# envoy-external alone gets no LAN record and goes through Cloudflare.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -55,6 +59,8 @@ spec:
             memory: 32Mi
           limits:
             memory: 128Mi
+    extraArgs:
+      - --gateway-name=envoy-internal
     triggerLoopOnEvent: true
     policy: sync
     # Same chart as cloudflare-dns, which peaks at ~115Mi
