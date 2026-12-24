@@ -98,7 +98,6 @@ spec:
                   client: karakeep
                 allowedModels:
                   - muse-glimmer-30b
-                  - gemma-4-12b
               # Obsidian (Copilot plugin) on the LAN, through ai.<domain>: chat,
               # and embeddings to search the vault
               - key: $OBSIDIAN_API_KEY
@@ -106,7 +105,6 @@ spec:
                   client: obsidian
                 allowedModels:
                   - muse-glimmer-30b
-                  - gemma-4-12b
                   - embed
         models:
           # llama.cpp in this namespace (ai/llama-cpp), on the RTX 3080 Ti. It
@@ -114,14 +112,10 @@ spec:
           # context length (64k, Hermes' minimum) is set there
           - name: muse-glimmer-30b
             provider: openAI
-            params: &museParams
+            params:
               apiKey: llama-cpp
               baseUrl: http://llama-cpp.ai.svc.cluster.local:8000/v1
               model: muse-glimmer-30b
-          # The previous model's name, for clients that still ask for it
-          - name: gemma-4-12b
-            provider: openAI
-            params: *museParams
           # Embeddings (/v1/embeddings) for Obsidian's vault search. Does not
           # work now: the Ollama machine is gone and the GPU has no room for a
           # second model. A model on the CPU will replace it
