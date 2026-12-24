@@ -18,6 +18,12 @@ spec:
           reloader.stakater.com/auto: "true"
         pod:
           automountServiceAccountToken: false
+          # Look up names with a dot as-is first; otherwise the CNP's toFQDNs
+          # rule never matches (see ai/hermes)
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
           securityContext:
             runAsNonRoot: true
             runAsUser: 10000
