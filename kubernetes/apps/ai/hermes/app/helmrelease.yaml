@@ -164,6 +164,10 @@ spec:
             config:
               - path: /config
                 readOnly: true
+            # speak.py, which Hermes runs to read a text aloud
+            app:
+              - path: /config
+                readOnly: true
       # s6-overlay's runtime tree; it runs programs from here
       run:
         type: emptyDir

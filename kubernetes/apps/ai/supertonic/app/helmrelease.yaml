@@ -1,0 +1,120 @@
+---
+# Dutch text to speech for Hermes, on the CPU
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: supertonic
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  # The first start downloads about 600 MB
+  timeout: 15m
+  values:
+    controllers:
+      supertonic:
+        # One data volume
+        strategy: Recreate
+        pod:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10000
+            runAsGroup: 10000
+            fsGroup: 10000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        initContainers:
+          # There is no official image. This installs the program and its model on
+          # the volume once per version, so later starts need no internet. The
+          # program pins the model's revision, and UV_EXCLUDE_NEWER the versions
+          # of its dependencies: raise the two together
+          install:
+            image: &image
+              repository: ghcr.io/astral-sh/uv
+              tag: 0.14.0-python3.13-trixie-slim@sha256:c6596cb2d83b5631eadfed47fc0e764ff04410627982464a773739d93a8a23a6
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                if [ -f "/data/$VERSION/.complete" ]; then echo "$VERSION is present"; exit 0; fi
+                find /data -mindepth 1 -maxdepth 1 ! -name lost+found -exec rm -rf {} +
+                uv venv "/data/$VERSION"
+                uv pip install --python "/data/$VERSION/bin/python" "supertonic[serve]==$VERSION"
+                "/data/$VERSION/bin/python" -c "from supertonic import TTS; TTS(auto_download=True)"
+                touch "/data/$VERSION/.complete"
+            env: &env
+              HOME: /data
+              UV_CACHE_DIR: /tmp/uv
+              UV_EXCLUDE_NEWER: "2026-12-20T00:00:00Z"
+              UV_LINK_MODE: copy
+              UV_PYTHON_DOWNLOADS: never
+              VERSION: 1.3.1
+              # More threads than this made it slower
+              SUPERTONIC_INTRA_OP_THREADS: "4"
+              SUPERTONIC_INTER_OP_THREADS: "1"
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
+            command:
+              - /bin/sh
+              - -c
+              - exec "/data/$VERSION/bin/supertonic" serve --host 0.0.0.0 --port 7788
+            env: *env
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /v1/health
+                    port: &port 7788
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /v1/health
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 24
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 50m
+                memory: 768Mi
+              limits:
+                memory: 2Gi
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    persistence:
+      # Only the program and the model, which it can download again
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 2Gi
+        globalMounts:
+          - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
