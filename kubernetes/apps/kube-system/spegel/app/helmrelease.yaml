@@ -1,0 +1,35 @@
+---
+# Shares container images between the nodes: a node first asks the others for an
+# image and only then the registry. Needs discard_unpacked_layers = false
+# (talos/all/50-files.yaml). It keeps no copies of its own: the kubelet still
+# removes images that no pod on the node uses
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: spegel
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/spegel-org/helm-charts/spegel
+      ref:
+        tag: 0.8.3
+  interval: 1h
+  values:
+    # The registry listens on a port of every node, so on the LAN. The password
+    # keeps private images private; Spegel gives it to containerd itself
+    basicAuthSecretName: spegel-basic-auth
+    serviceMonitor:
+      enabled: true
+    spegel:
+      containerdRegistryConfigPath: /etc/cri/conf.d/hosts
+      debugWebEnabled: false
+      # Spegel replaces the registry configuration that Talos writes. So list
+      # Forgejo apart, with http://, or containerd would only try HTTPS there
+      # (see talos/all/51-registries.yaml). _default is every other registry
+      mirroredRegistries:
+        - _default
+        - http://10.42.15.13:3000
+      # A moving tag must come from the registry, not from an older copy
+      registryFilters:
+        - ":latest$"
