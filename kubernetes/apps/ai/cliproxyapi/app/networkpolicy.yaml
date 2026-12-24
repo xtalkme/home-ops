@@ -1,6 +1,6 @@
 ---
-# Holds the Anthropic API key, so only agentgateway may call it, and it reaches
-# only Anthropic's API
+# Only agentgateway may call it. It may reach everything outside the cluster on
+# ports 80 and 443, which includes the LAN
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -27,14 +27,11 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
-          # Lookups go through Cilium's DNS proxy so the toFQDNs rule below
-          # learns which IPs belong to the name
-          rules:
-            dns:
-              - matchPattern: "*"
-    - toFQDNs:
-        - matchName: api.anthropic.com
+    - toEntities:
+        - world
       toPorts:
         - ports:
             - port: "443"
+              protocol: TCP
+            - port: "80"
               protocol: TCP
