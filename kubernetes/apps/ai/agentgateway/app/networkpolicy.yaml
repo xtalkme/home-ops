@@ -1,8 +1,9 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
 # The gateway holds the client keys and routes to the model and MCP servers,
-# so it accepts calls only from this namespace, Karakeep and envoy-internal
-# (the LLM port, for Obsidian on the LAN), and connects only to those servers
-# and HA-MCP
+# so it accepts calls only from Hermes (LLM + MCP ports), Karakeep and
+# envoy-internal (the LLM port, for Obsidian on the LAN), and connects only to
+# those servers and HA-MCP
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -12,9 +13,12 @@ spec:
     matchLabels:
       app.kubernetes.io/name: agentgateway
   ingress:
+    # Hermes only: LLM (8080) and MCP (8081). Like starforge, not the whole ai
+    # namespace
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: hermes
       toPorts:
         - ports:
             - port: "8080"
@@ -35,10 +39,12 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
-    # Prometheus scrapes the metrics port 15020
+    # Prometheus only (not the whole o11y namespace) scrapes the metrics port
+    # 15020
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: o11y
+            app.kubernetes.io/name: prometheus
       toPorts:
         - ports:
             - port: "15020"
