@@ -4,16 +4,28 @@ kind: Kustomization
 metadata:
   name: hermes
 spec:
+  # Nightly backup of /opt/data to the NAS
+  components:
+    - ../../../../components/volsync
   # The login provider must exist before the route is opened, and the model
   # is reached through the gateway
   dependsOn:
     - name: authentik
       namespace: security
     - name: agentgateway
+    # ReplicationSource CRD
+    - name: volsync
+      namespace: volsync-system
   interval: 1h
   patches: []
   path: ./kubernetes/apps/ai/hermes/app
   postBuild:
+    substitute:
+      APP: hermes
+      VOLSYNC_CLAIM: hermes
+      # The user Hermes runs as
+      VOLSYNC_UID: "10000"
+      VOLSYNC_GID: "10000"
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
