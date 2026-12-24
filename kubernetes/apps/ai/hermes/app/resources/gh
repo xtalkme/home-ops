@@ -1,0 +1,3 @@
+#!/bin/sh
+# gh with the current token of Hermes' GitHub App
+GH_TOKEN="$(cat /github/token)" exec /opt/data/.local/share/gh/gh "$@"

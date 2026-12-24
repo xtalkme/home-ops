@@ -1,0 +1,3 @@
+#!/bin/sh
+# sops from its own image. An image can only be mounted as a folder
+exec /opt/sops/sops "$@"

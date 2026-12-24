@@ -78,7 +78,36 @@ spec:
                   - ALL
                 add:
                   - CHOWN
+          gh:
+            image: *image
+            command:
+              - /bin/sh
+              - /config/install-gh.sh
+            securityContext: *securityContext
         containers:
+          # Hands Hermes a GitHub token of one hour. The App's private key stays
+          # in this container, out of reach of Hermes and its terminal
+          github-token:
+            image: *image
+            command:
+              - /opt/hermes/.venv/bin/python3
+              - /config/github-token.py
+            env:
+              GITHUB_REPOSITORY: xtalkme/home-ops
+              GITHUB_APP_CLIENT_ID: Iv23lie1gDGSquirUztF
+              GITHUB_APP_PRIVATE_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: hermes-secret
+                    key: GITHUB_APP_PRIVATE_KEY
+              PYTHONDONTWRITEBYTECODE: "1"
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 5m
+                memory: 48Mi
+              limits:
+                memory: 128Mi
           app:
             image: *image
             # s6-overlay is PID 1 and supervises the gateway, which serves
@@ -164,9 +193,54 @@ spec:
             config:
               - path: /config
                 readOnly: true
-            # speak.py, which Hermes runs to read a text aloud
+            gh:
+              - path: /config
+                readOnly: true
+            github-token:
+              - path: /config
+                readOnly: true
+            # speak.py, which Hermes runs to read a text aloud, and its git setup
             app:
               - path: /config
+                readOnly: true
+              - path: /etc/gitconfig
+                subPath: gitconfig
+                readOnly: true
+      # gh, signed in with the current token, and sops on the PATH
+      commands:
+        type: configMap
+        name: hermes-config
+        defaultMode: 0555
+        advancedMounts:
+          hermes:
+            app:
+              - path: /usr/local/bin/gh
+                subPath: gh
+                readOnly: true
+              - path: /usr/local/bin/sops
+                subPath: sops
+                readOnly: true
+      # Encrypts secrets with the public key in .sops.yaml. Hermes does not have
+      # the private key, so it cannot read them
+      sops:
+        type: image
+        image: ghcr.io/getsops/sops:v3.13.3-alpine@sha256:ae501277bf742f1662e0f881f43dd8fd6798b489a8058e921dbf6cda597140ea
+        advancedMounts:
+          hermes:
+            app:
+              - path: /opt/sops
+                subPath: usr/local/bin
+                readOnly: true
+      github:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 1Mi
+        advancedMounts:
+          hermes:
+            github-token:
+              - path: /github
+            app:
+              - path: /github
                 readOnly: true
       # s6-overlay's runtime tree; it runs programs from here
       run:
