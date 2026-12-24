@@ -5,7 +5,7 @@
 # request to CrowdSec's AppSec (WAF) component and blocks what that flags.
 #
 # Envoy asks it through a SecurityPolicy with extAuth per HTTPRoute (one
-# policy per route): authentik-server, home-assistant, webtop and zon.
+# policy per route): authentik-server, home-assistant, ntfy, webtop and zon.
 # Every new route on envoy-external needs one too. flux-webhook has none on
 # purpose: GitHub's IPs must never be blocked, and the route checks an HMAC.
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -72,12 +72,14 @@ spec:
         enabled: true
         serviceMonitor:
           enabled: true
-    # Lets the SecurityPolicies in default point at the Service (authentik's
-    # policy is in this namespace and needs no grant)
+    # Lets the SecurityPolicies in default and o11y (ntfy) point at the Service
+    # (authentik's policy is in this namespace and needs no grant). A policy
+    # in a namespace missing here is rejected and its route goes unchecked.
     referenceGrant:
       create: true
       fromNamespaces:
         - default
+        - o11y
     grafana:
       dashboard:
         enabled: true
