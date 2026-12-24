@@ -9,6 +9,7 @@ components:
 resources:
   - ./namespace.yaml
   - ./agentgateway/ks.yaml
+  - ./cliproxyapi/ks.yaml
   - ./firecrawl/ks.yaml
   - ./flux-mcp/ks.yaml
   - ./hermes/ks.yaml
