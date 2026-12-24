@@ -9,6 +9,7 @@ kubernetesVersion: v1.37.4
 
 secretsPath: secrets.sops.yaml
 
+# Three control planes: etcd keeps quorum when any one node is down
 nodes:
   - host: "k8s-0"
     ip: "10.42.15.46"
@@ -21,11 +22,10 @@ nodes:
       mtu: 1500
       encryptDisk: false
       kernelModules: []
-  # Minisforum MS-01. Worker: k8s-0 stays the only control plane (two etcd
-  # members would make the API less available, not more).
+  # Minisforum MS-01
   - host: "k8s-1"
     ip: "10.42.15.64"
-    role: worker
+    role: control-plane
     # Same schematic as k8s-0: i915 (Alder Lake-P Iris Xe) and intel-ucode
     schematicId: "f1aa4c421d3bba2369469636b3efcca4b2b098f3b0f90f4d02f2ac433d92d70e"
     data:
@@ -37,10 +37,10 @@ nodes:
       mtu: 1500
       encryptDisk: false
       kernelModules: []
-  # Minisforum Venus Series (i9-12900H). Worker, like k8s-1.
+  # Minisforum Venus Series (i9-12900H)
   - host: "k8s-2"
     ip: "10.42.15.75"
-    role: worker
+    role: control-plane
     # Same schematic as k8s-0: i915 (Alder Lake-P Iris Xe) and intel-ucode
     schematicId: "f1aa4c421d3bba2369469636b3efcca4b2b098f3b0f90f4d02f2ac433d92d70e"
     data:
