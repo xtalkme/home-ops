@@ -90,6 +90,15 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    # cliproxyapi in this namespace, for its API key
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: cliproxyapi
+      toPorts:
+        - ports:
+            - port: "8317"
+              protocol: TCP
     # HA-MCP in the Home Assistant pod
     - toEndpoints:
         - matchLabels:

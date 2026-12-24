@@ -1,6 +1,7 @@
 ---
-# Holds the Anthropic API key, so only agentgateway may call it, and it reaches
-# only Anthropic's API
+# Cluster-internal only: accepts calls only from agentgateway in this
+# namespace; no HTTPRoute, no envoy-internal. Egress only to the internet
+# (443, except RFC1918) for upstream providers, plus DNS.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -18,6 +19,13 @@ spec:
         - ports:
             - port: "8317"
               protocol: TCP
+    # OAuth login callback (temporary, only during --claude-login)
+    - fromCIDR:
+        - 0.0.0.0/0
+      toPorts:
+        - ports:
+            - port: "54545"
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:
@@ -27,13 +35,13 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
-          # Lookups go through Cilium's DNS proxy so the toFQDNs rule below
-          # learns which IPs belong to the name
-          rules:
-            dns:
-              - matchPattern: "*"
-    - toFQDNs:
-        - matchName: api.anthropic.com
+    - toCIDRSet:
+        cidrs:
+          - 0.0.0.0/0
+        except:
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
       toPorts:
         - ports:
             - port: "443"
