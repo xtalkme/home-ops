@@ -11,6 +11,11 @@ configMapGenerator:
   - name: hermes-config
     files:
       - ./resources/config.yaml
+      - ./resources/gh
+      - ./resources/gitconfig
+      - ./resources/github-token.py
+      - ./resources/install-gh.sh
+      - ./resources/sops
       - ./resources/speak.py
 generatorOptions:
   disableNameSuffixHash: true

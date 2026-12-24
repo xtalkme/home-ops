@@ -1,0 +1,7 @@
+# /etc/gitconfig of Hermes: commits as its GitHub App, and signs in with the
+# token that github-token.py refreshes
+[user]
+	name = hermes-xtalkme[bot]
+	email = 373126857+hermes-xtalkme[bot]@users.noreply.github.com
+[credential "https://github.com"]
+	helper = "!f() { test \"$1\" = get && echo username=x-access-token && echo password=$(cat /github/token); }; f"

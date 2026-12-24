@@ -79,6 +79,15 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+    # GitHub: git, the API, and the download of the GitHub CLI
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: api.github.com
+        - matchName: release-assets.githubusercontent.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
     # Hugging Face: the first voice message downloads the Whisper model (1.6 GB)
     # to the PVC. The files come from different hosts under hf.co, and * does
     # not match a dot
