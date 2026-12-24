@@ -242,6 +242,19 @@ spec:
             app:
               - path: /github
                 readOnly: true
+      # The client key for the profiles (secrets.command in config.yaml). Only
+      # this key: the secret also holds the GitHub App's private key
+      agentgateway-key:
+        type: secret
+        name: hermes-secret
+        items:
+          - key: AGENTGATEWAY_API_KEY
+            path: key
+        advancedMounts:
+          hermes:
+            app:
+              - path: /secrets/agentgateway
+                readOnly: true
       # s6-overlay's runtime tree; it runs programs from here
       run:
         type: emptyDir
