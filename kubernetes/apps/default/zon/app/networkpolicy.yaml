@@ -1,5 +1,5 @@
 ---
-# Only envoy-external reaches the site, and the site reaches nothing (it only
+# Only the two gateways reach the site, and the site reaches nothing (it only
 # serves its ConfigMap); kubelet probes still pass
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -14,6 +14,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             gateway.envoyproxy.io/owning-gateway-name: envoy-external
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
       toPorts:
         - ports:
             - port: "8080"
