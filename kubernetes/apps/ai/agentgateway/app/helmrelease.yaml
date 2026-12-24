@@ -109,7 +109,7 @@ spec:
         models:
           # llama.cpp in this namespace (ai/llama-cpp), on the RTX 3080 Ti. It
           # needs no key: its network policy only lets this gateway in. The
-          # context length (64k, Hermes' minimum) is set there
+          # context length (128k) is set there
           - name: muse-glimmer-30b
             provider: openAI
             params:

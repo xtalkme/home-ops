@@ -44,7 +44,7 @@ providers:
       muse-glimmer-30b:
         # Must match --ctx-size of ai/llama-cpp; Hermes refuses to start a
         # session below 64000
-        context_length: 65536
+        context_length: 131072
 
 # Speech to text runs in this pod on the CPU, so recordings stay in the cluster.
 # On 12 Dutch recordings turbo got 6% of the words wrong, small 14% and base,
@@ -95,6 +95,9 @@ mcp_servers:
   # HA-MCP in search mode (agentgateway connects to /catalog/search): a few
   # search and proxy tools instead of 77
   home_assistant:
+    # Not used for now. Its tool descriptions take about 13k tokens of context
+    # in every conversation; set to true to bring them back
+    enabled: false
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/home-assistant
     headers:
       Authorization: Bearer $${AGENTGATEWAY_API_KEY}

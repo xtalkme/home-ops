@@ -74,8 +74,8 @@ spec:
             command:
               - /app/llama-server
             # Muse Glimmer 1.5 30B, about 3 bits per weight, 11.8 GB on the
-            # card. With 64k context (Hermes' minimum) in 8 bits, for one
-            # conversation at a time, about 1.2 GiB stays free. The part that
+            # card. With 128k context in 8 bits (about 0.9 GiB), for one
+            # conversation at a time, about 0.8 GiB stays free. The part that
             # reads images runs on the CPU, because the card has no room for it.
             # llama-server does not accept --option=value
             args:
@@ -91,7 +91,7 @@ spec:
               - --port
               - "8000"
               - --ctx-size
-              - "65536"
+              - "131072"
               - --parallel
               - "1"
               - --n-gpu-layers
