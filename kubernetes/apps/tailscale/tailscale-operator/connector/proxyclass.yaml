@@ -1,0 +1,28 @@
+---
+# Userspace networking: the Connector opens the connections itself instead of
+# forwarding packets. Cilium translates LoadBalancer IPs in a pod only for
+# connections that the pod opens (socketLB), and Tailscale itself then needs no
+# privileges
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: userspace
+spec:
+  statefulSet:
+    pod:
+      tailscaleContainer:
+        env:
+          - name: TS_USERSPACE
+            value: "true"
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          privileged: false
+          capabilities:
+            drop:
+              - ALL

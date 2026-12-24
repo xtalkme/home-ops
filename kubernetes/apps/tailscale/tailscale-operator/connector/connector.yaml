@@ -1,0 +1,20 @@
+---
+# Reaches the internal web apps from outside the house, over the tailnet only.
+# Devices use the same names as at home: split DNS in the Tailscale admin console
+# sends the domain to k8s-gateway. Nothing else on the LAN is routed
+apiVersion: tailscale.com/v1alpha1
+kind: Connector
+metadata:
+  name: home
+spec:
+  hostname: home
+  proxyClass: userspace
+  subnetRouter:
+    advertiseRoutes:
+      # envoy-internal
+      - 10.42.15.201/32
+      # k8s-gateway (DNS)
+      - 10.42.15.202/32
+      # envoy-external: k8s-gateway also returns it for apps that are public,
+      # such as the Authentik sign-in
+      - 10.42.15.203/32

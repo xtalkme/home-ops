@@ -1,0 +1,29 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tailscale-operator
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/tailscale-operator
+      ref:
+        tag: 1.106.6
+  interval: 1h
+  values:
+    # OAuth client with write access to devices, auth keys and services, limited
+    # to tag:k8s-operator
+    oauthSecretVolume:
+      secret:
+        secretName: tailscale-secret
+    # Only the Connector is used; apps keep their own names behind Envoy
+    ingressClass:
+      enabled: false
+    operatorConfig:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
