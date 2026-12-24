@@ -15,4 +15,5 @@ resources:
   - ./kubernetes-mcp/ks.yaml
   - ./llama-cpp/ks.yaml
   - ./searxng/ks.yaml
+  - ./supertonic/ks.yaml
   - ./vllm/ks.yaml

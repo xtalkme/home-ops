@@ -58,6 +58,18 @@ stt:
     model: turbo
     unload_after_idle_seconds: 900
 
+# Text to speech with Supertonic (ai/supertonic), in the cluster. The default is
+# an online Microsoft voice, which the network policy blocks
+tts:
+  provider: supertonic
+  providers:
+    supertonic:
+      type: command
+      command: python3 /config/speak.py {input_path} {output_path} {voice}
+      output_format: wav
+      # F1 to F5 are women, M1 to M5 men
+      voice: F2
+
 # MCP servers, all reached through the agentgateway with the same client key.
 # flux and kubernetes are read-only; home_assistant (HA-MCP) has full access
 # to Home Assistant as its admin user "ha-mcp". The doubled $ keeps the
