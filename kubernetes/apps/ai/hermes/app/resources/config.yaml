@@ -20,9 +20,22 @@ agent:
     - connections
     - delegation
     - image_gen
-    - terminal
     - tts
     - vision
+
+# The terminal runs in this pod, as Hermes' own user and without internet, but
+# it can reach everything in /opt/data. Risky commands, such as deleting a
+# folder, wait for the user; the default "smart" lets a model decide. Deleting a
+# single file is not seen as risky and does not ask. The deny rules block the
+# obvious ways to delete all data; they do not catch every variant
+approvals:
+  mode: manual
+  deny:
+    - "*rm * /opt/data"
+    - "*rm * /opt/data/"
+    - "*rm * /opt/data/[*]*"
+    - "*rm *state.db*"
+    - "*rm *kanban.db*"
 
 # Every tool is offered to the model directly. With tool search on (Hermes'
 # default "auto"), MCP tools hide behind tool_call, whose argument is a JSON
