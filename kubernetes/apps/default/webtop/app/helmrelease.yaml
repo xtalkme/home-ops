@@ -24,6 +24,10 @@ spec:
         # network/envoy-gateway) so the desktop can open them. Add new internal
         # apps here.
         pod:
+          # Forgejo is down and only k8s-0 still has this image in its cache.
+          # Remove once the registry is reachable again
+          nodeSelector:
+            kubernetes.io/hostname: k8s-0
           # Own image in Forgejo's registry on Han, which requires a login
           imagePullSecrets:
             - name: forgejo-registry

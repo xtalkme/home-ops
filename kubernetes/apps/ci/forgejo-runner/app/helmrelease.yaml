@@ -47,6 +47,9 @@ spec:
               http = true
     controllers:
       forgejo-runner:
+        # Off while Forgejo is down: the runner exits when it cannot reach it.
+        # Remove once Forgejo is reachable again
+        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
         strategy: Recreate
