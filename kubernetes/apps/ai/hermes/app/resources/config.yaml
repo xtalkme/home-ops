@@ -53,21 +53,14 @@ providers:
     api: http://agentgateway.ai.svc.cluster.local:8080/v1
     key_env: AGENTGATEWAY_API_KEY
     transport: chat_completions
+    # The list comes from the gateway (/v1/models). Only models for which it does
+    # not report a context length need an entry here
+    discover_models: true
     models:
       muse-glimmer-30b:
         # Must match --ctx-size of ai/llama-cpp; Hermes refuses to start a
         # session below 64000
         context_length: 131072
-      # Paid per use. They can take 1M tokens; the lower limit keeps long
-      # conversations affordable
-      claude/fable-5.2:
-        context_length: 200000
-      claude/haiku-5.5:
-        context_length: 200000
-      claude/opus-5.5:
-        context_length: 200000
-      claude/sonnet-5.5:
-        context_length: 200000
 
 # Speech to text runs in this pod on the CPU, so recordings stay in the cluster.
 # On 12 Dutch recordings turbo got 6% of the words wrong, small 14% and base,

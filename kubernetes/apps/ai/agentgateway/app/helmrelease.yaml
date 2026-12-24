@@ -97,10 +97,7 @@ spec:
                   client: hermes
                 allowedModels:
                   - muse-glimmer-30b
-                  - claude/fable-5.2
-                  - claude/haiku-5.5
-                  - claude/opus-5.5
-                  - claude/sonnet-5.5
+                  - claude-*
               # Karakeep tags and summarizes bookmarks; the model also reads
               # images (vision), so it tags image bookmarks too
               - key: $KARAKEEP_API_KEY
@@ -126,32 +123,14 @@ spec:
               apiKey: llama-cpp
               baseUrl: http://llama-cpp.ai.svc.cluster.local:8000/v1
               model: muse-glimmer-30b
-          # Claude through CLIProxyAPI (ai/cliproxyapi), paid per use with an
-          # Anthropic API key. Only Hermes may use these
-          - name: claude/fable-5.2
-            provider: openAI
+          # Every Claude model, through CLIProxyAPI (ai/cliproxyapi). The gateway
+          # fills /v1/models from its built-in Anthropic list, so new models come
+          # with updates of the gateway and CLIProxyAPI. Only Hermes may use these
+          - name: claude-*
+            provider: anthropic
             params:
               apiKey: $CLIPROXYAPI_API_KEY
               baseUrl: http://cliproxyapi.ai.svc.cluster.local:8317/v1
-              model: claude-fable-5-2
-          - name: claude/haiku-5.5
-            provider: openAI
-            params:
-              apiKey: $CLIPROXYAPI_API_KEY
-              baseUrl: http://cliproxyapi.ai.svc.cluster.local:8317/v1
-              model: claude-haiku-5-5
-          - name: claude/opus-5.5
-            provider: openAI
-            params:
-              apiKey: $CLIPROXYAPI_API_KEY
-              baseUrl: http://cliproxyapi.ai.svc.cluster.local:8317/v1
-              model: claude-opus-5-5
-          - name: claude/sonnet-5.5
-            provider: openAI
-            params:
-              apiKey: $CLIPROXYAPI_API_KEY
-              baseUrl: http://cliproxyapi.ai.svc.cluster.local:8317/v1
-              model: claude-sonnet-5-5
           # Embeddings (/v1/embeddings) for Obsidian's vault search. Does not
           # work now: the Ollama machine is gone and the GPU has no room for a
           # second model. A model on the CPU will replace it
