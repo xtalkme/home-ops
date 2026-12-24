@@ -91,7 +91,6 @@ spec:
                   client: hermes
                 allowedModels:
                   - muse-glimmer-30b
-                  - gemma-4-12b
               # Karakeep tags and summarizes bookmarks; the model also reads
               # images (vision), so it tags image bookmarks too
               - key: $KARAKEEP_API_KEY
