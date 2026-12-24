@@ -43,16 +43,27 @@ kind: Kustomization
 metadata:
   name: paperless
 spec:
+  # Nightly backup of the documents to the NAS. Not the data volume: its search
+  # index and classifier can be rebuilt (document_index reindex,
+  # document_create_classifier)
+  components:
+    - ../../../../components/volsync
   dependsOn:
     # Both read one artifact, so this waits for the database to apply the same commit
     - name: paperless-db
     # Paperless signs users in against Authentik (OIDC)
     - name: authentik
       namespace: security
+    # ReplicationSource CRD
+    - name: volsync
+      namespace: volsync-system
   interval: 1h
   patches: []
   path: ./kubernetes/apps/default/paperless/app
   postBuild:
+    substitute:
+      APP: paperless
+      VOLSYNC_CLAIM: paperless-media
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

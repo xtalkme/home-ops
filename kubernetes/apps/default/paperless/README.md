@@ -14,4 +14,4 @@
 ## Backups
 
 - **Database:** `paperless-db` is backed up continuously to Garage (WAL plus a nightly base backup), and Garage goes to the NAS every night. See [CNPG backups](../../database/garage/README.md).
-- **Documents (`paperless-media`, `paperless-data`):** no backup yet. Ceph keeps 2 copies, which protects against a failed disk, not against deletion or a lost cluster. Use **Documents → Export** (or `document_exporter`) until they are added to VolSync.
+- **Documents (`paperless-media`):** every night to the NAS with [VolSync](../../volsync-system/volsync/README.md). `paperless-data` is left out: `document_index reindex` and `document_create_classifier` rebuild its search index and classifier.
