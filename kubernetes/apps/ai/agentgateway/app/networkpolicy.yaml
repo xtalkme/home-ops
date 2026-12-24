@@ -62,6 +62,15 @@ spec:
         - ports:
             - port: "8000"
               protocol: TCP
+    # CLIProxyAPI in this namespace, for the Claude models
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: cliproxyapi
+      toPorts:
+        - ports:
+            - port: "8317"
+              protocol: TCP
     # Ollama on the old GPU machine, only for embeddings
     - toCIDR:
         - 10.42.10.84/32
