@@ -43,6 +43,9 @@ kind: Kustomization
 metadata:
   name: home-assistant
 spec:
+  # Nightly backup of /config to the NAS
+  components:
+    - ../../../../components/volsync
   dependsOn:
     # Both read one artifact, so this waits for the database to apply the same commit
     - name: home-assistant-db
@@ -52,10 +55,16 @@ spec:
     # The login provider (hass-oidc-auth) should exist before the route is opened
     - name: authentik
       namespace: security
+    # ReplicationSource CRD
+    - name: volsync
+      namespace: volsync-system
   interval: 1h
   patches: []
   path: ./kubernetes/apps/default/home-assistant/app
   postBuild:
+    substitute:
+      APP: home-assistant
+      VOLSYNC_CLAIM: home-assistant
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
