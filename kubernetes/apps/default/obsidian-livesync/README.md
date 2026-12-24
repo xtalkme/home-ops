@@ -47,7 +47,7 @@ The community plugin **Copilot** talks to the agentgateway on `https://ai.<domai
 
 - **Key:** `OBSIDIAN_API_KEY` in `ai/agentgateway/app/secret.sops.yaml`.
 - **Chat model:** _Settings → Model → Add custom model_:
-    - name `muse-glimmer-30b` (the old name `gemma-4-12b` reaches the same model);
+    - name `muse-glimmer-30b`;
     - provider _OpenAI Format_;
     - base URL `https://ai.<domain>/v1`;
     - the key;
