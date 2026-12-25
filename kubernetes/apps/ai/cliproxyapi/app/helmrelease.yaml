@@ -74,9 +74,12 @@ spec:
           http:
             port: *port
     persistence:
-      # Only a cache: it signs in with an API key, so there are no logins to keep
+      # OAuth/token state in /data/.cli-proxy-api survives pod restarts
       auth:
-        type: emptyDir
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 1Gi
         globalMounts:
           - path: /data/.cli-proxy-api
       # Holds the Anthropic API key, so the whole config is in the secret
