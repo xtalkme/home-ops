@@ -1,0 +1,33 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tailscale-operator
+spec:
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/tailscale/tailscale-operator/app
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: tailscale-operator
+  targetNamespace: tailscale
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tailscale-connector
+spec:
+  # The operator's chart installs the Connector and ProxyClass CRDs
+  dependsOn:
+    - name: tailscale-operator
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/tailscale/tailscale-operator/connector
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: tailscale-operator
+  targetNamespace: tailscale
+  wait: true
