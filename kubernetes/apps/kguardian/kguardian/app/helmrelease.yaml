@@ -1,0 +1,34 @@
+---
+# Watches connections and system calls of all pods with eBPF and proposes network
+# policies and seccomp profiles. It applies nothing: copy a proposal into this
+# repo to use it
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kguardian
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/kguardian-dev/charts/kguardian
+      ref:
+        tag: 1.29.2
+  interval: 1h
+  values:
+    # Daily version check at kguardian.dev
+    telemetry:
+      enabled: false
+    # The controller does not tolerate the GPU taint, so k8s-gpu-0 is not watched
+    database:
+      persistence:
+        storageClassName: ceph-block
+        size: 10Gi
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          memory: 2Gi
+    frontend:
+      allowedHosts:
+        - kguardian.${SECRET_DOMAIN}
