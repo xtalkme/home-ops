@@ -18,19 +18,51 @@ spec:
           secret.reloader.stakater.com/reload: paperless-secret,paperless-db-app
         # data and media are RWO volumes
         strategy: Recreate
+        initContainers:
+          # The image has no Dutch. PAPERLESS_OCR_LANGUAGES would install it with
+          # apt on every start; that changes the package list, and kguardian then
+          # skips the image. Downloads only when the file is missing
+          ocr-dutch:
+            image:
+              repository: docker.io/curlimages/curl
+              tag: 8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                mkdir -p /data/tessdata
+                cd /data/tessdata
+                if [ -f nld.traineddata ]; then echo "nld.traineddata is present"; exit; fi
+                curl -fsSL --retry 5 -o nld.part "$URL"
+                echo "$SHA256  nld.part" | sha256sum -c -
+                chmod 644 nld.part
+                mv nld.part nld.traineddata
+            env:
+              # Tag 4.1.0, the same file as in Debian's tesseract-ocr-nld
+              SHA256: ced0e5e046a84c908a6aa7accbef9a232c4a5d9a8276691b81c6ee64d02963f6
+              URL: https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/65727574dfcd264acbb0c3e07860e4e9e9b22185/nld.traineddata
+            securityContext:
+              # The volume belongs to root when new, to Paperless (1000) later
+              runAsUser: 0
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                add:
+                  - DAC_OVERRIDE
+                drop:
+                  - ALL
         containers:
           app:
             image:
               repository: ghcr.io/paperless-ngx/paperless-ngx
               tag: 3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
-            # The entrypoint starts as root (installs OCR languages, fixes
-            # ownership), then runs Paperless as USERMAP_UID (1000)
+            # The entrypoint starts as root (fixes ownership),
+            # then runs Paperless as USERMAP_UID (1000)
             env:
               PAPERLESS_PORT: &port 8000
               PAPERLESS_URL: https://paperless.${SECRET_DOMAIN}
               PAPERLESS_TIME_ZONE: Europe/Amsterdam
-              # Dutch first; the image installs nld at start
-              PAPERLESS_OCR_LANGUAGES: nld
+              # Dutch first; nld comes from the init container
               PAPERLESS_OCR_LANGUAGE: nld+eng
               PAPERLESS_REDIS: redis://paperless-valkey:6379
               PAPERLESS_DBENGINE: postgresql
@@ -107,7 +139,7 @@ spec:
                 spec:
                   tcpSocket:
                     port: *port
-                  # Migrations and OCR language install on the first start
+                  # Migrations on the first start
                   failureThreshold: 60
                   periodSeconds: 10
             resources:
@@ -196,6 +228,11 @@ spec:
           paperless:
             app:
               - path: /usr/src/paperless/data
+              - path: /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
+                subPath: tessdata/nld.traineddata
+                readOnly: true
+            ocr-dutch:
+              - path: /data
       # Original and archived documents
       media:
         type: persistentVolumeClaim
