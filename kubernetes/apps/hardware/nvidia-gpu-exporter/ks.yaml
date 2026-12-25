@@ -1,0 +1,15 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: nvidia-gpu-exporter
+spec:
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/hardware/nvidia-gpu-exporter/app
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: nvidia-gpu-exporter
+  targetNamespace: hardware
+  wait: true

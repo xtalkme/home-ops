@@ -43,5 +43,14 @@ configMapGenerator:
         grafana_dashboard: "1"
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
+  # GPU: usage, memory, temperature, power and the local model's speed (Prometheus)
+  - name: gpu-dashboard
+    files:
+      - ./dashboards/gpu.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
 generatorOptions:
   disableNameSuffixHash: true
