@@ -1,0 +1,19 @@
+---
+# The job only talks to the Talos API of the node it runs on
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: etcd-backup
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: etcd-backup
+  ingress:
+    - {}
+  egress:
+    - toEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "50000"
+              protocol: TCP
