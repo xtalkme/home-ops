@@ -1,7 +1,8 @@
 ---
-# The broker has no login and holds the traffic of the whole cluster: only
+# The broker holds the traffic and the known vulnerabilities of the cluster: only
 # kguardian itself and the nodes (the controller uses the host network) reach it,
-# and only envoy-internal reaches the UI. Nothing here can reach the internet
+# and only envoy-internal reaches the UI. Only the scanner can reach the internet,
+# and only for Grype's list of known vulnerabilities
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -37,5 +38,28 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
+          # Lookups go through Cilium's DNS proxy so the toFQDNs rule below
+          # learns Grype's addresses
+          rules:
+            dns:
+              - matchPattern: "*"
     - toEntities:
         - kube-apiserver
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kguardian-supplychain
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kguardian-supplychain
+  egress:
+    - toFQDNs:
+        - matchName: grype.anchore.io
+        # CoreDNS autopath already answers the first lookup, under this name
+        - matchName: grype.anchore.io.kguardian.svc.cluster.local
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

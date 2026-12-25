@@ -18,7 +18,24 @@ spec:
     # Daily version check at kguardian.dev
     telemetry:
       enabled: false
-    # The controller does not tolerate the GPU taint, so k8s-gpu-0 is not watched
+    # A token per component. The scan data is only served and accepted with one
+    broker:
+      auth:
+        enabled: true
+        existingSecret: kguardian-broker-auth
+    # The broker closes idle connections after 5 seconds; sending at the same
+    # interval (the default) sometimes hits a connection that is just closing
+    compute:
+      sampleInterval: 10
+    controller:
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+        # Watch k8s-gpu-0 too
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
     database:
       persistence:
         storageClassName: ceph-block
@@ -32,3 +49,17 @@ spec:
     frontend:
       allowedHosts:
         - kguardian.${SECRET_DOMAIN}
+    # Lists the packages in the running images, read from the disk of the node
+    nodeCatalog:
+      enabled: true
+    # Matches those packages with Grype's list of known vulnerabilities. It only
+    # reports
+    supplychain:
+      enabled: true
+      brokerIngest:
+        enabled: true
+      grype:
+        enabled: true
+      sources:
+        trivyOperator:
+          enabled: false
