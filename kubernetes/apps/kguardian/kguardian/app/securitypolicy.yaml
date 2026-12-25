@@ -1,0 +1,28 @@
+---
+# The kguardian UI has no login of its own and shows every connection in the
+# cluster, so every request must carry an Authentik session (kguardian-users
+# only). Envoy runs the OIDC Authorization Code flow (with PKCE) and keeps the
+# session in encrypted cookies.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: kguardian
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: kguardian
+  oidc:
+    provider:
+      issuer: https://auth.${SECRET_DOMAIN}/application/o/kguardian/
+    clientID: kguardian
+    clientSecret:
+      name: kguardian-oidc
+    redirectURL: https://kguardian.${SECRET_DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    scopes:
+      - openid
+      - email
+      - profile
+      - offline_access
+    refreshToken: true
