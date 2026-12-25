@@ -25,6 +25,9 @@ spec:
       - key: nvidia.com/gpu
         operator: Exists
         effect: NoSchedule
+    # Off by default for this generation of cards; measures for 40 ms per scrape
+    extraArgs:
+      - --collect.pcie-throughput
     serviceMonitor:
       enabled: true
       interval: 30s
