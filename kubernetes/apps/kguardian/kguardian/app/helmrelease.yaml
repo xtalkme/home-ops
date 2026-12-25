@@ -52,6 +52,15 @@ spec:
     # Lists the packages in the running images, read from the disk of the node
     nodeCatalog:
       enabled: true
+      # Raise by one to read every image again
+      epoch: 2
+      worker:
+        # The default (640Mi) is too little for the Home Assistant and Hermes
+        # images. The container limit must hold this + 192Mi (/tmp) + 128Mi
+        memoryLimit: 1536Mi
+        resources:
+          limits:
+            memory: 2Gi
     # Matches those packages with Grype's list of known vulnerabilities. It only
     # reports
     supplychain:
