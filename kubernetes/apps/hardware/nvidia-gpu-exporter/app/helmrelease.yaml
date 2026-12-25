@@ -1,0 +1,36 @@
+---
+# Usage, memory, temperature and power of the RTX 3080 Ti for Prometheus; the
+# dashboard is o11y/kube-prometheus-stack/app/dashboards/gpu.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nvidia-gpu-exporter
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/utkuozdemir/charts/nvidia-gpu-exporter
+      ref:
+        tag: 3.2.0
+  interval: 1h
+  values:
+    image:
+      repository: ghcr.io/utkuozdemir/nvidia_gpu_exporter
+    # Gives the pod the driver library. It must not request nvidia.com/gpu: the
+    # only one is for the model server
+    runtimeClassName: nvidia
+    nodeSelector:
+      kubernetes.io/hostname: k8s-gpu-0
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+    serviceMonitor:
+      enabled: true
+      interval: 30s
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi

@@ -1,0 +1,232 @@
+"""Generate gpu.json, the GPU and local model Grafana dashboard.
+
+Run: python3 gpu.py gpu.json (then commit both files).
+The GPU metrics come from hardware/nvidia-gpu-exporter, the model metrics from
+llama.cpp (ai/llama-cpp). Speeds divide tokens by the time spent on them, so
+idle time does not lower them.
+"""
+
+import json
+import sys
+
+PROM = {"type": "prometheus", "uid": "prometheus"}
+BLUE = [{"color": "blue", "value": None}]
+
+panels = []
+state = {"x": 0, "y": 0, "id": 0}
+
+
+def place(p, w, h, desc=None):
+    state["id"] += 1
+    p["id"] = state["id"]
+    p["gridPos"] = {"x": state["x"], "y": state["y"], "w": w, "h": h}
+    if desc:
+        p["description"] = desc
+    panels.append(p)
+    state["x"] += w
+    if state["x"] >= 24:
+        state["x"], state["y"] = 0, state["y"] + h
+
+
+def row(title):
+    state["x"] = 0
+    place({"type": "row", "title": title, "collapsed": False, "panels": []}, 24, 1)
+
+
+def prom(expr, legend=None, ref="A", instant=False):
+    t = {
+        "refId": ref,
+        "datasource": PROM,
+        "expr": expr,
+        "editorMode": "code",
+        "range": not instant,
+        "instant": instant,
+    }
+    if legend:
+        t["legendFormat"] = legend
+    return t
+
+
+def limits(orange, red):
+    return [
+        {"color": "green", "value": None},
+        {"color": "orange", "value": orange},
+        {"color": "red", "value": red},
+    ]
+
+
+def stat(title, expr, unit="none", steps=None, decimals=None, desc=None):
+    defaults = {
+        "unit": unit,
+        "thresholds": {"mode": "absolute", "steps": steps or BLUE},
+    }
+    if decimals is not None:
+        defaults["decimals"] = decimals
+    place(
+        {
+            "type": "stat",
+            "title": title,
+            "datasource": PROM,
+            "targets": [prom(expr, instant=True)],
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "reduceOptions": {"calcs": ["lastNotNull"]},
+            },
+        },
+        4,
+        4,
+        desc,
+    )
+
+
+def timeseries(title, series, unit, top=None, w=12, desc=None):
+    defaults = {"unit": unit, "min": 0, "custom": {"fillOpacity": 10}}
+    if top is not None:
+        defaults["max"] = top
+    place(
+        {
+            "type": "timeseries",
+            "title": title,
+            "datasource": PROM,
+            "targets": [
+                prom(expr, legend, ref=chr(65 + i))
+                for i, (legend, expr) in enumerate(series)
+            ],
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "calcs": ["lastNotNull", "mean", "max"],
+                },
+                "tooltip": {"mode": "multi", "sort": "desc"},
+            },
+        },
+        w,
+        8,
+        desc,
+    )
+
+
+def speed(tokens, seconds):
+    return (
+        f"sum(rate(llamacpp:{tokens}[$__rate_interval]))"
+        f" / (sum(rate(llamacpp:{seconds}[$__rate_interval])) > 0)"
+    )
+
+
+row("GPU now")
+stat(
+    "GPU usage",
+    "max(nvidia_smi_utilization_gpu_ratio)",
+    "percentunit",
+    decimals=0,
+)
+stat(
+    "Memory used",
+    "max(nvidia_smi_memory_used_bytes / nvidia_smi_memory_total_bytes)",
+    "percentunit",
+    decimals=0,
+    desc="The local model keeps almost all of the card's memory in use, also when idle.",
+)
+stat(
+    "Temperature",
+    "max(nvidia_smi_temperature_gpu)",
+    "celsius",
+    limits(80, 88),
+)
+stat("Fan", "max(nvidia_smi_fan_speed_ratio)", "percentunit", decimals=0)
+stat("Power", "sum(nvidia_smi_power_draw_watts)", "watt", decimals=0)
+stat(
+    "Energy, last 24 hours",
+    "sum(avg_over_time(nvidia_smi_power_draw_watts[24h])) * 24 / 1000",
+    "kwatth",
+    decimals=1,
+    desc="Average power of the card times 24 hours. Too rough until a full day is measured.",
+)
+
+row("GPU")
+timeseries(
+    "Usage",
+    [
+        ("GPU", "max(nvidia_smi_utilization_gpu_ratio)"),
+        ("Memory bus", "max(nvidia_smi_utilization_memory_ratio)"),
+    ],
+    "percentunit",
+    top=1,
+)
+timeseries(
+    "Memory",
+    [
+        ("Used", "sum(nvidia_smi_memory_used_bytes)"),
+        ("Total", "sum(nvidia_smi_memory_total_bytes)"),
+    ],
+    "bytes",
+)
+timeseries("Temperature", [("GPU", "max(nvidia_smi_temperature_gpu)")], "celsius", w=8)
+timeseries(
+    "Power",
+    [
+        ("Draw", "sum(nvidia_smi_power_draw_watts)"),
+        ("Limit", "sum(nvidia_smi_enforced_power_limit_watts)"),
+    ],
+    "watt",
+    w=8,
+)
+timeseries(
+    "PCIe traffic",
+    [
+        ("To the card", "sum(nvidia_smi_pcie_throughput_rx_bytes_per_second)"),
+        ("From the card", "sum(nvidia_smi_pcie_throughput_tx_bytes_per_second)"),
+    ],
+    "Bps",
+    w=8,
+)
+
+row("Local model (llama.cpp)")
+timeseries(
+    "Writing speed",
+    [("Tokens per second", speed("tokens_predicted_total", "tokens_predicted_seconds_total"))],
+    "none",
+    desc="Tokens per second while the model writes an answer. Gaps: no requests.",
+)
+timeseries(
+    "Reading speed",
+    [("Tokens per second", speed("prompt_tokens_total", "prompt_seconds_total"))],
+    "none",
+    desc="Tokens per second while the model reads a prompt. Gaps: no requests.",
+)
+timeseries(
+    "Tokens per hour",
+    [
+        ("Read", "sum(increase(llamacpp:prompt_tokens_total[1h]))"),
+        ("Written", "sum(increase(llamacpp:tokens_predicted_total[1h]))"),
+    ],
+    "short",
+)
+timeseries(
+    "Requests",
+    [
+        ("Running", "sum(llamacpp:requests_processing)"),
+        ("Waiting", "sum(llamacpp:requests_deferred)"),
+    ],
+    "none",
+    desc="The model handles one request at a time; others wait.",
+)
+
+dash = {
+    "title": "GPU and local model",
+    "uid": "gpu",
+    "tags": ["gpu", "ai"],
+    "timezone": "browser",
+    "editable": True,
+    "schemaVersion": 41,
+    "time": {"from": "now-6h", "to": "now"},
+    "refresh": "30s",
+    "panels": panels,
+    "templating": {"list": []},
+}
+with open(sys.argv[1], "w") as f:
+    f.write(json.dumps(dash, indent=2) + "\n")
