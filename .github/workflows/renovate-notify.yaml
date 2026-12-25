@@ -1,0 +1,43 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+# Posts every merged Renovate pull request to the ntfy topic `renovate`.
+# Secrets: see kubernetes/apps/o11y/ntfy/README.md.
+name: "Renovate Notify"
+
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  notify:
+    if: ${{ github.event.pull_request.merged && github.event.pull_request.user.login == 'renovate[bot]' }}
+    name: Notify
+    runs-on: ubuntu-26.04
+    permissions: {}
+    steps:
+      - name: Send to ntfy
+        env:
+          # The host is a secret too, so the domain is masked in the public logs
+          NTFY_HOST: ${{ secrets.NTFY_HOST }}
+          NTFY_TOKEN: ${{ secrets.NTFY_RENOVATE_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          MERGED_BY: ${{ github.event.pull_request.merged_by.login }}
+        run: |
+          : "${NTFY_HOST:?secret NTFY_HOST is not set}" "${NTFY_TOKEN:?secret NTFY_RENOVATE_TOKEN is not set}"
+          jq -n '{
+            topic: "renovate",
+            title: "Update merged",
+            message: "\(env.PR_TITLE)\n#\(env.PR_NUMBER), merged by \(env.MERGED_BY)",
+            click: env.PR_URL,
+            tags: ["package"]
+          }' | curl --silent --show-error --fail --output /dev/null \
+            --max-time 20 --retry 5 --retry-all-errors \
+            --header "Authorization: Bearer ${NTFY_TOKEN}" \
+            --data-binary @- "https://${NTFY_HOST}/"
