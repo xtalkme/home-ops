@@ -26,6 +26,19 @@
       schedule: ["before 6am on Monday"],
     },
     {
+      // Only fixes within a month's release (2026.12.3 to 2026.12.4). The monthly
+      // release can have breaking changes and stays a PR. After the nightly
+      // backup and by day, because Home Assistant restarts
+      description: "Auto-merge Home Assistant patches",
+      matchDatasources: ["docker"],
+      matchUpdateTypes: ["patch"],
+      matchPackageNames: ["ghcr.io/home-operations/home-assistant"],
+      automerge: true,
+      automergeType: "pr",
+      automergeSchedule: ["after 5am and before 5pm"],
+      ignoreTests: false,
+    },
+    {
       description: "Auto-merge Renovate presets",
       matchManagers: ["renovate-config"],
       matchUpdateTypes: ["minor", "patch"],
