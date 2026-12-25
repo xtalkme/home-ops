@@ -1,0 +1,90 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: etcd-backup
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      # Any control plane: the job reads etcd on the node it runs on, so one node
+      # being down does not stop the backup
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: ""
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      etcd-backup:
+        type: cronjob
+        cronjob:
+          # Before VolSync backs the volume up (03:00 UTC). Does not need the NAS
+          schedule: "30 2 * * *"
+          timeZone: Etc/UTC
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+          backoffLimit: 3
+        pod:
+          restartPolicy: Never
+        containers:
+          app:
+            image:
+              repository: ghcr.io/siderolabs/talosctl
+              tag: v1.14.8@sha256:b57594815969e7dcd4e3bf59b4da39a23902217fdcc6f0cc1924dac17482883f
+            # Replaces the previous file only once the new one is complete. The
+            # history is in Kopia
+            args:
+              - --endpoints=$(NODE_IP)
+              - --nodes=$(NODE_IP)
+              - etcd
+              - snapshot
+              - /data/etcd.snapshot
+            env:
+              HOME: /tmp
+              NODE_IP:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.hostIP
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 2Gi
+        globalMounts:
+          - path: /data
+      talosconfig:
+        type: secret
+        name: etcd-backup
+        globalMounts:
+          - path: /var/run/secrets/talos.dev
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

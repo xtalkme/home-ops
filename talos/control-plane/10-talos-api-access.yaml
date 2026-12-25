@@ -1,0 +1,9 @@
+---
+# Lets pods in the namespace etcd-backup ask for a Talos account that can make
+# etcd snapshots, and nothing else (kubernetes/apps/etcd-backup)
+apiVersion: v1alpha1
+kind: KubeTalosAPIAccessConfig
+allowedRoles:
+  - os:etcd:backup
+allowedKubernetesNamespaces:
+  - etcd-backup

@@ -1,0 +1,9 @@
+---
+# Talos only hands out etcd backup access in this namespace
+# (talos/control-plane/10-talos-api-access.yaml): keep other apps out of it
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: etcd-backup
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled

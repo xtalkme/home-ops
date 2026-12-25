@@ -1,0 +1,34 @@
+---
+# A failed upload to the NAS is covered by VolSyncVolumeOutOfSync
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: etcd-backup
+spec:
+  groups:
+    - name: etcd-backup
+      rules:
+        - alert: EtcdBackupMissing
+          expr: >-
+            time() - max(kube_cronjob_status_last_successful_time{namespace="etcd-backup",
+            cronjob="etcd-backup"}) > 26 * 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: No recent etcd snapshot
+            description: >-
+              The nightly etcd snapshot has not succeeded for more than a day.
+              Check the job: kubectl -n etcd-backup logs -l
+              app.kubernetes.io/name=etcd-backup.
+        - alert: EtcdBackupNeverSucceeded
+          expr: absent(kube_cronjob_status_last_successful_time{namespace="etcd-backup", cronjob="etcd-backup"})
+          # The first scheduled run is at most a day away
+          for: 26h
+          labels:
+            severity: warning
+          annotations:
+            summary: The etcd snapshot has never succeeded
+            description: >-
+              No run of the CronJob etcd-backup has succeeded yet, or
+              kube-state-metrics is down.
