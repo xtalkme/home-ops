@@ -52,6 +52,12 @@ spec:
           secretKeyRef:
             name: cliproxyapi-secret
             key: API_KEY
+      # The bearer token ai/unifi-mcp asks for
+      - name: UNIFI_MCP_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-secret
+            key: UNIFI_MCP_TOKEN
       # Secret path of the HA-MCP server in Home Assistant (private_...); the
       # path is its only credential, so only this gateway knows it
       - name: HA_MCP_PATH
@@ -246,6 +252,96 @@ spec:
                     mcp:
                       host: http://kubernetes-mcp.ai.svc.cluster.local:8080/mcp
           policies: *mcpPolicies
+        # Only these tools: every tool description costs the local model context
+        - name: mcp-grafana
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/grafana
+          backends:
+            - mcp:
+                targets:
+                  - name: grafana
+                    mcp:
+                      host: http://grafana-mcp.ai.svc.cluster.local:8080/mcp
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $HERMES_API_KEY
+                  metadata:
+                    client: hermes
+            mcpAuthorization:
+              rules:
+                - |
+                  apiKey.client == "hermes" && mcp.tool.name in [
+                      "alerting_rules_read",
+                      "get_dashboard_panel_queries",
+                      "list_datasources",
+                      "list_loki_label_names",
+                      "list_loki_label_values",
+                      "list_prometheus_label_values",
+                      "list_prometheus_metric_names",
+                      "query_loki_logs",
+                      "query_prometheus",
+                      "search_dashboards",
+                  ]
+        # 21 of the 223 tools, for the same reason
+        - name: mcp-unifi
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/unifi
+          backends:
+            - mcp:
+                targets:
+                  - name: unifi
+                    mcp:
+                      host: http://unifi-mcp.ai.svc.cluster.local:8080/mcp
+                    policies:
+                      backendAuth:
+                        key: $UNIFI_MCP_TOKEN
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $HERMES_API_KEY
+                  metadata:
+                    client: hermes
+            mcpAuthorization:
+              rules:
+                - |
+                  apiKey.client == "hermes" && mcp.tool.name in [
+                      "get_client_details",
+                      "get_device_details",
+                      "get_device_port_overrides",
+                      "get_device_statistics",
+                      "get_network_topology",
+                      "get_speed_test_history",
+                      "get_wlan_statistics",
+                      "list_active_clients",
+                      "list_alarms",
+                      "list_devices_by_type",
+                      "list_dhcp_reservations",
+                      "list_events",
+                      "list_firewall_policies",
+                      "list_neighboring_aps",
+                      "list_port_forwards",
+                      "list_sites",
+                      "list_vlans",
+                      "list_wan_connections",
+                      "list_wlans",
+                      "search_clients",
+                      "search_devices",
+                  ]
         # HA-MCP (homeassistant-ai/ha-mcp), the Marketplace integration that
         # runs in Home Assistant and acts as its "ha-mcp" admin user. Reached on
         # its local-network port 9584 (remote access through the public

@@ -1,0 +1,87 @@
+---
+# The UniFi network for Hermes: devices, clients, Wi-Fi, events and firewall.
+# Read-only: tools that change something are not even registered
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: unifi-mcp
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      unifi-mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # Off until UNIFI_API_KEY is in the secret; then also set enabled: true
+        # for unifi in ai/hermes/app/resources/config.yaml
+        replicas: 0
+        pod:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: ghcr.io/enuno/unifi-mcp-server
+              tag: 0.15.0@sha256:d0e12af4099d2683a7a8ec05d7e7319f05442d01e019c87eec3fbda19a97d397
+            env:
+              UNIFI_API_TYPE: local
+              UNIFI_LOCAL_HOST: 10.42.15.1
+              # The gateway's own certificate is self-signed
+              UNIFI_LOCAL_VERIFY_SSL: "false"
+              UNIFI_READ_ONLY: "true"
+              MCP_SERVER_TRANSPORT: streamable_http
+              MCP_SERVER_HOST: 0.0.0.0
+              MCP_SERVER_PORT: "8080"
+              # The gateway passes on the name it was called by
+              FASTMCP_HTTP_ALLOWED_HOSTS: '["agentgateway.ai.svc.cluster.local:8081"]'
+              UNIFI_AUDIT_LOG_PATH: /tmp/audit.log
+              HOME: /tmp
+            # UNIFI_API_KEY, and MCP_AUTH_TOKEN (viewer:<token>), which the
+            # agentgateway sends
+            envFrom:
+              - secretRef:
+                  name: unifi-mcp-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 8080
+                  periodSeconds: 30
+              readiness: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+          - path: /app/logs

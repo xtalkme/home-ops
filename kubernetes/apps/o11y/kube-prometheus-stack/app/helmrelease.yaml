@@ -129,6 +129,21 @@ spec:
           reporting_enabled: false
         auth:
           signout_redirect_url: https://auth.${SECRET_DOMAIN}/application/o/grafana/end-session/
+        # Login for ai/grafana-mcp with a signed token instead of a service
+        # account, which this Grafana would forget on every restart (no
+        # volume). Whoever holds the token is always a Viewer. New token: sign
+        # a new one (RS256, iss grafana-mcp, aud grafana, sub grafana-mcp, exp)
+        # with a new key, and replace resources/grafana-mcp.pub.pem
+        auth.jwt:
+          enabled: true
+          header_name: X-JWT-Assertion
+          key_file: /etc/grafana-jwt/grafana-mcp.pub.pem
+          expect_claims: '{"iss":"grafana-mcp","aud":"grafana"}'
+          username_claim: sub
+          email_claim: sub
+          auto_sign_up: true
+          role_attribute_path: ('Viewer')
+          role_attribute_strict: true
         # Authentik provider "grafana"; only the grafana-admins group may use it
         auth.generic_oauth:
           enabled: true
@@ -146,6 +161,11 @@ spec:
           role_attribute_strict: true
         server:
           root_url: https://grafana.${SECRET_DOMAIN}
+      extraConfigmapMounts:
+        - name: grafana-jwt
+          configMap: grafana-jwt
+          mountPath: /etc/grafana-jwt
+          readOnly: true
       plugins:
         - victoriametrics-logs-datasource
       additionalDataSources:

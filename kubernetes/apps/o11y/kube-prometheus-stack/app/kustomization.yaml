@@ -6,6 +6,10 @@ resources:
   - ./alertmanager-ntfy.sops.yaml
   - ./helmrelease.yaml
 configMapGenerator:
+  # Public half of the key that signed the token of ai/grafana-mcp
+  - name: grafana-jwt
+    files:
+      - ./resources/grafana-mcp.pub.pem
   # Custom dashboards from Envoy access logs and Authentik events (VictoriaLogs)
   - name: cloudflare-ingress-dashboard
     files:
