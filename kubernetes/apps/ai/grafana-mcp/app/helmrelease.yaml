@@ -37,8 +37,9 @@ spec:
             args:
               - --transport=streamable-http
               - --address=0.0.0.0:8080
-              # The gateway passes on the name it was called by
-              - --allowed-hosts=agentgateway.ai.svc.cluster.local:8081
+              # The gateway calls it by this name, without the port
+              - --allowed-hosts=grafana-mcp.ai.svc.cluster.local,grafana-mcp.ai.svc.cluster.local:8080
+              - --usage-stats=disabled
               - --disable-write
               - --disable-api
               - --enabled-tools=search,datasource,prometheus,loki,alerting,dashboard
