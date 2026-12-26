@@ -15,8 +15,7 @@ machineLearning:
   clip:
     # Smart search that understands Dutch (recall 80% in Immich's Dutch
     # benchmark). After a change, run Smart Search for all assets (see
-    # ../../README.md), and change MACHINE_LEARNING_PRELOAD__CLIP__TEXTUAL in
-    # ../helmrelease.yaml with it
+    # ../../README.md)
     modelName: ViT-SO400M-16-SigLIP2-384__webli
 newVersionCheck:
   # Renovate updates the image
