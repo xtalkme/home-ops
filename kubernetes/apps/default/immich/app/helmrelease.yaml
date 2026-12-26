@@ -17,8 +17,6 @@ spec:
         annotations:
           secret.reloader.stakater.com/reload: immich-secret,immich-db-app
           configmap.reloader.stakater.com/reload: immich-config
-        # Off while the library is restored (restore.yaml)
-        replicas: 0
         # The library is an RWO volume
         strategy: Recreate
         pod:
