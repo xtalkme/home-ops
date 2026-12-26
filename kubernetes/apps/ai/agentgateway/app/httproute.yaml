@@ -1,7 +1,7 @@
 ---
 # The OpenAI-compatible LLM port on the LAN only (envoy-internal), for
-# Obsidian's Copilot plugin. Every call needs a client key; the MCP port stays
-# inside the cluster
+# Obsidian's Copilot plugin and Home Assistant's voice assistant. Every call
+# needs a client key; the MCP port stays inside the cluster
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

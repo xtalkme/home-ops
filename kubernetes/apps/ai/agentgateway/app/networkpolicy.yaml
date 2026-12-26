@@ -2,8 +2,8 @@
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
 # The gateway holds the client keys and routes to the model and MCP servers,
 # so it accepts calls only from Hermes (LLM + MCP ports), Karakeep and
-# envoy-internal (the LLM port, for Obsidian on the LAN), and connects only to
-# those servers and HA-MCP
+# envoy-internal (the LLM port, for Obsidian and Home Assistant on the LAN),
+# and connects only to those servers and HA-MCP
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

@@ -36,6 +36,11 @@ spec:
           secretKeyRef:
             name: agentgateway-secret
             key: OBSIDIAN_API_KEY
+      - name: HOME_ASSISTANT_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-secret
+            key: HOME_ASSISTANT_API_KEY
       # The key CLIProxyAPI accepts, from its own secret
       - name: CLIPROXYAPI_API_KEY
         valueFrom:
@@ -118,6 +123,14 @@ spec:
                 allowedModels:
                   - muse-glimmer-30b
                   - embed
+              # Home Assistant (llama.cpp integration) on the LAN, through
+              # ai.<domain>: the conversation agent of its voice assistant. No
+              # Claude models and no MCP routes
+              - key: $HOME_ASSISTANT_API_KEY
+                metadata:
+                  client: home-assistant
+                allowedModels:
+                  - muse-glimmer-30b
         models:
           # llama.cpp in this namespace (ai/llama-cpp), on the RTX 3080 Ti. It
           # needs no key: its network policy only lets this gateway in. The
