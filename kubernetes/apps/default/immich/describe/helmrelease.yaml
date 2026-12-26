@@ -1,0 +1,80 @@
+---
+# Writes Dutch descriptions for photos that have none (../README.md). It only
+# uses Immich's API, so it mounts no photos
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: immich-describe
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      immich-describe:
+        type: cronjob
+        cronjob:
+          # Off until the photos are restored and the API keys are in the secret
+          suspend: true
+          # 23:00 to 07:00: the model handles one request at a time
+          schedule: "0 23 * * *"
+          timeZone: Europe/Amsterdam
+          concurrencyPolicy: Forbid
+          # A late start would run into the day
+          startingDeadlineSeconds: 600
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+          backoffLimit: 0
+        pod:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            # Python with Pillow, already on the nodes for machine learning
+            image:
+              repository: ghcr.io/immich-app/immich-machine-learning
+              tag: v4.0.1-openvino@sha256:c2134c95f5c721825a799852f27be7399bbb3fe84744425dc24ee9c998017ff4
+            command:
+              - /opt/venv/bin/python3
+              - /scripts/describe.py
+            env:
+              IMMICH_URL: http://immich-server.default.svc.cluster.local:2283
+              MODEL_URL: http://agentgateway.ai.svc.cluster.local:8080/v1
+              MODEL: muse-glimmer-30b
+              MAX_HOURS: "8"
+              PYTHONDONTWRITEBYTECODE: "1"
+            # MODEL_API_KEY, and IMMICH_API_KEY_<name> per user; an empty key
+            # is skipped
+            envFrom:
+              - secretRef:
+                  name: immich-describe-secret
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    persistence:
+      scripts:
+        type: configMap
+        name: immich-describe-scripts
+        globalMounts:
+          - path: /scripts
+            readOnly: true

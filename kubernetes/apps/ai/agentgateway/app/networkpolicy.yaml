@@ -1,9 +1,9 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
 # The gateway holds the client keys and routes to the model and MCP servers,
-# so it accepts calls only from Hermes (LLM + MCP ports), Karakeep and
-# envoy-internal (the LLM port, for Obsidian and Home Assistant on the LAN),
-# and connects only to those servers and HA-MCP
+# so it accepts calls only from Hermes (LLM + MCP ports), Karakeep,
+# Immich's description job and envoy-internal (the LLM port, for Obsidian and
+# Home Assistant on the LAN), and connects only to those servers and HA-MCP
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -24,13 +24,16 @@ spec:
               protocol: TCP
             - port: "8081"
               protocol: TCP
-    # The LLM port only: Karakeep, and envoy-internal for ai.<domain>. The
-    # client key decides which models each may use
+    # The LLM port only: Karakeep, Immich's description job, and
+    # envoy-internal for ai.<domain>. The client key decides which models each may use
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: default
             app.kubernetes.io/name: karakeep
             app.kubernetes.io/controller: karakeep
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: default
+            app.kubernetes.io/name: immich-describe
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             gateway.envoyproxy.io/owning-gateway-name: envoy-internal

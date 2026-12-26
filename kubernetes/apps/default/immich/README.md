@@ -10,6 +10,15 @@
     - The old model stays in `/cache/clip` on each model volume and can be deleted once the new one works. A model needs more than its download size: Immich also stores a version prepared for the iGPU.
 - **Storage:** `immich-photos` (1Ti on `ceph-block`, in `app/pvc.yaml`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `storage` in `app/pvc.yaml`. The photos stay in the cluster, not on the NAS: the NAS is not always on.
 
+## Descriptions
+
+`describe/` is a CronJob (23:00 to 07:00) that writes a short Dutch description, starting with `AI:`, for every photo without one, so that Immich's search on description finds it. The local model (Muse, `ai/llama-cpp`) makes them, so no photo leaves the cluster. It uses the first names that Immich has for the faces, never replaces a description and skips videos. New photos come first; about 18 seconds per photo.
+
+- **API keys:** Immich only lets a user change their own photos, so every user makes a key under _Account Settings → API Keys_ with `user.read`, `asset.read`, `asset.view`, `asset.update` and `face.read`. Put it in `describe/secret.sops.yaml` as `IMMICH_API_KEY_<NAME>`. A user with an empty key is skipped.
+- **Pause:** `suspend: true` in `describe/helmrelease.yaml`.
+- The model handles one request at a time, so at night another request to it can wait for one photo.
+- **Undo:** the text is only in the description. Search for `AI:` as description to find them.
+
 ## Settings
 
 `app/resources/immich.yaml` is Immich's config file (`IMMICH_CONFIG_FILE`), so **Administration → Settings is read-only**. Change settings in git. Copy a key from the [config file docs](https://docs.immich.app/install/config-file) and change only what differs from the defaults. The `config` init container fills in the OIDC client secret from `immich-secret`.
