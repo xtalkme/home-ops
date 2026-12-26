@@ -5,6 +5,9 @@
 - **Queue:** `immich-valkey` (nothing persisted).
 - **Video transcoding:** on the Intel iGPU (QSV, `ffmpeg` in `app/resources/immich.yaml`; the server requests `gpu.intel.com/i915`).
 - **Machine learning:** `immich-machine-learning`, on the CPU. Models are cached on `immich-model-cache`.
+- **Smart search:** model `ViT-SO400M-16-SigLIP2-384__webli`, which understands Dutch searches.
+    - **Changing the model** (`machineLearning.clip.modelName`): the new model needs every photo processed again. When the vector size differs, Immich empties the search index at startup. Then start _Administration → Job Queues → Smart Search → All_. Until that finishes, searching by content finds only the photos already processed; albums, faces and dates keep working.
+    - The old model stays in `/cache/clip` on `immich-model-cache` (10Gi) and can be deleted once the new one works.
 - **Storage:** `immich-library` (1Ti on `ceph-block`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `size` in `app/helmrelease.yaml`. The photos stay in the cluster, not on the NAS: the NAS is not always on.
 
 ## Settings

@@ -133,8 +133,9 @@ spec:
               requests:
                 cpu: 100m
                 memory: 1Gi
+              # The search model alone needs about 4Gi; faces and OCR come on top
               limits:
-                memory: 6Gi
+                memory: 8Gi
             securityContext: *securityContext
       valkey:
         # Job queue only; nothing is persisted
