@@ -4,10 +4,10 @@
 - **Database:** CloudNativePG cluster `immich-db`, Postgres 18 with VectorChord (`ghcr.io/tensorchord/cloudnative-vectorchord`). The `immich` role is superuser, so Immich creates and upgrades its extensions itself.
 - **Queue:** `immich-valkey` (nothing persisted).
 - **Video transcoding:** on the Intel iGPU (QSV, `ffmpeg` in `app/resources/immich.yaml`; the server requests `gpu.intel.com/i915`).
-- **Machine learning:** `immich-machine-learning`, on the CPU. Models are cached on `immich-model-cache`.
+- **Machine learning:** `immich-machine-learning`, on the Intel iGPUs (OpenVINO): 3 replicas, one per control-plane node. Each has its own model volume (`cache-immich-machine-learning-<n>`, 20Gi).
 - **Smart search:** model `ViT-SO400M-16-SigLIP2-384__webli`, which understands Dutch searches.
     - **Changing the model** (`machineLearning.clip.modelName`): the new model needs every photo processed again. When the vector size differs, Immich empties the search index at startup. Then start _Administration → Job Queues → Smart Search → All_. Until that finishes, searching by content finds only the photos already processed; albums, faces and dates keep working.
-    - The old model stays in `/cache/clip` on `immich-model-cache` (20Gi) and can be deleted once the new one works. A model needs about twice its download size: Immich also stores a version prepared for the CPU.
+    - The old model stays in `/cache/clip` on each model volume and can be deleted once the new one works. A model needs more than its download size: Immich also stores a version prepared for the iGPU.
 - **Storage:** `immich-library` (1Ti on `ceph-block`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `size` in `app/helmrelease.yaml`. The photos stay in the cluster, not on the NAS: the NAS is not always on.
 
 ## Settings

@@ -98,9 +98,32 @@ spec:
                 gpu.intel.com/i915: 1
             securityContext: *securityContext
       machine-learning:
-        # Smart search, faces and OCR on the CPU
-        strategy: Recreate
+        # Smart search, faces and OCR on the Intel iGPU (OpenVINO), one replica
+        # per control-plane node. The Service spreads the connections; Immich
+        # itself doesn't balance
+        type: statefulset
+        replicas: 3
+        strategy: RollingUpdate
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            # Downloaded models, and the versions prepared for the iGPU; kept so
+            # a restart doesn't make them again. One volume per replica
+            - name: cache
+              storageClass: ceph-block
+              accessMode: ReadWriteOnce
+              size: 20Gi
+              globalMounts:
+                - path: /cache
         pod:
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: immich
+                      app.kubernetes.io/controller: machine-learning
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -113,10 +136,9 @@ spec:
           app:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v4.0.1@sha256:0d8d2f2fcb6da353f4b1ed033300f96748b4a22153bea0d7c47f95053637ccc5
+              tag: v4.0.1-openvino@sha256:c2134c95f5c721825a799852f27be7399bbb3fe84744425dc24ee9c998017ff4
             env:
               TZ: Europe/Amsterdam
-              # Downloaded models; kept so a restart doesn't fetch them again
               MACHINE_LEARNING_CACHE_FOLDER: /cache
             probes:
               liveness: &mlProbes
@@ -132,10 +154,12 @@ spec:
             resources:
               requests:
                 cpu: 100m
-                memory: 1Gi
-              # The search model alone needs about 4Gi; faces and OCR come on top
+                memory: 4Gi
+              # About 6Gi with every model loaded, because the iGPU uses the
+              # node's memory; more while a model is prepared the first time
               limits:
-                memory: 8Gi
+                memory: 12Gi
+                gpu.intel.com/i915: 1
             securityContext: *securityContext
       valkey:
         # Job queue only; nothing is persisted
@@ -239,15 +263,6 @@ spec:
             app:
               - path: /config
                 readOnly: true
-      model-cache:
-        type: persistentVolumeClaim
-        storageClass: ceph-block
-        accessMode: ReadWriteOnce
-        size: 20Gi
-        advancedMounts:
-          machine-learning:
-            app:
-              - path: /cache
       valkey-data:
         type: emptyDir
         advancedMounts:

@@ -8,9 +8,9 @@ ffmpeg:
   accelDecode: true
 job:
   smartSearch:
-    # Photos processed at once (default 2). Each takes 2 CPU threads; the
-    # node has 20
-    concurrency: 6
+    # Photos processed at once (default 2): 3 for each machine-learning
+    # replica, whose iGPU is fully used from 2
+    concurrency: 9
 machineLearning:
   clip:
     # Smart search that understands Dutch (recall 80% in Immich's Dutch
