@@ -1,0 +1,40 @@
+---
+# One-time restore of the library from the backup of 2026-12-26 03:01 UTC.
+# Remove this file, and replicas: 0 in the HelmRelease, when it is done
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: immich-restore
+spec:
+  kopia:
+    copyMethod: Direct
+    destinationPVC: immich-photos
+    cacheCapacity: 8Gi
+    storageClassName: ceph-block
+    accessModes:
+      - ReadWriteOnce
+    moverSecurityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+    moverResources:
+      requests:
+        cpu: 500m
+        memory: 512Mi
+      limits:
+        memory: 4Gi
+    moverVolumes:
+      - mountPath: repository
+        volumeSource:
+          nfs:
+            server: "${SECRET_NAS_IP:=nas.invalid}"
+            path: /volume1/volsync
+    repository: immich-volsync
+    # Exactly this backup, also when a newer one exists
+    restoreAsOf: "2026-12-26T03:30:00Z"
+    sourceIdentity:
+      sourceName: immich
+      sourceNamespace: default
+  trigger:
+    manual: restore-2026-12-26

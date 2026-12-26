@@ -8,7 +8,7 @@
 - **Smart search:** model `ViT-SO400M-16-SigLIP2-384__webli`, which understands Dutch searches.
     - **Changing the model** (`machineLearning.clip.modelName`): the new model needs every photo processed again. When the vector size differs, Immich empties the search index at startup. Then start _Administration → Job Queues → Smart Search → All_. Until that finishes, searching by content finds only the photos already processed; albums, faces and dates keep working.
     - The old model stays in `/cache/clip` on each model volume and can be deleted once the new one works. A model needs more than its download size: Immich also stores a version prepared for the iGPU.
-- **Storage:** `immich-library` (1Ti on `ceph-block`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `size` in `app/helmrelease.yaml`. The photos stay in the cluster, not on the NAS: the NAS is not always on.
+- **Storage:** `immich-photos` (1Ti on `ceph-block`, in `app/pvc.yaml`) holds the photos and videos, thumbnails and encoded videos. It can grow: raise `storage` in `app/pvc.yaml`. The photos stay in the cluster, not on the NAS: the NAS is not always on.
 
 ## Settings
 
@@ -24,6 +24,6 @@
 
 ## Backups
 
-- **Library:** `immich-library` is backed up every night at 03:00 UTC to the NAS with VolSync and Kopia (`components/volsync`, set up in `ks.yaml`). Restore and status: [VolSync](../../volsync-system/volsync/README.md).
+- **Library:** `immich-photos` is backed up every night at 03:00 UTC to the NAS with VolSync and Kopia (`components/volsync`, set up in `ks.yaml`). Restore and status: [VolSync](../../volsync-system/volsync/README.md).
 - **Database:** Immich dumps its database every night to `/data/backups` (Administration → Jobs), on the same volume, so the volume backup includes it. Restore it with Immich's [database restore](https://docs.immich.app/administration/backup-and-restore).
 - Ceph's own 2 copies protect against a failed disk, not against deletion or a lost cluster.

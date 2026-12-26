@@ -17,6 +17,8 @@ spec:
         annotations:
           secret.reloader.stakater.com/reload: immich-secret,immich-db-app
           configmap.reloader.stakater.com/reload: immich-config
+        # Off while the library is restored (restore.yaml)
+        replicas: 0
         # The library is an RWO volume
         strategy: Recreate
         pod:
@@ -236,12 +238,11 @@ spec:
               - identifier: server
                 port: *serverPort
     persistence:
-      # Photos and videos, thumbnails and encoded videos (/data)
+      # Photos and videos, thumbnails and encoded videos (/data). Not made by
+      # this chart: see pvc.yaml
       library:
         type: persistentVolumeClaim
-        storageClass: ceph-block
-        accessMode: ReadWriteOnce
-        size: 1Ti
+        existingClaim: immich-photos
         advancedMounts:
           server:
             app:
