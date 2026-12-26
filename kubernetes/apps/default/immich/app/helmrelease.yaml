@@ -243,7 +243,7 @@ spec:
         type: persistentVolumeClaim
         storageClass: ceph-block
         accessMode: ReadWriteOnce
-        size: 10Gi
+        size: 20Gi
         advancedMounts:
           machine-learning:
             app:
