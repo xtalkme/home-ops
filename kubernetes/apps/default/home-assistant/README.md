@@ -39,6 +39,17 @@ Until `bond0.20` exists, the pod stays in ContainerCreating with a Multus/macvla
 - **A new user's first login:** print a one-time link with `mise run //kubernetes:authentik-recovery-link <username>`. With that link they set a password and enrol a passkey or e-mail code, then sign in to HA with **Authentik**.
 - **Roles are set once:** hass-oidc-auth assigns the HA role only when it creates the HA user, on first login. To change it later, use Settings → People in HA.
 
+## Local AI (voice assistant)
+
+Home Assistant can use Muse, the local model, as its conversation agent, through the agentgateway on `https://ai.<domain>/v1` (LAN only). This works for any Home Assistant on the LAN, also one outside the cluster.
+
+- **Key:** `HOME_ASSISTANT_API_KEY` in `ai/agentgateway/app/secret.sops.yaml`. It only gives access to `muse-glimmer-30b`: no Claude models and no MCP servers.
+- **Setup:** _Settings → Devices & services → Add integration → llama.cpp_ (HA 2026.8 or newer), with the URL above and the key, then model `muse-glimmer-30b`.
+- **AI tools:** choose _Device control_, which only reaches the entities you expose to Assist.
+- **Assistant:** in _Settings → Voice assistants_, select this conversation agent and keep _Prefer handling commands locally_ on. Fixed sentences then stay in Home Assistant (about 0.1 s); only the rest goes to the model (3 s or more).
+- **Locks:** don't expose a lock. Expose a script that only locks, so that no sentence can unlock a door.
+- **Usage:** in the agentgateway metrics under `client="home-assistant"`.
+
 ## Devices
 
 - **Network Zigbee/Thread coordinator on VLAN 20:** add it in ZHA (or Zigbee2MQTT) by IP. For example, `socket://<ip>:6638` for an SLZB-06.
