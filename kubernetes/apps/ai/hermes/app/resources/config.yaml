@@ -133,8 +133,6 @@ mcp_servers:
       Authorization: Bearer $${AGENTGATEWAY_API_KEY}
   # The UniFi network: find the right action, and look things up
   unifi:
-    # Off until ai/unifi-mcp has its account
-    enabled: false
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/unifi
     headers:
       Authorization: Bearer $${AGENTGATEWAY_API_KEY}
@@ -143,7 +141,6 @@ mcp_servers:
   # preview and again for the change itself. Choose "once" there: "always"
   # allows every later change without asking
   unifi_changes:
-    enabled: false
     trust: untrusted
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/unifi-changes
     headers:
