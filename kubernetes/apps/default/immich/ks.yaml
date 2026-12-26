@@ -64,7 +64,7 @@ spec:
   postBuild:
     substitute:
       APP: immich
-      VOLSYNC_CLAIM: immich-library
+      VOLSYNC_CLAIM: immich-photos
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

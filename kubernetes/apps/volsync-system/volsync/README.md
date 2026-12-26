@@ -74,7 +74,7 @@ Not tested yet. All of it goes through git: no `kubectl apply` by hand.
     spec:
         kopia:
             copyMethod: Direct
-            destinationPVC: immich-library
+            destinationPVC: immich-photos
             # Removes files that are not in the snapshot
             enableFileDeletion: true
             moverSecurityContext:

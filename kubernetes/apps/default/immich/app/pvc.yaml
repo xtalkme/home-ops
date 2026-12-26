@@ -1,0 +1,18 @@
+---
+# Photos and videos. Kept out of the HelmRelease on purpose: the chart names a
+# PVC after the release when it is the only one, so removing another volume once
+# renamed this one, and Helm deleted it with every photo on it. Flux never
+# deletes it either (prune: disabled).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-photos
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Ti
+  storageClassName: ceph-block
