@@ -6,6 +6,11 @@ ffmpeg:
   # which the iGPU encodes; it can't encode AV1.
   accel: qsv
   accelDecode: true
+job:
+  smartSearch:
+    # Photos processed at once (default 2). Each takes 2 CPU threads; the
+    # node has 20
+    concurrency: 6
 machineLearning:
   clip:
     # Smart search that understands Dutch (recall 80% in Immich's Dutch
