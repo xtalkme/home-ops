@@ -20,9 +20,6 @@ spec:
       unifi-mcp:
         annotations:
           reloader.stakater.com/auto: "true"
-        # Off until the account is in the secret; then also set enabled: true
-        # for unifi and unifi_changes in ai/hermes/app/resources/config.yaml
-        replicas: 0
         pod:
           automountServiceAccountToken: false
           enableServiceLinks: false
