@@ -31,11 +31,13 @@ MAX_SIDE = 640
 MAX_FAILURES = 10
 
 PROMPT = (
-    "Beschrijf deze foto in het Nederlands in één of twee korte zinnen, zodat "
-    "iemand hem later kan terugzoeken. Noem wat er duidelijk te zien is: "
-    "onderwerp, plek, activiteit, opvallende voorwerpen en leesbare tekst. "
-    "Raad geen namen, plaatsnamen of relaties tussen mensen. Geef alleen de "
-    "omschrijving."
+    "Beschrijf deze foto in het Nederlands, zodat iemand hem later kan "
+    "terugzoeken. Schrijf één korte zin, of hooguit twee, samen niet meer dan "
+    "25 woorden. Noem alleen de hoofdzaak: wie of wat, wat er gebeurt en waar, "
+    "met hooguit één kenmerkend detail. Laat bijzaken en de achtergrond weg. "
+    "Neem geen tekst over van kleding, borden, schermen of verpakkingen. Laat "
+    "weg wat je niet zeker ziet. Raad geen namen, plaatsnamen of relaties "
+    "tussen mensen. Geef alleen de omschrijving."
 )
 
 
