@@ -12,9 +12,11 @@ resources:
   - ./cliproxyapi/ks.yaml
   - ./firecrawl/ks.yaml
   - ./flux-mcp/ks.yaml
+  - ./grafana-mcp/ks.yaml
   - ./hermes/ks.yaml
   - ./kubernetes-mcp/ks.yaml
   - ./llama-cpp/ks.yaml
   - ./searxng/ks.yaml
   - ./supertonic/ks.yaml
+  - ./unifi-mcp/ks.yaml
   - ./vllm/ks.yaml

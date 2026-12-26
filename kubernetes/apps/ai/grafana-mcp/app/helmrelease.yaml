@@ -1,0 +1,78 @@
+---
+# Metrics (Prometheus), logs (VictoriaLogs), alerts and dashboards for Hermes,
+# through Grafana. Read-only twice: --disable-write, and the token only gives
+# the Viewer role
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grafana-mcp
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      grafana-mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: docker.io/grafana/mcp-grafana
+              tag: 2.10.0@sha256:9386f8f1779b6bdbe25e50b54754348bbea39f1e37894f4e1601c18e2cef983d
+            # The agentgateway narrows the tools down further
+            args:
+              - --transport=streamable-http
+              - --address=0.0.0.0:8080
+              # The gateway passes on the name it was called by
+              - --allowed-hosts=agentgateway.ai.svc.cluster.local:8081
+              - --disable-write
+              - --disable-api
+              - --enabled-tools=search,datasource,prometheus,loki,alerting,dashboard
+            env:
+              GRAFANA_URL: http://kube-prometheus-stack-grafana.o11y.svc.cluster.local
+              GRAFANA_ORG_ID: "1"
+            # GRAFANA_EXTRA_HEADERS: the signed token, see auth.jwt in
+            # o11y/kube-prometheus-stack
+            envFrom:
+              - secretRef:
+                  name: grafana-mcp-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 8080
+                  periodSeconds: 30
+              readiness: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    service:
+      app:
+        ports:
+          http:
+            port: *port

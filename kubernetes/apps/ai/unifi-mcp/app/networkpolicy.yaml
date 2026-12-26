@@ -1,0 +1,27 @@
+---
+# Reached only through the agentgateway, which checks the client's key and
+# which tools it may call; talks only to the UniFi gateway
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: unifi-mcp
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: unifi-mcp
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: agentgateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toCIDR:
+        - 10.42.15.1/32
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
