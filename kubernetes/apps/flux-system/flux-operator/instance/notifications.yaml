@@ -1,0 +1,82 @@
+---
+# Flux posts to the ntfy topic `updates`: every app that was updated or failed
+# to update, and every merged Renovate pull request
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Provider
+metadata:
+  name: ntfy
+spec:
+  type: generic
+  # Formatted by o11y/ntfy/app/resources/flux.yml
+  address: http://ntfy.o11y.svc.cluster.local:8080/updates?template=flux
+  # headers: the Authorization header with ntfy's token for flux
+  secretRef:
+    name: flux-ntfy
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Alert
+metadata:
+  name: updates
+spec:
+  providerRef:
+    name: ntfy
+  eventSeverity: info
+  # Only the outcome. The commit message is cut off after 50 characters, so it
+  # shows the pull request number but not its title
+  inclusionList:
+    - "^Helm upgrade (succeeded|failed)"
+    - "^Helm rollback .* failed"
+    - "^stored artifact for commit 'Merge pull request #[0-9]+ from xtalkme/renovate/"
+  eventSources:
+    - kind: GitRepository
+      name: flux-system
+      namespace: flux-system
+    # Every namespace with a HelmRelease; `*` only works for the name
+    - kind: HelmRelease
+      name: "*"
+      namespace: ai
+    - kind: HelmRelease
+      name: "*"
+      namespace: cert-manager
+    - kind: HelmRelease
+      name: "*"
+      namespace: ci
+    - kind: HelmRelease
+      name: "*"
+      namespace: database
+    - kind: HelmRelease
+      name: "*"
+      namespace: default
+    - kind: HelmRelease
+      name: "*"
+      namespace: etcd-backup
+    - kind: HelmRelease
+      name: "*"
+      namespace: flux-system
+    - kind: HelmRelease
+      name: "*"
+      namespace: hardware
+    - kind: HelmRelease
+      name: "*"
+      namespace: kguardian
+    - kind: HelmRelease
+      name: "*"
+      namespace: kube-system
+    - kind: HelmRelease
+      name: "*"
+      namespace: network
+    - kind: HelmRelease
+      name: "*"
+      namespace: o11y
+    - kind: HelmRelease
+      name: "*"
+      namespace: rook-ceph
+    - kind: HelmRelease
+      name: "*"
+      namespace: security
+    - kind: HelmRelease
+      name: "*"
+      namespace: tailscale
+    - kind: HelmRelease
+      name: "*"
+      namespace: volsync-system

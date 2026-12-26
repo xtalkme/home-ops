@@ -6,3 +6,5 @@ resources:
   - ./secret.sops.yaml
   - ./httproute.yaml
   - ./receiver.yaml
+  - ./notifications.sops.yaml
+  - ./notifications.yaml

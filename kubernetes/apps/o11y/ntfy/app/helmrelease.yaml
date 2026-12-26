@@ -109,6 +109,9 @@ spec:
           - path: /etc/ntfy/server.yml
             subPath: server.yml
             readOnly: true
+          - path: /etc/ntfy/templates/flux.yml
+            subPath: flux.yml
+            readOnly: true
       # Message cache (so the iPhone can fetch a message after the push) and
       # the auth database (rebuilt from the config on every start)
       data:

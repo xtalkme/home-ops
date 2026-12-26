@@ -1,0 +1,14 @@
+# ntfy template for Flux events (?template=flux), used by the Provider in
+# flux-system/flux-operator/instance/notifications.yaml
+title: |
+  {{- if eq .involvedObject.kind "GitRepository" }}📦 Renovate update merged
+  {{- else if eq .severity "error" }}❌ {{ .involvedObject.name }}: update failed
+  {{- else }}✅ {{ .involvedObject.name }} updated
+  {{- end }}
+message: |
+  {{- if eq .involvedObject.kind "GitRepository" }}
+  {{- $pr := regexFind "#[0-9]+" .message | trimPrefix "#" }}https://github.com/xtalkme/home-ops/pull/{{ $pr }}
+  {{- else }}{{ .message }}
+  {{- end }}
+priority: |
+  {{- if eq .severity "error" }}4{{ else }}3{{ end }}

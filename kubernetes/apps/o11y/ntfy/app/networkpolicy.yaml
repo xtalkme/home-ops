@@ -1,5 +1,5 @@
 ---
-# In: Envoy (both gateways), Alertmanager, and Prometheus for metrics.
+# In: Envoy (both gateways), Alertmanager, Flux, and Prometheus for metrics.
 # Out: DNS and ntfy.sh (iOS push relay) only.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -20,6 +20,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: o11y
             app.kubernetes.io/name: alertmanager
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: flux-system
+            app: notification-controller
       toPorts:
         - ports:
             - port: "8080"
