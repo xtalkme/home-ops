@@ -1,0 +1,47 @@
+---
+# Usage, memory, clock speed and power of the Intel iGPUs in k8s-0, k8s-1 and
+# k8s-2 for Prometheus, with the chart's own dashboard. The RTX 3080 Ti has
+# nvidia-gpu-exporter
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: drm-exporter
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/home-operations/charts/drm-exporter
+      ref:
+        tag: 0.3.7
+  interval: 1h
+  values:
+    fullnameOverride: drm-exporter
+    nodeSelector:
+      node-role.kubernetes.io/control-plane: ""
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+        # Read access to the iGPU through the Intel device plugin. It does not
+        # take one of the 3 shares that apps use
+        gpu.intel.com/monitoring: 1
+      limits:
+        memory: 128Mi
+        gpu.intel.com/monitoring: 1
+    securityContext:
+      privileged: false
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+        # Without the chart's SYS_RAWIO: that is for the msr kernel module,
+        # which Talos does not have
+        add:
+          - PERFMON
+    monitoring:
+      serviceMonitor:
+        enabled: true
+        interval: 30s
+      dashboards:
+        enabled: true
