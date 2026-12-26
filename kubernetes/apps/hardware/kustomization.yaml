@@ -8,6 +8,7 @@ components:
 
 resources:
   - ./namespace.yaml
+  - ./drm-exporter/ks.yaml
   - ./intel-device-plugin/ks.yaml
   - ./nvidia-device-plugin/ks.yaml
   - ./nvidia-gpu-exporter/ks.yaml
