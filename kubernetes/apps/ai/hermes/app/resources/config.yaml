@@ -105,7 +105,7 @@ tts:
       voice: F2
 
 # MCP servers, all reached through the agentgateway with the same client key.
-# flux, kubernetes, grafana and unifi are read-only; home_assistant (HA-MCP)
+# All are read-only, except unifi_changes and home_assistant (HA-MCP), which
 # has full access to Home Assistant as its admin user "ha-mcp". The doubled $
 # keeps the reference away from Flux's variable substitution, so Hermes fills
 # it from its environment
@@ -131,11 +131,21 @@ mcp_servers:
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/grafana
     headers:
       Authorization: Bearer $${AGENTGATEWAY_API_KEY}
-  # The UniFi network
+  # The UniFi network: find the right action, and look things up
   unifi:
-    # Off until ai/unifi-mcp has its API key
+    # Off until ai/unifi-mcp has its account
     enabled: false
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/unifi
+    headers:
+      Authorization: Bearer $${AGENTGATEWAY_API_KEY}
+  # Changes to the UniFi network, also ones that interrupt it or delete
+  # something. untrusted: Hermes asks the user before every call, for the
+  # preview and again for the change itself. Choose "once" there: "always"
+  # allows every later change without asking
+  unifi_changes:
+    enabled: false
+    trust: untrusted
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/unifi-changes
     headers:
       Authorization: Bearer $${AGENTGATEWAY_API_KEY}
   # HA-MCP in search mode (agentgateway connects to /catalog/search): a few

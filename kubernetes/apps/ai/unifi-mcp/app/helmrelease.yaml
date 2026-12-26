@@ -1,6 +1,8 @@
 ---
-# The UniFi network for Hermes: devices, clients, Wi-Fi, events and firewall.
-# Read-only: tools that change something are not even registered
+# The UniFi network for Hermes: devices, clients, Wi-Fi, events and firewall. It
+# can also change them. Looking and changing are separate tools, on separate
+# routes in the agentgateway, so Hermes asks the user before every change (see
+# mcp_servers in ai/hermes/app/resources/config.yaml)
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -18,38 +20,44 @@ spec:
       unifi-mcp:
         annotations:
           reloader.stakater.com/auto: "true"
-        # Off until UNIFI_API_KEY is in the secret; then also set enabled: true
-        # for unifi in ai/hermes/app/resources/config.yaml
+        # Off until the account is in the secret; then also set enabled: true
+        # for unifi and unifi_changes in ai/hermes/app/resources/config.yaml
         replicas: 0
         pod:
           automountServiceAccountToken: false
           enableServiceLinks: false
           securityContext:
             runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
+            runAsUser: 65532
+            runAsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
         containers:
           app:
             image:
-              repository: ghcr.io/enuno/unifi-mcp-server
-              tag: 0.15.0@sha256:d0e12af4099d2683a7a8ec05d7e7319f05442d01e019c87eec3fbda19a97d397
+              repository: ghcr.io/sirkirby/unifi-network-mcp
+              tag: 0.64.0@sha256:295d69498b200615f5516ba97eb81ebe51ac25ed9ba07c9b915d0aab8e3963cf
             env:
-              UNIFI_API_TYPE: local
-              UNIFI_LOCAL_HOST: 10.42.15.1
-              # The gateway's own certificate is self-signed
-              UNIFI_LOCAL_VERIFY_SSL: "false"
-              UNIFI_READ_ONLY: "true"
-              MCP_SERVER_TRANSPORT: streamable_http
-              MCP_SERVER_HOST: 0.0.0.0
-              MCP_SERVER_PORT: "8080"
+              UNIFI_HOST: 10.42.15.1
+              # The UniFi gateway's own certificate is self-signed
+              UNIFI_VERIFY_SSL: "false"
+              UNIFI_CONTROLLER_TYPE: proxy
+              UNIFI_MCP_HTTP_ENABLED: "true"
+              UNIFI_MCP_HTTP_FORCE: "true"
+              UNIFI_MCP_STDIO_ENABLED: "false"
+              UNIFI_MCP_HOST: 0.0.0.0
+              UNIFI_MCP_PORT: "8080"
               # The gateway passes on the name it was called by
-              FASTMCP_HTTP_ALLOWED_HOSTS: '["agentgateway.ai.svc.cluster.local:8081"]'
-              UNIFI_AUDIT_LOG_PATH: /tmp/audit.log
+              UNIFI_MCP_ALLOWED_HOSTS: agentgateway.ai.svc.cluster.local:8081
+              # Five general tools instead of 224: the descriptions cost the
+              # local model context
+              UNIFI_TOOL_REGISTRATION_MODE: meta_only
+              # A change only runs after a preview of exactly that change.
+              # Tools that erase data stay off (the default)
+              UNIFI_REQUIRE_PREVIEW_TOKEN: "true"
               HOME: /tmp
-            # UNIFI_API_KEY, and MCP_AUTH_TOKEN (viewer:<token>), which the
-            # agentgateway sends
+            # UNIFI_USERNAME, UNIFI_PASSWORD (a local account), and
+            # UNIFI_MCP_HTTP_AUTH_TOKEN, which the agentgateway sends
             envFrom:
               - secretRef:
                   name: unifi-mcp-secret
@@ -84,4 +92,3 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
-          - path: /app/logs
