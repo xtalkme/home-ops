@@ -98,11 +98,11 @@ spec:
                 gpu.intel.com/i915: 1
             securityContext: *securityContext
       machine-learning:
-        # Smart search, faces and OCR on the Intel iGPU (OpenVINO), one replica
-        # per control-plane node. The Service spreads the connections; Immich
-        # itself doesn't balance
+        # Smart search, faces and OCR on the Intel iGPU (OpenVINO). One replica
+        # is enough for searches and new photos; for a large job, see
+        # ../README.md
         type: statefulset
-        replicas: 3
+        replicas: 1
         strategy: RollingUpdate
         statefulset:
           podManagementPolicy: Parallel
@@ -140,6 +140,11 @@ spec:
             env:
               TZ: Europe/Amsterdam
               MACHINE_LEARNING_CACHE_FOLDER: /cache
+              # Keep models loaded (default: 5 minutes). Loading the search model
+              # takes about 35 seconds, and the app gives up after 6
+              MACHINE_LEARNING_MODEL_TTL: "0"
+              # The model of machineLearning.clip in resources/immich.yaml
+              MACHINE_LEARNING_PRELOAD__CLIP__TEXTUAL: ViT-SO400M-16-SigLIP2-384__webli
             probes:
               liveness: &mlProbes
                 enabled: true
@@ -151,6 +156,17 @@ spec:
                   periodSeconds: 30
                   timeoutSeconds: 5
               readiness: *mlProbes
+              # Up to 10 minutes: it answers once the search model is loaded
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ping
+                    port: *mlPort
+                  failureThreshold: 60
+                  periodSeconds: 10
+                  timeoutSeconds: 5
             resources:
               requests:
                 cpu: 100m
