@@ -5,7 +5,8 @@ Status, detections and the log pipeline come from CrowdSec's Prometheus
 metrics. Bans per IP come from VictoriaLogs: the LAPI logs one line per
 decision it stores, `(<machine>/<origin>) <scenario> by ip <ip> (<country>/<asn>)
 : <duration> <action> on Ip <ip>` (models.Alert.FormatAsStrings), and the
-community blocklist is not logged per IP. Table helpers follow
+community blocklist is not logged per IP. Blocked requests come from Envoy's
+access log, also in VictoriaLogs. Table helpers follow
 cloudflare-ingress.py.
 """
 
@@ -29,6 +30,12 @@ BAN = (
     "(?: \\((?P<country>[A-Z]*)(?:/(?P<asn>\\d+))?\\))? : (?:\\(simulated (?:alert|decision)\\))?"
     "(?P<duration>\\S+) (?P<action>\\S+) on `"
     " | filter ip:*"
+)
+# Requests the CrowdSec bouncer made Envoy refuse: a banned IP, or an exploit
+# attempt caught by AppSec. A 403 from an app itself has via_upstream here.
+BLOCKED = (
+    '{kubernetes.pod_namespace="network",kubernetes.container_name="envoy",kubernetes.pod_name=~"envoy-external-.*"}'
+    ' log.response_code_details:="ext_authz_denied"'
 )
 SYNC = '{kubernetes.pod_namespace="security",kubernetes.container_name="app",kubernetes.pod_name=~"crowdsec-cloudflare-.*"}'
 # Clicking an IP or country opens the ingress dashboard filtered on it
@@ -382,6 +389,41 @@ top_table(
 )
 top_table(
     "Bans by AS", BAN + " | stats by (asn) count() n" + top, [("asn", "AS")], "Bans"
+)
+
+row("Blocked by Envoy")
+timeseries(
+    "Blocked requests by country",
+    [
+        logs(
+            BLOCKED + " | stats by (log.country) count() requests",
+            "statsRange",
+            "{{log.country}}",
+        )
+    ],
+    bars=True,
+    desc="Requests Envoy refused on CrowdSec's verdict. Requests Cloudflare stops at its edge never get here.",
+    ds=LOGS,
+)
+top_table(
+    "Blocked requests by IP",
+    BLOCKED + " | stats by (log.client_ip, log.country) count() n" + top,
+    [("log.client_ip", "IP"), ("log.country", "Country")],
+    "Requests",
+    w=12,
+)
+log_table(
+    "Blocked requests",
+    BLOCKED,
+    [
+        ("log.client_ip", "IP"),
+        ("log.country", "Country"),
+        ("log.method", "Method"),
+        ("log.authority", "Host"),
+        ("log.path", "Path"),
+        ("log.user_agent", "User agent"),
+    ],
+    desc="What blocked clients asked for. Click an IP to see all its requests, including those that got through.",
 )
 
 row("Log pipeline")
