@@ -132,6 +132,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 20Gi
+        retain: true
         globalMounts:
           - path: /config
       # Replaces docker's --shm-size for browsers and the desktop

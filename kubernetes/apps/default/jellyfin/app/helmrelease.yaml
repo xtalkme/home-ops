@@ -104,6 +104,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 100Gi
+        retain: true
         globalMounts:
           - path: /config
       # Transcodes and image cache; rebuilt as needed

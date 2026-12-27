@@ -121,6 +121,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 200Gi
+        retain: true
         globalMounts:
           - path: /var/syncthing
       bootstrap:

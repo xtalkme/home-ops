@@ -224,6 +224,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 5Gi
+        retain: true
         advancedMounts:
           paperless:
             app:
@@ -239,6 +240,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 50Gi
+        retain: true
         advancedMounts:
           paperless:
             app:

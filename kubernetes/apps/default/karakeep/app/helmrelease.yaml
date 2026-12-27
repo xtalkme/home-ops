@@ -197,6 +197,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 5Gi
+        retain: true
         advancedMounts:
           karakeep:
             app:
@@ -208,6 +209,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 2Gi
+        retain: true
         advancedMounts:
           meilisearch:
             app:

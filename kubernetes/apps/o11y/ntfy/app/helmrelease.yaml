@@ -119,5 +119,6 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 1Gi
+        retain: true
         globalMounts:
           - path: /var/lib/ntfy
