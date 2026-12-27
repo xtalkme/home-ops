@@ -46,6 +46,17 @@ spec:
           secretKeyRef:
             name: agentgateway-secret
             key: IMMICH_DESCRIBE_API_KEY
+      # Model providers on the internet
+      - name: VERCEL_AI_GATEWAY_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-secret
+            key: VERCEL_AI_GATEWAY_API_KEY
+      - name: NOUS_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-secret
+            key: NOUS_API_KEY
       # The key CLIProxyAPI accepts, from its own secret
       - name: CLIPROXYAPI_API_KEY
         valueFrom:
@@ -119,6 +130,15 @@ spec:
                   - claude/sonnet-5.5
                   - claude/opus-5.6
                   - claude/sonnet-5.6
+                  - vercel/claude-sonnet-5.6
+                  - vercel/gemini-helium
+                  - vercel/deepseek-v4.1-flash
+                  - vercel/kimi-k3.2-flash
+                  - free/nemotron-3.5-lightning
+                  - free/flint-1.1
+                  - free/beam
+                  - free/glyph-cluster
+                  - free/solar-mini-4.5
               # Karakeep tags and summarizes bookmarks; the model also reads
               # images (vision), so it tags image bookmarks too
               - key: $KARAKEEP_API_KEY
@@ -198,6 +218,87 @@ spec:
               apiKey: $CLIPROXYAPI_API_KEY
               baseUrl: http://cliproxyapi.ai.svc.cluster.local:8317/v1
               model: claude-sonnet-5-6
+          # Vercel AI Gateway (pay per token, own key with a spend limit). The
+          # overrides cannot be undone by a client: Vercel then only uses
+          # providers that keep no prompts and do not train on them. Kimi has
+          # no provider that keeps nothing, so it only gets the second one.
+          # Only Hermes may use the models below
+          - name: vercel/claude-sonnet-5.6
+            provider: openAI
+            params:
+              apiKey: $VERCEL_AI_GATEWAY_API_KEY
+              baseUrl: https://ai-gateway.vercel.sh/v1
+              model: anthropic/claude-sonnet-5.6
+            overrides:
+              providerOptions:
+                gateway:
+                  disallowPromptTraining: true
+                  zeroDataRetention: true
+          - name: vercel/gemini-helium
+            provider: openAI
+            params:
+              apiKey: $VERCEL_AI_GATEWAY_API_KEY
+              baseUrl: https://ai-gateway.vercel.sh/v1
+              model: google/gemini-helium
+            overrides:
+              providerOptions:
+                gateway:
+                  disallowPromptTraining: true
+                  zeroDataRetention: true
+          - name: vercel/deepseek-v4.1-flash
+            provider: openAI
+            params:
+              apiKey: $VERCEL_AI_GATEWAY_API_KEY
+              baseUrl: https://ai-gateway.vercel.sh/v1
+              model: deepseek/deepseek-v4.1-flash-1214
+            overrides:
+              providerOptions:
+                gateway:
+                  disallowPromptTraining: true
+                  zeroDataRetention: true
+          - name: vercel/kimi-k3.2-flash
+            provider: openAI
+            params:
+              apiKey: $VERCEL_AI_GATEWAY_API_KEY
+              baseUrl: https://ai-gateway.vercel.sh/v1
+              model: moonshotai/kimi-k3.2-flash
+            overrides:
+              providerOptions:
+                gateway:
+                  disallowPromptTraining: true
+          # Free models of Vercel and Nous Portal (the makers of Hermes). Their
+          # providers may keep prompts and train on them, so never send them
+          # anything private. The list changes often
+          - name: free/nemotron-3.5-lightning
+            provider: openAI
+            params:
+              apiKey: $VERCEL_AI_GATEWAY_API_KEY
+              baseUrl: https://ai-gateway.vercel.sh/v1
+              model: nvidia/nemotron-3.5-lightning-free
+          - name: free/flint-1.1
+            provider: openAI
+            params:
+              apiKey: $VERCEL_AI_GATEWAY_API_KEY
+              baseUrl: https://ai-gateway.vercel.sh/v1
+              model: recursive/flint-v1.1
+          - name: free/beam
+            provider: openAI
+            params:
+              apiKey: $VERCEL_AI_GATEWAY_API_KEY
+              baseUrl: https://ai-gateway.vercel.sh/v1
+              model: reflection/beam-contributor
+          - name: free/glyph-cluster
+            provider: openAI
+            params:
+              apiKey: $VERCEL_AI_GATEWAY_API_KEY
+              baseUrl: https://ai-gateway.vercel.sh/v1
+              model: stealth/glyph-cluster
+          - name: free/solar-mini-4.5
+            provider: openAI
+            params:
+              apiKey: $NOUS_API_KEY
+              baseUrl: https://inference-api.nousresearch.com/v1
+              model: upstage/solar-mini-4-5:free
           # Embeddings (/v1/embeddings) for Obsidian's vault search. Does not
           # work now: the Ollama machine is gone and the GPU has no room for a
           # second model. A model on the CPU will replace it

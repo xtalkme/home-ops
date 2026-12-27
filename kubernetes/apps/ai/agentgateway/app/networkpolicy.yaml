@@ -3,7 +3,8 @@
 # The gateway holds the client keys and routes to the model and MCP servers,
 # so it accepts calls only from Hermes (LLM + MCP ports), Karakeep,
 # Immich's description job and envoy-internal (the LLM port, for Obsidian and
-# Home Assistant on the LAN), and connects only to those servers and HA-MCP
+# Home Assistant on the LAN), and connects only to those servers, HA-MCP and
+# two model providers on the internet (Vercel and Nous Portal)
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -61,6 +62,22 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
+          # Lookups go through Cilium's DNS proxy so the toFQDNs rule below
+          # learns the addresses of the model providers
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Model providers on the internet
+    - toFQDNs:
+        - matchName: ai-gateway.vercel.sh
+        - matchName: inference-api.nousresearch.com
+        # CoreDNS autopath already answers the first lookup, under these names
+        - matchName: ai-gateway.vercel.sh.ai.svc.cluster.local
+        - matchName: inference-api.nousresearch.com.ai.svc.cluster.local
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
     # llama.cpp in this namespace
     - toEndpoints:
         - matchLabels:
