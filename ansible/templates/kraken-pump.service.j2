@@ -1,0 +1,14 @@
+[Unit]
+Description=Set the NZXT Kraken pump to {{ pump_speed }}%
+# At the default 25% the CPU reached 92 C under full load, at 70% 63 C
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/liquidctl --match kraken set pump speed {{ pump_speed }}
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

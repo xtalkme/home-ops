@@ -2,7 +2,7 @@
 
 Run: python3 proxmox-cooling.py proxmox-cooling.json (then commit both files).
 The host metrics come from node exporter on the Proxmox host
-(proxmox/cooling.sh), the GPU metrics from hardware/nvidia-gpu-exporter: the
+(ansible/proxmox.yaml), the GPU metrics from hardware/nvidia-gpu-exporter: the
 card is passed through to a VM, so the host cannot read it.
 """
 
