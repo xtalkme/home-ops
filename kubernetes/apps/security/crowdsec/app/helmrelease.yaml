@@ -52,8 +52,15 @@ spec:
             secretKeyRef:
               name: crowdsec-secret
               key: bouncerKeyEnvoy
+        # Read by config.notifications below. Its own secret: a change to
+        # crowdsec-secret also restarts the bouncers and AppSec
+        - name: NTFY_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-ntfy
+              key: token
       podAnnotations:
-        secret.reloader.stakater.com/reload: crowdsec-secret,crowdsec-db-app
+        secret.reloader.stakater.com/reload: crowdsec-secret,crowdsec-db-app,crowdsec-ntfy
       persistentVolume:
         # Alerts, decisions and bouncer keys live in Postgres; the data folder
         # keeps only hub files, downloaded again on start
@@ -159,6 +166,72 @@ spec:
           user: crowdsec
           password: "$${DB_PASSWORD}"
           sslmode: require
+      # The image's default profiles (every detection bans for 4h) plus the
+      # notification. Community blocklist entries do not pass through here.
+      profiles.yaml: |
+        name: default_ip_remediation
+        filters:
+          - Alert.Remediation == true && Alert.GetScope() == "Ip"
+        decisions:
+          - type: ban
+            duration: 4h
+        notifications:
+          - ntfy
+        on_success: break
+        ---
+        name: default_range_remediation
+        filters:
+          - Alert.Remediation == true && Alert.GetScope() == "Range"
+        decisions:
+          - type: ban
+            duration: 4h
+        notifications:
+          - ntfy
+        on_success: break
+      # Posts new bans to the ntfy topic "security" (o11y/ntfy): the first at
+      # once, those in the 5 minutes after it together. group_threshold is
+      # needed for that, without it every ban is its own message. A button per
+      # address, at most the 3 that ntfy allows, opens the ingress dashboard on
+      # it. Request paths and user agents are left out: they are the attacker's
+      # own text. Most fields are pointers; trim reads them, toString would
+      # print their address.
+      notifications:
+        ntfy.yaml: |
+          type: http
+          name: ntfy
+          log_level: info
+          group_wait: 5m
+          group_threshold: 20
+          max_retry: 5
+          timeout: 10s
+          url: http://ntfy.o11y.svc.cluster.local:8080
+          method: POST
+          headers:
+            Authorization: "Bearer $${NTFY_TOKEN}"
+            Content-Type: application/json
+          format: |
+            {{- $lines := list }}{{ $ips := list }}
+            {{- range . }}
+            {{- $line := .Source.Value | trim }}
+            {{- if eq (.Source.Scope | trim) "Ip" }}{{ $ips = append $ips $line }}{{ end }}
+            {{- with .Source.Cn }}{{ $line = printf "%s (%s)" $line . }}{{ end }}
+            {{- $line = printf "%s: %s" $line (.Scenario | trimPrefix "crowdsecurity/") }}
+            {{- with .Decisions }}{{ $line = printf "%s, %s" $line ((index . 0).Duration | trim) }}{{ end }}
+            {{- with .Source.AsName }}{{ $line = printf "%s, %s" $line . }}{{ end }}
+            {{- $lines = append $lines $line }}
+            {{- end }}
+            {{- $ips = uniq $ips }}
+            {{- $actions := list }}
+            {{- range $i, $ip := $ips }}{{ if lt $i 3 }}
+            {{- $label := "Bekijk aanval" }}
+            {{- if gt (len $ips) 1 }}{{ $label = printf "Bekijk %s" $ip }}{{ end }}
+            {{- $url := printf "https://grafana.${SECRET_DOMAIN}/d/cloudflare-ingress?from=now-24h&to=now&var-client_ip=%s" (urlquery $ip) }}
+            {{- $actions = append $actions (dict "action" "view" "label" $label "url" $url) }}
+            {{- end }}{{ end }}
+            {{- $title := printf "%d bans" (len $lines) }}
+            {{- if eq (len $lines) 1 }}{{ $title = printf "IP geband: %s" ((index . 0).Source.Value | trim) }}{{ end }}
+            {{- $message := join "\n" $lines | trunc 3000 }}
+            {{- dict "topic" "security" "title" $title "message" $message "tags" (list "shield") "priority" 3 "actions" $actions | toJson }}
       parsers:
         s01-parse:
           # The hub's Envoy parser expects Envoy Gateway's default JSON fields.
