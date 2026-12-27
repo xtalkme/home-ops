@@ -1,4 +1,9 @@
 ---
+# The desktop VM itself: run its playbook on the desktop
+desktop:
+  hosts:
+    linux-desktop:
+      ansible_connection: local
 proxmox:
   hosts:
     pve:

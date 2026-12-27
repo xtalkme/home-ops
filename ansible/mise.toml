@@ -1,5 +1,5 @@
 # Settings of machines outside the cluster. OpenTofu (terraform/) manages the
-# VMs on Proxmox, Ansible the Proxmox host itself.
+# VMs on Proxmox, Ansible the Proxmox host itself and the desktop VM.
 [tools]
 "pipx:ansible-core" = "2.22.1"
 
@@ -10,3 +10,14 @@ run = "ansible-playbook proxmox.yaml --check --diff"
 [tasks.apply]
 description = "Apply the settings to the Proxmox host"
 run = "ansible-playbook proxmox.yaml --diff"
+
+# Runs as root on this machine, so sudo asks for the password
+[tasks.desktop-plan]
+description = "Show what Ansible would change on this desktop"
+interactive = true
+run = 'sudo "$(mise which ansible-playbook)" desktop.yaml --check --diff'
+
+[tasks.desktop-apply]
+description = "Apply the settings to this desktop"
+interactive = true
+run = 'sudo "$(mise which ansible-playbook)" desktop.yaml --diff'

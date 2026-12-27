@@ -72,14 +72,17 @@ spec:
               Above 85 °C for 5 minutes; full load normally gives 65 °C. Check the
               pump and the radiator fans.
         - alert: ProxmoxGpuHot
-          expr: nvidia_smi_temperature_gpu > 88
+          expr: >-
+            nvidia_smi_temperature_gpu * on (instance, uuid)
+            group_left (name) nvidia_smi_gpu_info > 88
           for: 5m
           labels:
             severity: warning
           annotations:
-            summary: The RTX 3080 Ti is {{ $value | humanize }} °C
+            summary: The {{ $labels.name }} is {{ $value | humanize }} °C
             description: >-
-              Above 88 °C for 5 minutes; full load normally gives 80 °C.
+              Above 88 °C for 5 minutes, in {{ $labels.instance }}. Under full load
+              the RTX 3080 Ti normally reaches 80 °C.
         - alert: ProxmoxCoolingMetricsMissing
           expr: >-
             up{job="proxmox"} == 1 unless on (instance)

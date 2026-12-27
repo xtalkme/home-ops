@@ -98,7 +98,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_temperature_gpu)",
+          "expr": "max(nvidia_smi_temperature_gpu{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": false,
           "instant": true
@@ -143,6 +143,66 @@
         "h": 4
       },
       "description": "Full load normally gives 80 \u00b0C."
+    },
+    {
+      "type": "stat",
+      "title": "RTX 2060",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nvidia_smi_temperature_gpu{instance=\"linux-desktop\"})",
+          "editorMode": "code",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 83
+              },
+              {
+                "color": "red",
+                "value": 88
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "description": "Empty while the desktop VM is off."
     },
     {
       "type": "stat",
@@ -195,9 +255,9 @@
           "calcs": ["lastNotNull"]
         }
       },
-      "id": 4,
+      "id": 5,
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 1,
         "w": 4,
         "h": 4
@@ -254,9 +314,9 @@
           "calcs": ["lastNotNull"]
         }
       },
-      "id": 5,
+      "id": 6,
       "gridPos": {
-        "x": 12,
+        "x": 16,
         "y": 1,
         "w": 4,
         "h": 4
@@ -314,73 +374,14 @@
           "calcs": ["lastNotNull"]
         }
       },
-      "id": 6,
-      "gridPos": {
-        "x": 16,
-        "y": 1,
-        "w": 4,
-        "h": 4
-      },
-      "description": "They follow the CPU temperature."
-    },
-    {
-      "type": "stat",
-      "title": "SSD",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(node_hwmon_temp_celsius{job=\"proxmox\", sensor=\"temp1\"} * on (instance, chip) group_left () node_hwmon_chip_names{job=\"proxmox\", chip_name=\"nvme\"})",
-          "editorMode": "code",
-          "range": false,
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 65
-              },
-              {
-                "color": "red",
-                "value": 75
-              }
-            ]
-          },
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": ["lastNotNull"]
-        }
-      },
       "id": 7,
       "gridPos": {
         "x": 20,
         "y": 1,
         "w": 4,
         "h": 4
-      }
+      },
+      "description": "They follow the CPU temperature."
     },
     {
       "type": "row",
@@ -421,7 +422,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_temperature_gpu)",
+          "expr": "max(nvidia_smi_temperature_gpu{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -433,11 +434,35 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "max(nvidia_smi_temperature_gpu{instance=\"linux-desktop\"})",
+          "editorMode": "code",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RTX 2060"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "max(node_hwmon_temp_celsius{job=\"proxmox\", sensor=\"temp1\"} * on (instance, chip) group_left () node_hwmon_chip_names{job=\"proxmox\", chip_name=\"x53\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
           "legendFormat": "Coolant"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(node_hwmon_temp_celsius{job=\"proxmox\", sensor=\"temp1\"} * on (instance, chip) group_left () node_hwmon_chip_names{job=\"proxmox\", chip_name=\"nvme\"})",
+          "editorMode": "code",
+          "range": true,
+          "instant": false,
+          "legendFormat": "SSD"
         }
       ],
       "fieldConfig": {
@@ -569,11 +594,23 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_utilization_gpu_ratio)",
+          "expr": "max(nvidia_smi_utilization_gpu_ratio{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
           "legendFormat": "RTX 3080 Ti"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nvidia_smi_utilization_gpu_ratio{instance=\"linux-desktop\"})",
+          "editorMode": "code",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RTX 2060"
         }
       ],
       "fieldConfig": {
@@ -602,13 +639,13 @@
       "gridPos": {
         "x": 0,
         "y": 14,
-        "w": 12,
+        "w": 8,
         "h": 8
       }
     },
     {
       "type": "timeseries",
-      "title": "RTX 3080 Ti fans",
+      "title": "GPU fans",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -620,11 +657,23 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_fan_speed_ratio)",
+          "expr": "max(nvidia_smi_fan_speed_ratio{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
-          "legendFormat": "Speed"
+          "legendFormat": "RTX 3080 Ti"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nvidia_smi_fan_speed_ratio{instance=\"linux-desktop\"})",
+          "editorMode": "code",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RTX 2060"
         }
       ],
       "fieldConfig": {
@@ -651,9 +700,71 @@
       },
       "id": 12,
       "gridPos": {
-        "x": 12,
+        "x": 8,
         "y": 14,
-        "w": 12,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "GPU power",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nvidia_smi_power_draw_watts{instance=\"k8s-gpu-0\"})",
+          "editorMode": "code",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RTX 3080 Ti"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nvidia_smi_power_draw_watts{instance=\"linux-desktop\"})",
+          "editorMode": "code",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RTX 2060"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["lastNotNull", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 13,
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 8,
         "h": 8
       }
     }

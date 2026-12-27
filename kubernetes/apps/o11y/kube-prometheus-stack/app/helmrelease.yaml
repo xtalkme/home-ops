@@ -42,6 +42,11 @@ spec:
             - receiver: "null"
               matchers:
                 - severity =~ "info|none"
+            # The desktop VM may be switched off
+            - receiver: "null"
+              matchers:
+                - alertname = "TargetDown"
+                - job = "nvidia-gpu-exporter-desktop"
             - receiver: ntfy-critical
               matchers:
                 - severity = "critical"

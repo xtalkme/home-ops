@@ -2,8 +2,9 @@
 
 Run: python3 gpu.py gpu.json (then commit both files).
 The GPU metrics come from hardware/nvidia-gpu-exporter, the model metrics from
-llama.cpp (ai/llama-cpp). Speeds divide tokens by the time spent on them, so
-idle time does not lower them.
+llama.cpp (ai/llama-cpp). Only the RTX 3080 Ti, which runs the model: the RTX
+2060 of the desktop is on the Proxmox cooling dashboard. Speeds divide tokens by
+the time spent on them, so idle time does not lower them.
 """
 
 import json
@@ -120,28 +121,28 @@ def speed(tokens, seconds):
 row("GPU now")
 stat(
     "GPU usage",
-    "max(nvidia_smi_utilization_gpu_ratio)",
+    'max(nvidia_smi_utilization_gpu_ratio{instance="k8s-gpu-0"})',
     "percentunit",
     decimals=0,
 )
 stat(
     "Memory used",
-    "max(nvidia_smi_memory_used_bytes / nvidia_smi_memory_total_bytes)",
+    'max(nvidia_smi_memory_used_bytes{instance="k8s-gpu-0"} / nvidia_smi_memory_total_bytes{instance="k8s-gpu-0"})',
     "percentunit",
     decimals=0,
     desc="The local model keeps almost all of the card's memory in use, also when idle.",
 )
 stat(
     "Temperature",
-    "max(nvidia_smi_temperature_gpu)",
+    'max(nvidia_smi_temperature_gpu{instance="k8s-gpu-0"})',
     "celsius",
     limits(80, 88),
 )
-stat("Fan", "max(nvidia_smi_fan_speed_ratio)", "percentunit", decimals=0)
-stat("Power", "sum(nvidia_smi_power_draw_watts)", "watt", decimals=0)
+stat("Fan", 'max(nvidia_smi_fan_speed_ratio{instance="k8s-gpu-0"})', "percentunit", decimals=0)
+stat("Power", 'sum(nvidia_smi_power_draw_watts{instance="k8s-gpu-0"})', "watt", decimals=0)
 stat(
     "Energy, last 24 hours",
-    "sum(avg_over_time(nvidia_smi_power_draw_watts[24h])) * 24 / 1000",
+    'sum(avg_over_time(nvidia_smi_power_draw_watts{instance="k8s-gpu-0"}[24h])) * 24 / 1000',
     "kwatth",
     decimals=1,
     desc="Average power of the card times 24 hours. Too rough until a full day is measured.",
@@ -151,8 +152,8 @@ row("GPU")
 timeseries(
     "Usage",
     [
-        ("GPU", "max(nvidia_smi_utilization_gpu_ratio)"),
-        ("Memory bus", "max(nvidia_smi_utilization_memory_ratio)"),
+        ("GPU", 'max(nvidia_smi_utilization_gpu_ratio{instance="k8s-gpu-0"})'),
+        ("Memory bus", 'max(nvidia_smi_utilization_memory_ratio{instance="k8s-gpu-0"})'),
     ],
     "percentunit",
     top=1,
@@ -160,17 +161,17 @@ timeseries(
 timeseries(
     "Memory",
     [
-        ("Used", "sum(nvidia_smi_memory_used_bytes)"),
-        ("Total", "sum(nvidia_smi_memory_total_bytes)"),
+        ("Used", 'sum(nvidia_smi_memory_used_bytes{instance="k8s-gpu-0"})'),
+        ("Total", 'sum(nvidia_smi_memory_total_bytes{instance="k8s-gpu-0"})'),
     ],
     "bytes",
 )
-timeseries("Temperature", [("GPU", "max(nvidia_smi_temperature_gpu)")], "celsius", w=8)
+timeseries("Temperature", [("GPU", 'max(nvidia_smi_temperature_gpu{instance="k8s-gpu-0"})')], "celsius", w=8)
 timeseries(
     "Power",
     [
-        ("Draw", "sum(nvidia_smi_power_draw_watts)"),
-        ("Limit", "sum(nvidia_smi_enforced_power_limit_watts)"),
+        ("Draw", 'sum(nvidia_smi_power_draw_watts{instance="k8s-gpu-0"})'),
+        ("Limit", 'sum(nvidia_smi_enforced_power_limit_watts{instance="k8s-gpu-0"})'),
     ],
     "watt",
     w=8,
@@ -178,8 +179,8 @@ timeseries(
 timeseries(
     "PCIe traffic",
     [
-        ("To the card", "sum(nvidia_smi_pcie_throughput_rx_bytes_per_second)"),
-        ("From the card", "sum(nvidia_smi_pcie_throughput_tx_bytes_per_second)"),
+        ("To the card", 'sum(nvidia_smi_pcie_throughput_rx_bytes_per_second{instance="k8s-gpu-0"})'),
+        ("From the card", 'sum(nvidia_smi_pcie_throughput_tx_bytes_per_second{instance="k8s-gpu-0"})'),
     ],
     "Bps",
     w=8,
