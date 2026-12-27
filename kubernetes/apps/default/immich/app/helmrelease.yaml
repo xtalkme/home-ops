@@ -98,11 +98,11 @@ spec:
                 gpu.intel.com/i915: 1
             securityContext: *securityContext
       machine-learning:
-        # Smart search, faces and OCR on the Intel iGPU (OpenVINO), one replica
-        # per control-plane node. The Service spreads the connections; Immich
-        # itself doesn't balance
+        # Smart search, faces and OCR on the Intel iGPU (OpenVINO). One replica
+        # is enough for searches and new photos; for a large job, see
+        # ../README.md
         type: statefulset
-        replicas: 3
+        replicas: 1
         strategy: RollingUpdate
         statefulset:
           podManagementPolicy: Parallel
