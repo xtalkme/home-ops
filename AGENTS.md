@@ -30,6 +30,7 @@ This file is the canonical, agent-independent source of repository policy. Essen
 - Talos templates intentionally contain `op://` references resolved at runtime through `op inject`. Docker-host and Ansible workflows also use 1Password; follow their existing mechanisms rather than requiring Kubernetes External Secrets outside Kubernetes.
 - Local template rendering can resolve real credentials. Do not include resolved output in logs, responses, or committed files.
 - Treat persistent-volume changes, CloudNativePG bootstrap/recovery and object-store settings, backup policies, resource renames, and Flux `prune`/`suspend` changes as potential data-loss or availability risks. Inspect affected consumers and rendered changes before recommending them.
+- Give every app-template volume `retain: true` and every CloudNativePG `Cluster` the annotation `kustomize.toolkit.fluxcd.io/prune: disabled`, so removing an app never deletes its data. Deleting the volume is then a separate, deliberate step.
 - CloudNativePG components live under `kubernetes/components/cnpg/`. Read the existing cluster configuration and `just k8s seed-cnpg` recipe before changing bootstrap behavior; do not replace recovery with `initdb` as a generic fix.
 - Repository edits do not authorize live infrastructure changes. Do not apply, reconcile, upgrade, delete, reset, or seed infrastructure unless the user explicitly requests that operation.
 

@@ -76,6 +76,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 2Gi
+        retain: true
         globalMounts:
           - path: /data
       talosconfig:

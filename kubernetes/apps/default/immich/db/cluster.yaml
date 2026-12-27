@@ -8,6 +8,9 @@ apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: immich-db
+  annotations:
+    # Flux never deletes the database; its volume would go with it
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   instances: 1
   # A single-instance primary PDB allows 0 disruptions, which blocks every

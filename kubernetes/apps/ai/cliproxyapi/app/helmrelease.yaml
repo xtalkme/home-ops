@@ -80,6 +80,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 1Gi
+        retain: true
         globalMounts:
           - path: /data/.cli-proxy-api
       # Holds the Anthropic API key, so the whole config is in the secret

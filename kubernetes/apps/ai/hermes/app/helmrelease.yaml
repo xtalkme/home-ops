@@ -183,6 +183,7 @@ spec:
         storageClass: ceph-block
         accessMode: ReadWriteOnce
         size: 10Gi
+        retain: true
         globalMounts:
           - path: /opt/data
       config:
