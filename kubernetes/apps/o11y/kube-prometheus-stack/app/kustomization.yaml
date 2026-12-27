@@ -5,6 +5,7 @@ resources:
   - ./secret.sops.yaml
   - ./alertmanager-ntfy.sops.yaml
   - ./helmrelease.yaml
+  - ./proxmox.yaml
 configMapGenerator:
   # Public half of the key that signed the token of ai/grafana-mcp
   - name: grafana-jwt
@@ -51,6 +52,15 @@ configMapGenerator:
   - name: gpu-dashboard
     files:
       - ./dashboards/gpu.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+  # Proxmox cooling: CPU, GPU and coolant temperature, fans and pump (Prometheus)
+  - name: proxmox-cooling-dashboard
+    files:
+      - ./dashboards/proxmox-cooling.json
     options:
       labels:
         grafana_dashboard: "1"

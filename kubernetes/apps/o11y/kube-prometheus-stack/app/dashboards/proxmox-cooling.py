@@ -1,0 +1,179 @@
+"""Generate proxmox-cooling.json, the Proxmox cooling Grafana dashboard.
+
+Run: python3 proxmox-cooling.py proxmox-cooling.json (then commit both files).
+The host metrics come from node exporter on the Proxmox host
+(proxmox/cooling.sh), the GPU metrics from hardware/nvidia-gpu-exporter: the
+card is passed through to a VM, so the host cannot read it.
+"""
+
+import json
+import sys
+
+PROM = {"type": "prometheus", "uid": "prometheus"}
+BLUE = [{"color": "blue", "value": None}]
+
+panels = []
+state = {"x": 0, "y": 0, "id": 0}
+
+
+def place(p, w, h, desc=None):
+    state["id"] += 1
+    p["id"] = state["id"]
+    p["gridPos"] = {"x": state["x"], "y": state["y"], "w": w, "h": h}
+    if desc:
+        p["description"] = desc
+    panels.append(p)
+    state["x"] += w
+    if state["x"] >= 24:
+        state["x"], state["y"] = 0, state["y"] + h
+
+
+def row(title):
+    state["x"] = 0
+    place({"type": "row", "title": title, "collapsed": False, "panels": []}, 24, 1)
+
+
+def prom(expr, legend=None, ref="A", instant=False):
+    t = {
+        "refId": ref,
+        "datasource": PROM,
+        "expr": expr,
+        "editorMode": "code",
+        "range": not instant,
+        "instant": instant,
+    }
+    if legend:
+        t["legendFormat"] = legend
+    return t
+
+
+def limits(orange, red):
+    return [
+        {"color": "green", "value": None},
+        {"color": "orange", "value": orange},
+        {"color": "red", "value": red},
+    ]
+
+
+def stat(title, expr, unit="none", steps=None, decimals=None, desc=None):
+    defaults = {
+        "unit": unit,
+        "thresholds": {"mode": "absolute", "steps": steps or BLUE},
+    }
+    if decimals is not None:
+        defaults["decimals"] = decimals
+    place(
+        {
+            "type": "stat",
+            "title": title,
+            "datasource": PROM,
+            "targets": [prom(expr, instant=True)],
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "reduceOptions": {"calcs": ["lastNotNull"]},
+            },
+        },
+        4,
+        4,
+        desc,
+    )
+
+
+def timeseries(title, series, unit, top=None, w=12, desc=None):
+    defaults = {"unit": unit, "min": 0, "custom": {"fillOpacity": 10}}
+    if top is not None:
+        defaults["max"] = top
+    place(
+        {
+            "type": "timeseries",
+            "title": title,
+            "datasource": PROM,
+            "targets": [
+                prom(expr, legend, ref=chr(65 + i))
+                for i, (legend, expr) in enumerate(series)
+            ],
+            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "calcs": ["lastNotNull", "mean", "max"],
+                },
+                "tooltip": {"mode": "multi", "sort": "desc"},
+            },
+        },
+        w,
+        8,
+        desc,
+    )
+
+
+def rpm(chip, sensor):
+    return (
+        f'max(node_hwmon_fan_rpm{{job="proxmox", sensor="{sensor}"}} * on (instance, chip)'
+        f' group_left () node_hwmon_chip_names{{job="proxmox", chip_name="{chip}"}})'
+    )
+
+
+def temp(chip, sensor="temp1"):
+    return (
+        f'max(node_hwmon_temp_celsius{{job="proxmox", sensor="{sensor}"}} * on (instance, chip)'
+        f' group_left () node_hwmon_chip_names{{job="proxmox", chip_name="{chip}"}})'
+    )
+
+
+def at_least(orange, green):
+    return [
+        {"color": "red", "value": None},
+        {"color": "orange", "value": orange},
+        {"color": "green", "value": green},
+    ]
+
+
+CPU = temp("coretemp")
+COOLANT = temp("x53")
+PUMP = rpm("x53", "fan1")
+RADIATOR = rpm("nct6687", "fan1")
+CASE = rpm("nct6687", "fan3")
+GPU = "max(nvidia_smi_temperature_gpu)"
+LOAD = '1 - avg(rate(node_cpu_seconds_total{job="proxmox", mode="idle"}[$__rate_interval]))'
+
+row("Now")
+stat("CPU", CPU, "celsius", limits(75, 85), 0, "Full load normally gives 65 °C.")
+stat("RTX 3080 Ti", GPU, "celsius", limits(83, 88), 0, "Full load normally gives 80 °C.")
+stat("Coolant", COOLANT, "celsius", limits(40, 50), 1)
+stat("Pump", PUMP, "rotrpm", at_least(500, 1500), 0, "Set to 70%, about 2050 rpm.")
+stat("Radiator fans", RADIATOR, "rotrpm", at_least(300, 600), 0, "They follow the CPU temperature.")
+stat("SSD", temp("nvme"), "celsius", limits(65, 75), 0)
+
+row("History")
+timeseries("Temperature", [("CPU", CPU), ("RTX 3080 Ti", GPU), ("Coolant", COOLANT)], "celsius")
+timeseries(
+    "Fans and pump",
+    [("Pump", PUMP), ("Radiator fans", RADIATOR), ("Case fan", CASE)],
+    "rotrpm",
+)
+timeseries(
+    "Load",
+    [("CPU", LOAD), ("RTX 3080 Ti", "max(nvidia_smi_utilization_gpu_ratio)")],
+    "percentunit",
+    top=1,
+)
+timeseries("RTX 3080 Ti fans", [("Speed", "max(nvidia_smi_fan_speed_ratio)")], "percentunit", top=1)
+
+dash = {
+    "title": "Proxmox cooling",
+    "uid": "proxmox-cooling",
+    "tags": ["proxmox", "gpu"],
+    "timezone": "browser",
+    "editable": True,
+    "schemaVersion": 41,
+    "time": {"from": "now-1h", "to": "now"},
+    "refresh": "30s",
+    "panels": panels,
+    "templating": {"list": []},
+}
+with open(sys.argv[1], "w") as f:
+    f.write(json.dumps(dash, indent=2) + "\n")
