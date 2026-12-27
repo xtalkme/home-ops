@@ -1,0 +1,95 @@
+---
+# The Proxmox host runs node exporter outside the cluster (proxmox/cooling.sh).
+# Its own job name keeps it out of the node-exporter rules and dashboards.
+# Dashboard: Grafana "Proxmox cooling". TargetDown covers an unreachable host.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: proxmox
+spec:
+  scrapeInterval: 30s
+  staticConfigs:
+    - labels:
+        instance: pve
+        job: proxmox
+      targets:
+        - 10.42.15.11:9100
+---
+# Normal values (December 2026): pump 2050 rpm, radiator fans 730 rpm idle and
+# 1550 rpm under full load, CPU 65 C and GPU 80 C under full load
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: proxmox-cooling
+spec:
+  groups:
+    - name: proxmox-cooling
+      rules:
+        - alert: ProxmoxPumpStopped
+          expr: >-
+            node_hwmon_fan_rpm{job="proxmox", sensor="fan1"} * on (instance, chip)
+            group_left () node_hwmon_chip_names{job="proxmox", chip_name="x53"} < 500
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: The CPU pump of the Proxmox host has almost stopped
+            description: >-
+              The Kraken pump runs at {{ $value | humanize }} rpm, normally about
+              2050. Shut the host down if the CPU gets hot.
+        - alert: ProxmoxPumpSlow
+          expr: >-
+            node_hwmon_fan_rpm{job="proxmox", sensor="fan1"} * on (instance, chip)
+            group_left () node_hwmon_chip_names{job="proxmox", chip_name="x53"} < 1500
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: The CPU pump of the Proxmox host is slow
+            description: >-
+              The Kraken pump runs at {{ $value | humanize }} rpm, normally about
+              2050. The CPU overheats under load. Check on the host: systemctl
+              status kraken-pump.
+        - alert: ProxmoxRadiatorFansStopped
+          expr: >-
+            node_hwmon_fan_rpm{job="proxmox", sensor="fan1"} * on (instance, chip)
+            group_left () node_hwmon_chip_names{job="proxmox", chip_name="nct6687"} < 300
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: The radiator fans of the Proxmox host have almost stopped
+            description: >-
+              CPU_FAN1 reports {{ $value | humanize }} rpm, normally at least 700.
+        - alert: ProxmoxCpuHot
+          expr: node_hwmon_temp_celsius{job="proxmox", chip="platform_coretemp_0", sensor="temp1"} > 85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: The CPU of the Proxmox host is {{ $value | humanize }} °C
+            description: >-
+              Above 85 °C for 5 minutes; full load normally gives 65 °C. Check the
+              pump and the radiator fans.
+        - alert: ProxmoxGpuHot
+          expr: nvidia_smi_temperature_gpu > 88
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: The RTX 3080 Ti is {{ $value | humanize }} °C
+            description: >-
+              Above 88 °C for 5 minutes; full load normally gives 80 °C.
+        - alert: ProxmoxCoolingMetricsMissing
+          expr: >-
+            up{job="proxmox"} == 1 unless on (instance)
+            (node_hwmon_chip_names{job="proxmox", chip_name="x53"} and on (instance)
+            node_hwmon_chip_names{job="proxmox", chip_name="nct6687"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: The Proxmox host does not report its pump or fans
+            description: >-
+              The other cooling alerts cannot fire. Check on the host: lsmod |
+              grep -E "nct6683|nzxt".
