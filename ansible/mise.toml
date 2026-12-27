@@ -1,0 +1,12 @@
+# Settings of machines outside the cluster. OpenTofu (terraform/) manages the
+# VMs on Proxmox, Ansible the Proxmox host itself.
+[tools]
+"pipx:ansible-core" = "2.22.1"
+
+[tasks.plan]
+description = "Show what Ansible would change on the Proxmox host"
+run = "ansible-playbook proxmox.yaml --check --diff"
+
+[tasks.apply]
+description = "Apply the settings to the Proxmox host"
+run = "ansible-playbook proxmox.yaml --diff"

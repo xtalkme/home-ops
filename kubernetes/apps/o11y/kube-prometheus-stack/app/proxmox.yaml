@@ -1,5 +1,5 @@
 ---
-# The Proxmox host runs node exporter outside the cluster (proxmox/cooling.sh).
+# The Proxmox host runs node exporter outside the cluster (ansible/proxmox.yaml).
 # Its own job name keeps it out of the node-exporter rules and dashboards.
 # Dashboard: Grafana "Proxmox cooling". TargetDown covers an unreachable host.
 apiVersion: monitoring.coreos.com/v1alpha1

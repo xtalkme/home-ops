@@ -1,0 +1,80 @@
+---
+# Cooling and sensors of the Proxmox host (MSI MEG Z690 UNIFY, i7-12700K, NZXT
+# Kraken X53).
+#
+# Not in here, because it is in the hardware:
+# - The radiator fans are on CPU_FAN1, so the mainboard follows the CPU
+#   temperature. The Kraken's speed wire is on PUMP_FAN1. The other way round,
+#   the fans always run at 100%.
+# - The BIOS fan settings are the defaults (BIOS 1.E0).
+- name: Proxmox host
+  hosts: proxmox
+  gather_facts: false
+  vars:
+    # Percent. By default the pump runs at 25%, and the CPU reached 92 C within
+    # 10 seconds of full load. At 70% it stays at 65 C (measured 2026-12-27)
+    pump_speed: 70
+  tasks:
+    - name: Install the packages
+      ansible.builtin.apt:
+        name:
+          - liquidctl
+          - prometheus-node-exporter
+        install_recommends: false
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Pump speed service
+      ansible.builtin.template:
+        src: kraken-pump.service.j2
+        dest: /etc/systemd/system/kraken-pump.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart kraken-pump
+
+    # Fan speeds of the mainboard. The driver can only read them on this board
+    - name: Load the fan speed driver at boot
+      ansible.builtin.copy:
+        content: |
+          # Fan speeds of the MSI mainboard, read only (for node exporter)
+          nct6683
+        dest: /etc/modules-load.d/nct6683.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Load kernel modules
+
+    # Metrics for Prometheus (o11y/kube-prometheus-stack/app/proxmox.yaml)
+    - name: Node exporter listens on the LAN address only
+      ansible.builtin.lineinfile:
+        path: /etc/default/prometheus-node-exporter
+        regexp: ^ARGS=
+        line: ARGS="--web.listen-address={{ ansible_host }}:9100"
+      notify: Restart node exporter
+
+    - name: Start the services now and at boot
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+      loop:
+        - kraken-pump.service
+        - prometheus-node-exporter.service
+
+  handlers:
+    - name: Restart kraken-pump
+      ansible.builtin.systemd_service:
+        name: kraken-pump.service
+        state: restarted
+
+    - name: Load kernel modules
+      ansible.builtin.systemd_service:
+        name: systemd-modules-load.service
+        state: restarted
+
+    - name: Restart node exporter
+      ansible.builtin.systemd_service:
+        name: prometheus-node-exporter.service
+        state: restarted

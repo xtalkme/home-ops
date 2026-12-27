@@ -1,0 +1,6 @@
+---
+proxmox:
+  hosts:
+    pve:
+      ansible_host: 10.42.15.11
+      ansible_user: root
