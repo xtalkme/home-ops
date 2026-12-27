@@ -1,6 +1,6 @@
 # ntfy
 
-Push notifications to the phone. Alertmanager (kube-prometheus-stack) posts every alert to the topic `alerts`, Flux posts updates to `updates`; the ntfy app subscribes to both.
+Push notifications to the phone. Alertmanager (kube-prometheus-stack) posts every alert to the topic `alerts`, Flux posts updates to `updates`, CrowdSec posts bans to `security`; the ntfy app subscribes to all three.
 
 - **URL:** `https://ntfy.<domain>`, on envoy-internal and envoy-external (outside the LAN too), with CrowdSec bans through `app/securitypolicy.yaml`.
 - **Private:** `auth-default-access: deny-all`, no sign-up. Nothing works without a login or token.
@@ -8,6 +8,7 @@ Push notifications to the phone. Alertmanager (kube-prometheus-stack) posts ever
     - `stefan`: read-write on every topic, for the app and the web app.
     - `alertmanager`: write-only on `alerts`, through a token. The same token is in `kube-prometheus-stack/app/alertmanager-ntfy.sops.yaml`.
     - `flux`: write-only on `updates`, through a token. The same token is in `flux-system/flux-operator/instance/notifications.sops.yaml`.
+    - `crowdsec`: write-only on `security`, through a token. The same token is in `security/crowdsec/app/ntfy.sops.yaml`.
 - **iPhone:** Apple push needs `upstream-base-url: https://ntfy.sh`. Per message only its ID and a SHA-256 hash of the topic URL go to ntfy.sh; the app then fetches the message from this server with its login. The CNP allows ntfy.sh on 443 and nothing else outside the cluster.
 - **Storage:** `/var/lib/ntfy` (1Gi `ceph-block`): the message cache (12 hours) and the auth database, rebuilt from the config on every start. No backup needed.
 - **Metrics:** port 9090, ServiceMonitor.
@@ -16,7 +17,7 @@ Push notifications to the phone. Alertmanager (kube-prometheus-stack) posts ever
 
 1. Install the ntfy app.
 2. Settings → Users → add `https://ntfy.<domain>` with user `stefan` and the password.
-3. Subscribe to the topics `alerts` and `updates` on server `https://ntfy.<domain>` (not ntfy.sh).
+3. Subscribe to the topics `alerts`, `updates` and `security` on server `https://ntfy.<domain>` (not ntfy.sh).
 
 ## Alerts
 
@@ -42,6 +43,16 @@ Flux's notification-controller posts to `updates` (`flux-system/flux-operator/in
 - **App updated** or **update failed** (priority high), for every HelmRelease, whatever caused the update.
 
 `app/resources/flux.yml` turns Flux's JSON into the message. A HelmRelease in a new namespace needs an extra entry under `eventSources`.
+
+## Security
+
+CrowdSec posts every IP or range that this cluster bans to `security`: the first at once, those in the 5 minutes after it together in one message (`profiles.yaml` and `notifications` in `security/crowdsec/app/helmrelease.yaml`). Community blocklist entries are not sent. A button per IP opens the Grafana ingress dashboard filtered on it; Grafana is only reachable on the LAN or through the VPN.
+
+Test with a ban on an address reserved for documentation:
+
+```sh
+kubectl -n security exec deploy/crowdsec-lapi -- cscli decisions add --ip 203.0.113.7 --duration 10m --reason test
+```
 
 ## Credentials
 
