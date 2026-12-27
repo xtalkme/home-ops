@@ -38,7 +38,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_utilization_gpu_ratio)",
+          "expr": "max(nvidia_smi_utilization_gpu_ratio{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": false,
           "instant": true
@@ -89,7 +89,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_memory_used_bytes / nvidia_smi_memory_total_bytes)",
+          "expr": "max(nvidia_smi_memory_used_bytes{instance=\"k8s-gpu-0\"} / nvidia_smi_memory_total_bytes{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": false,
           "instant": true
@@ -141,7 +141,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_temperature_gpu)",
+          "expr": "max(nvidia_smi_temperature_gpu{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": false,
           "instant": true
@@ -199,7 +199,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_fan_speed_ratio)",
+          "expr": "max(nvidia_smi_fan_speed_ratio{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": false,
           "instant": true
@@ -250,7 +250,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(nvidia_smi_power_draw_watts)",
+          "expr": "sum(nvidia_smi_power_draw_watts{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": false,
           "instant": true
@@ -301,7 +301,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(avg_over_time(nvidia_smi_power_draw_watts[24h])) * 24 / 1000",
+          "expr": "sum(avg_over_time(nvidia_smi_power_draw_watts{instance=\"k8s-gpu-0\"}[24h])) * 24 / 1000",
           "editorMode": "code",
           "range": false,
           "instant": true
@@ -366,7 +366,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_utilization_gpu_ratio)",
+          "expr": "max(nvidia_smi_utilization_gpu_ratio{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -378,7 +378,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_utilization_memory_ratio)",
+          "expr": "max(nvidia_smi_utilization_memory_ratio{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -429,7 +429,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(nvidia_smi_memory_used_bytes)",
+          "expr": "sum(nvidia_smi_memory_used_bytes{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -441,7 +441,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(nvidia_smi_memory_total_bytes)",
+          "expr": "sum(nvidia_smi_memory_total_bytes{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -491,7 +491,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_temperature_gpu)",
+          "expr": "max(nvidia_smi_temperature_gpu{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -541,7 +541,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(nvidia_smi_power_draw_watts)",
+          "expr": "sum(nvidia_smi_power_draw_watts{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -553,7 +553,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(nvidia_smi_enforced_power_limit_watts)",
+          "expr": "sum(nvidia_smi_enforced_power_limit_watts{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -603,7 +603,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(nvidia_smi_pcie_throughput_rx_bytes_per_second)",
+          "expr": "sum(nvidia_smi_pcie_throughput_rx_bytes_per_second{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -615,7 +615,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(nvidia_smi_pcie_throughput_tx_bytes_per_second)",
+          "expr": "sum(nvidia_smi_pcie_throughput_tx_bytes_per_second{instance=\"k8s-gpu-0\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,

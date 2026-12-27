@@ -1,0 +1,45 @@
+---
+# The desktop VM on Proxmox. It has the RTX 2060, which only this VM can read.
+# Prometheus scrapes it (hardware/nvidia-gpu-exporter/app/desktop.yaml).
+- name: Desktop VM
+  hosts: desktop
+  gather_facts: false
+  vars:
+    # Same version as the exporter in the cluster
+    exporter_version: 2.2.0
+    exporter_checksum: sha256:46ab8b384f447e48fc9ce6a1c5d797b35e76efe78928c1afe8843985cd3680cc
+    exporter_deb: /var/cache/nvidia-gpu-exporter_{{ exporter_version }}.deb
+    lan: 10.42.15.0/24
+  tasks:
+    # Before the exporter, which listens on every address
+    - name: Open the exporter port for the LAN only
+      ansible.builtin.command:
+        cmd: ufw allow from {{ lan }} to any port 9835 proto tcp comment "GPU metrics"
+      register: ufw
+      changed_when: "'existing' not in ufw.stdout"
+      environment:
+        LC_ALL: C
+
+    - name: Download the GPU exporter
+      ansible.builtin.get_url:
+        url: https://github.com/utkuozdemir/nvidia_gpu_exporter/releases/download/v{{ exporter_version }}/nvidia-gpu-exporter_{{ exporter_version }}_linux_amd64.deb
+        checksum: "{{ exporter_checksum }}"
+        dest: "{{ exporter_deb }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: deb
+
+    # The package creates its own user and service. A dry run cannot read a
+    # package that is not downloaded yet
+    - name: Install the GPU exporter
+      ansible.builtin.apt:
+        deb: "{{ exporter_deb }}"
+      when: not (ansible_check_mode and deb is changed)
+
+    - name: Start the GPU exporter now and at boot
+      ansible.builtin.systemd_service:
+        name: nvidia_gpu_exporter.service
+        enabled: true
+        state: started
+      when: not (ansible_check_mode and deb is changed)
