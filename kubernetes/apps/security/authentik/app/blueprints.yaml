@@ -770,6 +770,12 @@ data:
           identifiers:
             name: home-ops - Webtop
           required: true
+      # Creates the household member (HASS_USER_USERNAME)
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: home-ops - Home Assistant
+          required: true
       - model: authentik_providers_oauth2.oauth2provider
         id: paperless-provider
         identifiers:
@@ -808,13 +814,28 @@ data:
           users:
             - !Find [authentik_core.user, [username, stefan]]
             - !Find [authentik_core.user, [username, stefan.home]]
-      # Without a binding every user may use the app; this limits it to the group
+      # Normal Paperless users: the household member. Paperless gives this group
+      # its rights (see the Paperless README)
+      - model: authentik_core.group
+        id: paperless-users
+        identifiers:
+          name: paperless-users
+        attrs:
+          users:
+            - !Find [authentik_core.user, [username, !Env HASS_USER_USERNAME]]
+      # Without a binding every user may use the app; these limit it to the two groups
       - model: authentik_policies.policybinding
         identifiers:
           target: !KeyOf paperless-app
           group: !KeyOf paperless-admins
         attrs:
           order: 0
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf paperless-app
+          group: !KeyOf paperless-users
+        attrs:
+          order: 1
 
   # OIDC client for Karakeep (NextAuth "custom" provider). Members of
   # karakeep-users may sign in; Karakeep creates the account on the first
@@ -989,6 +1010,12 @@ data:
           identifiers:
             name: home-ops - Webtop
           required: true
+      # Creates the household member (HASS_USER_USERNAME)
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: home-ops - Home Assistant
+          required: true
       - model: authentik_providers_oauth2.oauth2provider
         id: scanservjs-provider
         identifiers:
@@ -1029,6 +1056,7 @@ data:
           users:
             - !Find [authentik_core.user, [username, stefan]]
             - !Find [authentik_core.user, [username, stefan.home]]
+            - !Find [authentik_core.user, [username, !Env HASS_USER_USERNAME]]
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
         identifiers:

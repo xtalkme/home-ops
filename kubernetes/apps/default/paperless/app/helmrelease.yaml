@@ -15,6 +15,7 @@ spec:
     controllers:
       paperless:
         annotations:
+          configmap.reloader.stakater.com/reload: paperless-bootstrap
           secret.reloader.stakater.com/reload: paperless-secret,paperless-db-app
         # data and media are RWO volumes
         strategy: Recreate
@@ -118,6 +119,7 @@ spec:
               PAPERLESS_SOCIAL_AUTO_SIGNUP: "true"
               # Authentik's profile scope sends the groups claim. Members of
               # paperless-admins become superuser; checked again at every login.
+              # paperless-users gets its rights from resources/permissions.py.
               PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS: "true"
               PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP: paperless-admins
               PAPERLESS_DISABLE_REGULAR_LOGIN: "true"
@@ -218,6 +220,20 @@ spec:
               - identifier: paperless
                 port: *port
     persistence:
+      # Rights of the group paperless-users, applied at every start. Mounted as
+      # single files: the image refuses a hook directory with symlinks
+      bootstrap:
+        type: configMap
+        name: paperless-bootstrap
+        advancedMounts:
+          paperless:
+            app:
+              - path: /custom-cont-init.d/permissions.sh
+                subPath: permissions.sh
+                readOnly: true
+              - path: /etc/paperless-bootstrap/permissions.py
+                subPath: permissions.py
+                readOnly: true
       # Search index, classifier, thumbnails
       data:
         type: persistentVolumeClaim
