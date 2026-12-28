@@ -7,9 +7,20 @@
 
 ## Login
 
-- **Authentik** (OIDC), and nothing else on the login page. Only members of the Authentik group `paperless-admins` (`stefan`, `stefan.home`) may sign in. They become Paperless superusers; this is checked again at every login.
+- **Authentik** (OIDC), and nothing else on the login page. Only members of two Authentik groups may sign in; membership is checked again at every login:
+    - `paperless-admins` (`stefan`, `stefan.home`) become Paperless superusers;
+    - `paperless-users` (the household member from `HASS_USER_USERNAME`) get the rights under [Rights](#rights).
 - **Break-glass:** local superuser `admin`, at `https://paperless.<domain>/admin/`. Its password is `PAPERLESS_ADMIN_PASSWORD` in `app/secret.sops.yaml` (`sops -d` from the repo).
 - **Mobile apps:** create an API token under your profile in Paperless and sign in to the app with that.
+
+## Rights
+
+One shared archive. `app/resources/permissions.py` applies this at every start, so change it there and not in the web UI:
+
+- **`paperless-users`** may view, add, edit and delete documents, tags, correspondents and the like. They can't manage users, workflows, mail accounts or application settings.
+- **New documents** are shared with that group by the workflow _Delen met paperless-users_, whoever uploads them.
+- **Private document:** remove the group from its permissions in Paperless. The script does not touch existing documents.
+- **Check:** `kubectl -n default logs deploy/paperless | grep -A3 permissions.sh` shows `Rights of paperless-users applied`.
 
 ## Backups
 

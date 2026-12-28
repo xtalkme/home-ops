@@ -4,3 +4,13 @@ kind: Kustomization
 resources:
   - ./secret.sops.yaml
   - ./helmrelease.yaml
+# Fixed name (Reloader restarts Paperless when it changes)
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+configMapGenerator:
+  - name: paperless-bootstrap
+    files:
+      - ./resources/permissions.py
+      - ./resources/permissions.sh
