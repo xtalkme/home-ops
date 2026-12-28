@@ -1,12 +1,55 @@
 // Read once at start. /etc/scanservjs/config.default.js in the image lists the
 // options.
+const { AsyncLocalStorage } = require('async_hooks');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 
 const WORK = '/tmp/scanservjs';
 const PDF = 'PDF (JPG | @:pipeline.high-quality)';
-const token = process.env.PAPERLESS_TOKEN;
+
+// Paperless token per Authentik user (lower case)
+const TOKENS = {
+  stefan: process.env.PAPERLESS_TOKEN,
+  'stefan.home': process.env.PAPERLESS_TOKEN,
+  ylona: process.env.PAPERLESS_TOKEN_YLONA,
+};
+const enabled = Object.values(TOKENS).some(Boolean);
+
+// The app gives an action only the file, not the request. So this remembers the
+// user of each request; everything the request starts, can look it up.
+const currentUser = new AsyncLocalStorage();
+const { emit } = http.Server.prototype;
+http.Server.prototype.emit = function (event, ...args) {
+  return event === 'request'
+    ? currentUser.run(userOf(args[0]), () => emit.call(this, event, ...args))
+    : emit.call(this, event, ...args);
+};
+
+// Envoy replaces the Authorization header with the user's Authentik access
+// token (forwardAccessToken in securitypolicy.yaml), and only Envoy reaches
+// this app (networkpolicy.yaml). So its signature is not checked again here.
+function userOf(req) {
+  try {
+    const [, payload] = req.headers.authorization.match(/^Bearer [^.]+\.([^.]+)\.[^.]+$/);
+    return JSON.parse(Buffer.from(payload, 'base64url')).preferred_username;
+  } catch {
+    return undefined;
+  }
+}
+
+function tokenOfUser() {
+  const user = currentUser.getStore();
+  if (typeof user !== 'string') {
+    throw new Error('Niet naar Paperless gestuurd: onbekend wie er is ingelogd');
+  }
+  const name = user.toLowerCase();
+  const token = Object.hasOwn(TOKENS, name) && TOKENS[name];
+  if (!token) {
+    throw new Error(`Niet naar Paperless gestuurd: geen Paperless-token ingesteld voor ${user}`);
+  }
+  return token;
+}
 
 const TYPES = {
   '.jpg': 'image/jpeg',
@@ -18,6 +61,7 @@ const TYPES = {
 // Talks to the Service directly, with the public host name in the Host header:
 // Paperless answers 400 to any other name. fetch() can't set that header.
 async function sendToPaperless(fileInfo) {
+  const token = tokenOfUser();
   const name = path.basename(fileInfo.fullname);
   const type = TYPES[path.extname(name).toLowerCase()];
   if (!type) {
@@ -86,7 +130,7 @@ module.exports = {
       `${config.previewDirectory}/default.jpg`,
     );
 
-    if (token) {
+    if (enabled) {
       const pdf = config.pipelines.find((p) => p.description === PDF);
       config.pipelines.unshift({ ...pdf, afterAction: ACTION, description: 'PDF → Paperless' });
     }
@@ -108,5 +152,5 @@ module.exports = {
   },
 
   // The button and the format only show once a token is set
-  actions: token ? [{ name: ACTION, execute: upload }] : [],
+  actions: enabled ? [{ name: ACTION, execute: upload }] : [],
 };

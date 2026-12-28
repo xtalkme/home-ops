@@ -37,18 +37,25 @@ spec:
             # /etc/sane.d, which needs root. They come from the ConfigMap
             command:
               - node
+              # The login cookies and the access token together can near Node's 16 KB
+              - --max-http-header-size=65536
               - ./server/server.js
             env:
               HOME: /tmp
               OCR_LANG: nld+eng
               PAPERLESS_HOSTNAME: paperless.${SECRET_DOMAIN}
               PAPERLESS_SERVICE: http://paperless.default.svc.cluster.local:8000
-              # Empty: no "Naar Paperless" button
+              # One token per user; both empty: no "Naar Paperless" button
               PAPERLESS_TOKEN:
                 valueFrom:
                   secretKeyRef:
                     name: scanservjs-paperless
                     key: PAPERLESS_TOKEN
+              PAPERLESS_TOKEN_YLONA:
+                valueFrom:
+                  secretKeyRef:
+                    name: scanservjs-paperless
+                    key: PAPERLESS_TOKEN_YLONA
               SANE_CONFIG_DIR: /etc/sane-config
               TZ: Europe/Amsterdam
             probes:
