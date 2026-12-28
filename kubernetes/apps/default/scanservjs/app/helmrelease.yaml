@@ -1,0 +1,120 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: scanservjs
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      scanservjs:
+        annotations:
+          configmap.reloader.stakater.com/reload: scanservjs-config
+          secret.reloader.stakater.com/reload: scanservjs-paperless
+        # One scanner and one RWO volume
+        strategy: Recreate
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: docker.io/sbs20/scanservjs
+              tag: v3.3.0@sha256:7a0c0dfd546f483c2fe8c5ccdcd8fc96301a41fb0d4309747fc8268108defb6a
+            # Skips the entrypoint: it only writes scanner addresses to
+            # /etc/sane.d, which needs root. They come from the ConfigMap
+            command:
+              - node
+              - ./server/server.js
+            env:
+              HOME: /tmp
+              OCR_LANG: nld+eng
+              PAPERLESS_HOSTNAME: paperless.${SECRET_DOMAIN}
+              PAPERLESS_SERVICE: http://paperless.default.svc.cluster.local:8000
+              # Empty: no "Naar Paperless" button
+              PAPERLESS_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: scanservjs-paperless
+                    key: PAPERLESS_TOKEN
+              SANE_CONFIG_DIR: /etc/sane-config
+              TZ: Europe/Amsterdam
+            probes:
+              # Static page: never touches the scanner, which may be off
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: &port 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    # LAN only; login through securitypolicy.yaml
+    route:
+      app:
+        hostnames:
+          - scan.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+    persistence:
+      config:
+        type: configMap
+        name: scanservjs-config
+        globalMounts:
+          - path: /etc/scanservjs/config.local.js
+            subPath: config.local.js
+            readOnly: true
+          - path: /etc/sane-config/dll.conf
+            subPath: dll.conf
+            readOnly: true
+          - path: /etc/sane-config/pixma.conf
+            subPath: pixma.conf
+            readOnly: true
+      # Finished scans, until someone deletes them in the app
+      output:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        retain: true
+        globalMounts:
+          - path: /var/lib/scanservjs/output
+      # Raw pages and previews; an A4 page at 1200 dpi is about 420 MB
+      tmp:
+        type: emptyDir
+        sizeLimit: 8Gi
+        globalMounts:
+          - path: /tmp
