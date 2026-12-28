@@ -14,7 +14,12 @@
 
 ## Paperless
 
-The action _Naar Paperless_ on a scan uploads it with the token `PAPERLESS_TOKEN`. While that is empty, the action is hidden. The token has all rights of the Paperless user it belongs to. To set or replace it:
+Two ways, both with the token `PAPERLESS_TOKEN` (while that is empty, both are hidden):
+
+- **While scanning:** the format _PDF → Paperless_ uploads the PDF as soon as the scan is finished.
+- **Afterwards:** the action _Naar Paperless_ on a scan under _Files_.
+
+If an upload fails, the browser shows the error and the scan stays under _Files_. The token has all rights of the Paperless user it belongs to. To set or replace it:
 
 1. In Paperless: user icon → _My Profile_ → _API Auth Token_.
 2. Run `sops kubernetes/apps/default/scanservjs/app/paperless.sops.yaml` and fill in `PAPERLESS_TOKEN`.

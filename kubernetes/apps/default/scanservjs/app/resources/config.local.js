@@ -5,6 +5,7 @@ const http = require('http');
 const path = require('path');
 
 const WORK = '/tmp/scanservjs';
+const PDF = 'PDF (JPG | @:pipeline.high-quality)';
 const token = process.env.PAPERLESS_TOKEN;
 
 const TYPES = {
@@ -57,6 +58,19 @@ async function sendToPaperless(fileInfo) {
   });
 }
 
+// The app does not wait for an action it runs after a scan, and an unhandled
+// error there would stop it. So this keeps the upload for afterScan, which the
+// app does wait for: a failed upload shows as an error in the browser, and the
+// scan stays in the list.
+const ACTION = 'Naar Paperless';
+const uploads = new WeakMap();
+function upload(fileInfo) {
+  const promise = sendToPaperless(fileInfo);
+  promise.catch(() => {});
+  uploads.set(fileInfo, promise);
+  return promise;
+}
+
 module.exports = {
   afterConfig(config) {
     // Only finished scans go to the volume; the rest is scratch space
@@ -71,6 +85,11 @@ module.exports = {
       '/var/lib/scanservjs/preview/default.jpg',
       `${config.previewDirectory}/default.jpg`,
     );
+
+    if (token) {
+      const pdf = config.pipelines.find((p) => p.description === PDF);
+      config.pipelines.unshift({ ...pdf, afterAction: ACTION, description: 'PDF → Paperless' });
+    }
   },
 
   afterDevices(devices) {
@@ -80,10 +99,14 @@ module.exports = {
       // A4
       device.features['-x'].default = 210;
       device.features['-y'].default = 297;
-      device.settings.pipeline.default = 'PDF (JPG | @:pipeline.high-quality)';
+      device.settings.pipeline.default = PDF;
     }
   },
 
-  // The button only shows once a token is set
-  actions: token ? [{ name: 'Naar Paperless', execute: sendToPaperless }] : [],
+  async afterScan(fileInfo) {
+    await uploads.get(fileInfo);
+  },
+
+  // The button and the format only show once a token is set
+  actions: token ? [{ name: ACTION, execute: upload }] : [],
 };
