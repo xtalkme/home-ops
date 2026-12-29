@@ -46,6 +46,11 @@ spec:
           secretKeyRef:
             name: agentgateway-secret
             key: IMMICH_DESCRIBE_API_KEY
+      - name: WORKSTATION_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-secret
+            key: WORKSTATION_API_KEY
       # The key CLIProxyAPI accepts, from its own secret
       - name: CLIPROXYAPI_API_KEY
         valueFrom:
@@ -146,6 +151,13 @@ spec:
               - key: $IMMICH_DESCRIBE_API_KEY
                 metadata:
                   client: immich-describe
+                allowedModels:
+                  - muse-glimmer-30b
+              # Hermes on the workstation (CLI and VSCodium), through ai.<domain>.
+              # No MCP routes
+              - key: $WORKSTATION_API_KEY
+                metadata:
+                  client: workstation
                 allowedModels:
                   - muse-glimmer-30b
         models:
