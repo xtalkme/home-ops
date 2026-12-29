@@ -14,13 +14,17 @@
 
 ## Paperless
 
-Two ways, both with the token `PAPERLESS_TOKEN` (while that is empty, both are hidden):
+Two ways, both with the Paperless token of whoever is signed in, who becomes the owner of the document:
 
 - **While scanning:** the format _PDF → Paperless_ uploads the PDF as soon as the scan is finished.
 - **Afterwards:** the action _Naar Paperless_ on a scan under _Files_.
 
-If an upload fails, the browser shows the error and the scan stays under _Files_. The token has all rights of the Paperless user it belongs to, who also becomes the owner of every upload; Paperless [shares it](../paperless/README.md#rights) with the other users. To set or replace it:
+If an upload fails, the browser shows the error and the scan stays under _Files_. Paperless [shares every new document](../paperless/README.md#rights) with the other users.
+
+**How it knows the user:** scanservjs has no users. Envoy passes the Authentik access token on (`forwardAccessToken`), and `app/resources/config.local.js` reads the user name from it. That hooks into Node's HTTP server, not into an official option of scanservjs, so test an upload after a major update.
+
+**Tokens** are in `app/paperless.sops.yaml`: `PAPERLESS_TOKEN` (`stefan`, `stefan.home`) and `PAPERLESS_TOKEN_YLONA`. A user without a token gets an error; nothing is sent under another name. A token has all rights of its Paperless user. To set or replace one:
 
 1. In Paperless: user icon → _My Profile_ → _API Auth Token_.
-2. Run `sops kubernetes/apps/default/scanservjs/app/paperless.sops.yaml` and fill in `PAPERLESS_TOKEN`.
+2. Run `sops kubernetes/apps/default/scanservjs/app/paperless.sops.yaml` and fill in the token.
 3. Commit and merge. Reloader restarts the app.
