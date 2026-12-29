@@ -23,6 +23,14 @@ agent:
     - tts
     - vision
 
+# This file replaces the one in /opt/data at every start, so a switch changed in
+# the Webapp is lost unless it is set here. hermes-cli is the default list
+platform_toolsets:
+  cli:
+    - hermes-cli
+    # The kanban board; off by default
+    - kanban
+
 # The terminal runs in this pod, as Hermes' own user and without internet, but
 # it can reach everything in /opt/data. Risky commands, such as deleting a
 # folder, wait for the user; the default "smart" lets a model decide. Deleting a
