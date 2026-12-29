@@ -14,6 +14,29 @@ spec:
       ref:
         tag: 1.29.2
   interval: 1h
+  # The chart sets these to 9Gi and 7Gi, whatever the values say. The limit must
+  # hold the Grype database, see supplychain.grype.persistence
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: kguardian-supplychain
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: kguardian-supplychain
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: grype-matcher
+                        resources:
+                          limits:
+                            ephemeral-storage: 13Gi
+                          requests:
+                            ephemeral-storage: 9Gi
   values:
     # Daily version check at kguardian.dev
     telemetry:
@@ -69,6 +92,10 @@ spec:
         enabled: true
       grype:
         enabled: true
+        # An update unpacks the new database (almost 4Gi) beside the old one. That
+        # no longer fits in the default (8Gi), so the pod was evicted every day
+        persistence:
+          size: 12Gi
       sources:
         trivyOperator:
           enabled: false
