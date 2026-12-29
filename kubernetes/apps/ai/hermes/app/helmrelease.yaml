@@ -167,7 +167,11 @@ spec:
       app:
         ports:
           http:
+            primary: true
             port: *port
+          # OpenAI-compatible API
+          api:
+            port: &apiPort 8642
     route:
       app:
         hostnames:
@@ -176,6 +180,24 @@ spec:
           - name: envoy-internal
             namespace: network
             sectionName: https
+      # For a terminal client and VSCodium, on the LAN only. Every call needs
+      # API_SERVER_KEY, which Hermes keeps in /opt/data/.env. Whoever has the key
+      # can use all of Hermes' tools, the terminal included
+      api:
+        hostnames:
+          - hermes-api.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *apiPort
+            matches:
+              - path:
+                  type: PathPrefix
+                  value: /v1/
     persistence:
       # Chats, memory, skills, profiles and the Webapp sign-in state
       data:

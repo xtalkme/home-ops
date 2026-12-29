@@ -1,8 +1,8 @@
 ---
-# Only envoy-internal reaches the Webapp. The agent itself reaches only the
-# model and tool gateway, SearXNG/Firecrawl, PyPI (for the Python packages
-# Hermes installs on first use) and, for sign-in checks, Authentik through
-# envoy-external: no other internet and no other cluster services
+# Only envoy-internal reaches the Webapp and the API. The agent itself reaches
+# only the model and tool gateway, SearXNG/Firecrawl, PyPI (for the Python
+# packages Hermes installs on first use) and, for sign-in checks, Authentik
+# through envoy-external: no other internet and no other cluster services
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -19,6 +19,8 @@ spec:
       toPorts:
         - ports:
             - port: "9120"
+              protocol: TCP
+            - port: "8642"
               protocol: TCP
   egress:
     - toEndpoints:

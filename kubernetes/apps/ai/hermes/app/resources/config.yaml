@@ -182,3 +182,12 @@ dashboard:
   # network policy lets just envoy-internal reach the Webapp
   trusted_proxies:
     - 10.242.0.0/16
+
+# The OpenAI-compatible API (port 8642), for a terminal client and VSCodium. The
+# key is API_SERVER_KEY in /opt/data/.env
+platforms:
+  api_server:
+    enabled: true
+    extra:
+      # Reached by envoy-internal, not only on the pod's loopback (the default)
+      host: 0.0.0.0
