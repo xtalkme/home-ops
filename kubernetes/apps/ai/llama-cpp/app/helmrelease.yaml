@@ -16,6 +16,18 @@ spec:
       ref:
         tag: 5.5.2
   interval: 1h
+  # Kubernetes gives up on a rollout after 10 minutes, which is too short for the
+  # downloads, and the chart has no setting for it
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: llama-cpp
+            patch: |
+              - op: add
+                path: /spec/progressDeadlineSeconds
+                value: 3600
   # The first start downloads the images and 52 GB of weights
   timeout: 1h
   values:
