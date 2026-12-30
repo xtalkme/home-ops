@@ -42,11 +42,6 @@ spec:
             - receiver: "null"
               matchers:
                 - severity =~ "info|none"
-            # The desktop VM may be switched off
-            - receiver: "null"
-              matchers:
-                - alertname = "TargetDown"
-                - job = "nvidia-gpu-exporter-desktop"
             # Only one of its two models is loaded at a time
             - receiver: "null"
               matchers:
