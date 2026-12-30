@@ -2,9 +2,8 @@
 
 Run: python3 proxmox-cooling.py proxmox-cooling.json (then commit both files).
 The host metrics come from node exporter on the Proxmox host
-(ansible/proxmox.yaml), the GPU metrics from hardware/nvidia-gpu-exporter
-and ansible/desktop.yaml: each card is passed through to a VM, so the host
-cannot read it.
+(ansible/proxmox.yaml), the GPU metrics from hardware/nvidia-gpu-exporter:
+the card is passed through to a VM, so the host cannot read it.
 """
 
 import json
@@ -56,7 +55,7 @@ def limits(orange, red):
     ]
 
 
-def stat(title, expr, unit="none", steps=None, decimals=None, desc=None):
+def stat(title, expr, unit="none", steps=None, decimals=None, desc=None, w=5):
     defaults = {
         "unit": unit,
         "thresholds": {"mode": "absolute", "steps": steps or BLUE},
@@ -76,7 +75,7 @@ def stat(title, expr, unit="none", steps=None, decimals=None, desc=None):
                 "reduceOptions": {"calcs": ["lastNotNull"]},
             },
         },
-        4,
+        w,
         4,
         desc,
     )
@@ -141,35 +140,35 @@ CASE = rpm("nct6687", "fan3")
 LOAD = '1 - avg(rate(node_cpu_seconds_total{job="proxmox", mode="idle"}[$__rate_interval]))'
 
 
-def gpus(metric):
-    return [
-        ("RTX 3080 Ti", f'max(nvidia_smi_{metric}{{instance="k8s-gpu-0"}})'),
-        ("RTX 2060", f'max(nvidia_smi_{metric}{{instance="linux-desktop"}})'),
-    ]
+def gpu(metric):
+    return ("RTX 3080 Ti", f'max(nvidia_smi_{metric}{{instance="k8s-gpu-0"}})')
 
-
-GPU_TEMP = dict(gpus("temperature_gpu"))
-OFF = "Empty while the desktop VM is off."
 
 row("Now")
 stat("CPU", CPU, "celsius", limits(75, 85), 0, "Full load normally gives 65 °C.")
 stat(
-    "RTX 3080 Ti",
-    GPU_TEMP["RTX 3080 Ti"],
+    *gpu("temperature_gpu"),
     "celsius",
     limits(83, 88),
     0,
     "Full load normally gives 80 °C.",
 )
-stat("RTX 2060", GPU_TEMP["RTX 2060"], "celsius", limits(83, 88), 0, OFF)
 stat("Coolant", COOLANT, "celsius", limits(40, 50), 1)
 stat("Pump", PUMP, "rotrpm", at_least(500, 1500), 0, "Set to 70%, about 2050 rpm.")
-stat("Radiator fans", RADIATOR, "rotrpm", at_least(300, 600), 0, "They follow the CPU temperature.")
+stat(
+    "Radiator fans",
+    RADIATOR,
+    "rotrpm",
+    at_least(300, 600),
+    0,
+    "They follow the CPU temperature.",
+    w=4,
+)
 
 row("History")
 timeseries(
     "Temperature",
-    [("CPU", CPU), *gpus("temperature_gpu"), ("Coolant", COOLANT), ("SSD", temp("nvme"))],
+    [("CPU", CPU), gpu("temperature_gpu"), ("Coolant", COOLANT), ("SSD", temp("nvme"))],
     "celsius",
 )
 timeseries(
@@ -177,9 +176,9 @@ timeseries(
     [("Pump", PUMP), ("Radiator fans", RADIATOR), ("Case fan", CASE)],
     "rotrpm",
 )
-timeseries("Load", [("CPU", LOAD), *gpus("utilization_gpu_ratio")], "percentunit", top=1, w=8)
-timeseries("GPU fans", gpus("fan_speed_ratio"), "percentunit", top=1, w=8)
-timeseries("GPU power", gpus("power_draw_watts"), "watt", w=8)
+timeseries("Load", [("CPU", LOAD), gpu("utilization_gpu_ratio")], "percentunit", top=1, w=8)
+timeseries("GPU fans", [gpu("fan_speed_ratio")], "percentunit", top=1, w=8)
+timeseries("GPU power", [gpu("power_draw_watts")], "watt", w=8)
 
 dash = {
     "title": "Proxmox cooling",

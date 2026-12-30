@@ -79,7 +79,7 @@
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 4,
+        "w": 5,
         "h": 4
       },
       "description": "Full load normally gives 65 \u00b0C."
@@ -137,72 +137,12 @@
       },
       "id": 3,
       "gridPos": {
-        "x": 4,
+        "x": 5,
         "y": 1,
-        "w": 4,
+        "w": 5,
         "h": 4
       },
       "description": "Full load normally gives 80 \u00b0C."
-    },
-    {
-      "type": "stat",
-      "title": "RTX 2060",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(nvidia_smi_temperature_gpu{instance=\"linux-desktop\"})",
-          "editorMode": "code",
-          "range": false,
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 83
-              },
-              {
-                "color": "red",
-                "value": 88
-              }
-            ]
-          },
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": ["lastNotNull"]
-        }
-      },
-      "id": 4,
-      "gridPos": {
-        "x": 8,
-        "y": 1,
-        "w": 4,
-        "h": 4
-      },
-      "description": "Empty while the desktop VM is off."
     },
     {
       "type": "stat",
@@ -255,11 +195,11 @@
           "calcs": ["lastNotNull"]
         }
       },
-      "id": 5,
+      "id": 4,
       "gridPos": {
-        "x": 12,
+        "x": 10,
         "y": 1,
-        "w": 4,
+        "w": 5,
         "h": 4
       }
     },
@@ -314,11 +254,11 @@
           "calcs": ["lastNotNull"]
         }
       },
-      "id": 6,
+      "id": 5,
       "gridPos": {
-        "x": 16,
+        "x": 15,
         "y": 1,
-        "w": 4,
+        "w": 5,
         "h": 4
       },
       "description": "Set to 70%, about 2050 rpm."
@@ -374,7 +314,7 @@
           "calcs": ["lastNotNull"]
         }
       },
-      "id": 7,
+      "id": 6,
       "gridPos": {
         "x": 20,
         "y": 1,
@@ -388,7 +328,7 @@
       "title": "History",
       "collapsed": false,
       "panels": [],
-      "id": 8,
+      "id": 7,
       "gridPos": {
         "x": 0,
         "y": 5,
@@ -434,18 +374,6 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(nvidia_smi_temperature_gpu{instance=\"linux-desktop\"})",
-          "editorMode": "code",
-          "range": true,
-          "instant": false,
-          "legendFormat": "RTX 2060"
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
           "expr": "max(node_hwmon_temp_celsius{job=\"proxmox\", sensor=\"temp1\"} * on (instance, chip) group_left () node_hwmon_chip_names{job=\"proxmox\", chip_name=\"x53\"})",
           "editorMode": "code",
           "range": true,
@@ -453,7 +381,7 @@
           "legendFormat": "Coolant"
         },
         {
-          "refId": "E",
+          "refId": "D",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -486,7 +414,7 @@
           "sort": "desc"
         }
       },
-      "id": 9,
+      "id": 8,
       "gridPos": {
         "x": 0,
         "y": 6,
@@ -560,7 +488,7 @@
           "sort": "desc"
         }
       },
-      "id": 10,
+      "id": 9,
       "gridPos": {
         "x": 12,
         "y": 6,
@@ -599,18 +527,6 @@
           "range": true,
           "instant": false,
           "legendFormat": "RTX 3080 Ti"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(nvidia_smi_utilization_gpu_ratio{instance=\"linux-desktop\"})",
-          "editorMode": "code",
-          "range": true,
-          "instant": false,
-          "legendFormat": "RTX 2060"
         }
       ],
       "fieldConfig": {
@@ -635,7 +551,7 @@
           "sort": "desc"
         }
       },
-      "id": 11,
+      "id": 10,
       "gridPos": {
         "x": 0,
         "y": 14,
@@ -662,18 +578,6 @@
           "range": true,
           "instant": false,
           "legendFormat": "RTX 3080 Ti"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(nvidia_smi_fan_speed_ratio{instance=\"linux-desktop\"})",
-          "editorMode": "code",
-          "range": true,
-          "instant": false,
-          "legendFormat": "RTX 2060"
         }
       ],
       "fieldConfig": {
@@ -698,7 +602,7 @@
           "sort": "desc"
         }
       },
-      "id": 12,
+      "id": 11,
       "gridPos": {
         "x": 8,
         "y": 14,
@@ -725,18 +629,6 @@
           "range": true,
           "instant": false,
           "legendFormat": "RTX 3080 Ti"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(nvidia_smi_power_draw_watts{instance=\"linux-desktop\"})",
-          "editorMode": "code",
-          "range": true,
-          "instant": false,
-          "legendFormat": "RTX 2060"
         }
       ],
       "fieldConfig": {
@@ -760,7 +652,7 @@
           "sort": "desc"
         }
       },
-      "id": 13,
+      "id": 12,
       "gridPos": {
         "x": 16,
         "y": 14,

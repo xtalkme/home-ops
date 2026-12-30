@@ -3,9 +3,8 @@
 Run: python3 gpu.py gpu.json (then commit both files).
 The GPU metrics come from hardware/nvidia-gpu-exporter, the model metrics from
 ai/llama-cpp: llama.cpp for Muse and Strata for Qwen4, which uses the same metric
-names. Only the RTX 3080 Ti, which runs one of them at a time: the RTX
-2060 of the desktop is on the Proxmox cooling dashboard. Speeds divide tokens by
-the time spent on them, so idle time does not lower them.
+names. The RTX 3080 Ti runs one of them at a time. Speeds divide tokens by the
+time spent on them, so idle time does not lower them.
 """
 
 import json
