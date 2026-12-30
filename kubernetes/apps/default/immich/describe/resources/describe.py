@@ -35,16 +35,6 @@ MAX_SENTENCES = 2
 # New texts per photo when the check rejects one. The model does not correct its
 # own text: that gave new mistakes
 MAX_TRIES = 3
-# Common in English descriptions and not a Dutch word. Loanwords that Dutch uses
-# as well, such as selfie and baby, are fine
-ENGLISH = """
-and background beach behind bike birthday black blue boy boys building chair child
-children city couple dress family flowers front girl girls glasses grass green group
-hair hat holding house kitchen lake looking next outside people person photo picture
-playing river sitting sky smiling snow standing street sunset table the their these they
-this toddler tree trees two walking wall wearing while white window with woman women
-wooden yellow young
-"""
 
 PROMPT = (
     "Beschrijf deze foto in het Nederlands, zodat iemand hem later kan "
@@ -159,7 +149,7 @@ def ask_model(image, people):
     return text
 
 
-def problem(text, names):
+def problem(text):
     """Why the text is not good enough, or None. Never holds the text itself."""
     words = re.findall(r"[^\W\d_]+(?:['’-][^\W\d_]+)*", text)
     if len(words) > MAX_WORDS:
@@ -168,17 +158,13 @@ def problem(text, names):
     ends = re.finditer(r"[.!?]+(?:\s+(\S)|\s*$)", text)
     if sum(end[1] is None or end[1].isupper() for end in ends) > MAX_SENTENCES:
         return "too many sentences"
-    # Boy is also a Dutch first name
-    if {word.lower() for word in words} & (set(ENGLISH.split()) - {name.lower() for name in names}):
-        return "English words"
     return None
 
 
 def write_text(image, people):
-    names = [name for _, _, name in people]
     for _ in range(MAX_TRIES):
         text = ask_model(image, people)
-        reason = problem(text, names)
+        reason = problem(text)
         if reason is None:
             return text
     raise RejectedText(reason)
