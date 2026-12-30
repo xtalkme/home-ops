@@ -1,6 +1,6 @@
 ---
-# llama.cpp runs without an API key: only agentgateway, which checks the clients'
-# keys, and Prometheus may connect. It downloads the model from Hugging Face, but
+# Muse runs without an API key, Qwen4 with one: only agentgateway, which checks the clients'
+# keys, and Prometheus may connect. It downloads from Hugging Face and GitHub, but
 # cannot reach the cluster or the home network
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -14,12 +14,20 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: agentgateway
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    # The metrics of Muse and Qwen4
+    - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: o11y
             app.kubernetes.io/name: prometheus
       toPorts:
         - ports:
-            - port: "8000"
+            - port: "8001"
+              protocol: TCP
+            - port: "8002"
               protocol: TCP
   egress:
     - toEndpoints:

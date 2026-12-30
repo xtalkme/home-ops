@@ -47,6 +47,11 @@ spec:
               matchers:
                 - alertname = "TargetDown"
                 - job = "nvidia-gpu-exporter-desktop"
+            # Only one of its two models is loaded at a time
+            - receiver: "null"
+              matchers:
+                - alertname = "TargetDown"
+                - job = "llama-cpp"
             - receiver: ntfy-critical
               matchers:
                 - severity = "critical"

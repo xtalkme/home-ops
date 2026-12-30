@@ -52,6 +52,12 @@ spec:
           secretKeyRef:
             name: cliproxyapi-secret
             key: API_KEY
+      # The key Strata (ai/llama-cpp) accepts, from its own secret
+      - name: STRATA_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: llama-cpp-secret
+            key: STRATA_API_KEY
       # The bearer token ai/unifi-mcp asks for
       - name: UNIFI_MCP_TOKEN
         valueFrom:
@@ -113,6 +119,7 @@ spec:
                   client: hermes
                 allowedModels:
                   - muse-glimmer-30b
+                  - qwen4-35b-a3b
                   - claude/fable-5.2
                   - claude/haiku-5.5
                   - claude/opus-5.5
@@ -158,6 +165,14 @@ spec:
               apiKey: llama-cpp
               baseUrl: http://llama-cpp.ai.svc.cluster.local:8000/v1
               model: muse-glimmer-30b
+          # The same server, which swaps Muse for Qwen4 (Strata) on the GPU. Only
+          # Hermes may use it: every switch makes the other clients wait
+          - name: qwen4-35b-a3b
+            provider: openAI
+            params:
+              apiKey: $STRATA_API_KEY
+              baseUrl: http://llama-cpp.ai.svc.cluster.local:8000/v1
+              model: qwen4-35b-a3b
           # Claude models, through CLIProxyAPI (ai/cliproxyapi), as OpenAI-compatible
           # entries: the gateway name (claude/opus-5.5) is separate
           # from the upstream model ID (claude-opus-5-5). No wildcard, so
