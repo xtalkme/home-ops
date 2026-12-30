@@ -653,7 +653,7 @@
     },
     {
       "type": "row",
-      "title": "Local model (llama.cpp)",
+      "title": "Local models",
       "collapsed": false,
       "panels": [],
       "id": 14,
@@ -678,11 +678,11 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(llamacpp:tokens_predicted_total[$__rate_interval])) / (sum(rate(llamacpp:tokens_predicted_seconds_total[$__rate_interval])) > 0)",
+          "expr": "sum by (model) (rate(llamacpp:tokens_predicted_total[$__rate_interval])) / (sum by (model) (rate(llamacpp:tokens_predicted_seconds_total[$__rate_interval])) > 0)",
           "editorMode": "code",
           "range": true,
           "instant": false,
-          "legendFormat": "Tokens per second"
+          "legendFormat": "{{model}}"
         }
       ],
       "fieldConfig": {
@@ -729,11 +729,11 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(llamacpp:prompt_tokens_total[$__rate_interval])) / (sum(rate(llamacpp:prompt_seconds_total[$__rate_interval])) > 0)",
+          "expr": "sum by (model) (rate(llamacpp:prompt_tokens_total[$__rate_interval])) / (sum by (model) (rate(llamacpp:prompt_seconds_total[$__rate_interval])) > 0)",
           "editorMode": "code",
           "range": true,
           "instant": false,
-          "legendFormat": "Tokens per second"
+          "legendFormat": "{{model}}"
         }
       ],
       "fieldConfig": {
@@ -780,11 +780,11 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(llamacpp:prompt_tokens_total[1h]))",
+          "expr": "sum by (model) (increase(llamacpp:prompt_tokens_total[1h]))",
           "editorMode": "code",
           "range": true,
           "instant": false,
-          "legendFormat": "Read"
+          "legendFormat": "Read, {{model}}"
         },
         {
           "refId": "B",
@@ -792,11 +792,11 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(llamacpp:tokens_predicted_total[1h]))",
+          "expr": "sum by (model) (increase(llamacpp:tokens_predicted_total[1h]))",
           "editorMode": "code",
           "range": true,
           "instant": false,
-          "legendFormat": "Written"
+          "legendFormat": "Written, {{model}}"
         }
       ],
       "fieldConfig": {
@@ -842,11 +842,11 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(llamacpp:requests_processing)",
+          "expr": "sum by (model) (llamacpp:requests_processing)",
           "editorMode": "code",
           "range": true,
           "instant": false,
-          "legendFormat": "Running"
+          "legendFormat": "Running, {{model}}"
         },
         {
           "refId": "B",
@@ -854,11 +854,11 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(llamacpp:requests_deferred)",
+          "expr": "sum by (model) (llamacpp:requests_deferred)",
           "editorMode": "code",
           "range": true,
           "instant": false,
-          "legendFormat": "Waiting"
+          "legendFormat": "Waiting, {{model}}"
         }
       ],
       "fieldConfig": {
@@ -889,7 +889,7 @@
         "w": 12,
         "h": 8
       },
-      "description": "The model handles one request at a time; others wait."
+      "description": "A model handles one request at a time; others wait. Requests that wait for a switch of model are not counted."
     }
   ],
   "templating": {

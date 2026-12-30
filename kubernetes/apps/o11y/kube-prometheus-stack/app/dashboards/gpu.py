@@ -2,7 +2,8 @@
 
 Run: python3 gpu.py gpu.json (then commit both files).
 The GPU metrics come from hardware/nvidia-gpu-exporter, the model metrics from
-llama.cpp (ai/llama-cpp). Only the RTX 3080 Ti, which runs the model: the RTX
+ai/llama-cpp: llama.cpp for Muse and Strata for Qwen4, which uses the same metric
+names. Only the RTX 3080 Ti, which runs one of them at a time: the RTX
 2060 of the desktop is on the Proxmox cooling dashboard. Speeds divide tokens by
 the time spent on them, so idle time does not lower them.
 """
@@ -113,8 +114,8 @@ def timeseries(title, series, unit, top=None, w=12, desc=None):
 
 def speed(tokens, seconds):
     return (
-        f"sum(rate(llamacpp:{tokens}[$__rate_interval]))"
-        f" / (sum(rate(llamacpp:{seconds}[$__rate_interval])) > 0)"
+        f"sum by (model) (rate(llamacpp:{tokens}[$__rate_interval]))"
+        f" / (sum by (model) (rate(llamacpp:{seconds}[$__rate_interval])) > 0)"
     )
 
 
@@ -186,35 +187,35 @@ timeseries(
     w=8,
 )
 
-row("Local model (llama.cpp)")
+row("Local models")
 timeseries(
     "Writing speed",
-    [("Tokens per second", speed("tokens_predicted_total", "tokens_predicted_seconds_total"))],
+    [("{{model}}", speed("tokens_predicted_total", "tokens_predicted_seconds_total"))],
     "none",
     desc="Tokens per second while the model writes an answer. Gaps: no requests.",
 )
 timeseries(
     "Reading speed",
-    [("Tokens per second", speed("prompt_tokens_total", "prompt_seconds_total"))],
+    [("{{model}}", speed("prompt_tokens_total", "prompt_seconds_total"))],
     "none",
     desc="Tokens per second while the model reads a prompt. Gaps: no requests.",
 )
 timeseries(
     "Tokens per hour",
     [
-        ("Read", "sum(increase(llamacpp:prompt_tokens_total[1h]))"),
-        ("Written", "sum(increase(llamacpp:tokens_predicted_total[1h]))"),
+        ("Read, {{model}}", "sum by (model) (increase(llamacpp:prompt_tokens_total[1h]))"),
+        ("Written, {{model}}", "sum by (model) (increase(llamacpp:tokens_predicted_total[1h]))"),
     ],
     "short",
 )
 timeseries(
     "Requests",
     [
-        ("Running", "sum(llamacpp:requests_processing)"),
-        ("Waiting", "sum(llamacpp:requests_deferred)"),
+        ("Running, {{model}}", "sum by (model) (llamacpp:requests_processing)"),
+        ("Waiting, {{model}}", "sum by (model) (llamacpp:requests_deferred)"),
     ],
     "none",
-    desc="The model handles one request at a time; others wait.",
+    desc="A model handles one request at a time; others wait. Requests that wait for a switch of model are not counted.",
 )
 
 dash = {

@@ -18,6 +18,6 @@ spec:
     kind: ExternalArtifact
     name: llama-cpp
   targetNamespace: ai
-  # The first start downloads the image and 15 GB of weights
+  # The first start downloads the images and 52 GB of weights
   timeout: 1h
   wait: true

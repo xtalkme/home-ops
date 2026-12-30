@@ -61,6 +61,10 @@ providers:
         # Must match --ctx-size of ai/llama-cpp; Hermes refuses to start a
         # session below 64000
         context_length: 131072
+      # Shares the GPU with Muse: the first answer after a switch takes longer
+      qwen4-35b-a3b:
+        # Must match CONTEXT of ai/llama-cpp
+        context_length: 131072
 
 # One gateway serves every profile (agent) in /opt/data/profiles
 gateway:
