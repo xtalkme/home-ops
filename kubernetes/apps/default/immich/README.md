@@ -15,6 +15,7 @@
 `describe/` is a CronJob (23:00 to 07:00) that writes a short Dutch description, starting with `AI:`, for every photo without one, so that Immich's search on description finds it. The local model (Muse, `ai/llama-cpp`) makes them, so no photo leaves the cluster. It uses the first names that Immich has for the faces, never replaces a description and skips videos. New photos come first; about 18 seconds per photo.
 
 - **API keys:** Immich only lets a user change their own photos, so every user makes a key under _Account Settings → API Keys_ with `user.read`, `asset.read`, `asset.view`, `asset.update` and `face.read`. Put it in `describe/secret.sops.yaml` as `IMMICH_API_KEY_<NAME>`. A user with an empty key is skipped.
+- **Check:** a text of more than 25 words or two sentences, or with common English words, is not saved. The model then writes a new one, at most three times; after that the photo waits for the next night. Other language mistakes are not noticed. The log shows how many texts were rejected.
 - **Pause:** `suspend: true` in `describe/helmrelease.yaml`.
 - The model handles one request at a time, so at night another request to it can wait for one photo.
 - **Undo:** the text is only in the description. Search for `AI:` as description to find them.

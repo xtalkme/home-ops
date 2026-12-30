@@ -9,6 +9,7 @@ import base64
 import io
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -29,6 +30,21 @@ KEY_ENV = "IMMICH_API_KEY_"
 MAX_SIDE = 640
 # In a row: then Immich or the model is down, not one photo broken
 MAX_FAILURES = 10
+MAX_WORDS = 25
+MAX_SENTENCES = 2
+# New texts per photo when the check rejects one. The model does not correct its
+# own text: that gave new mistakes
+MAX_TRIES = 3
+# Common in English descriptions and not a Dutch word. Loanwords that Dutch uses
+# as well, such as selfie and baby, are fine
+ENGLISH = """
+and background beach behind bike birthday black blue boy boys building chair child
+children city couple dress family flowers front girl girls glasses grass green group
+hair hat holding house kitchen lake looking next outside people person photo picture
+playing river sitting sky smiling snow standing street sunset table the their these they
+this toddler tree trees two walking wall wearing while white window with woman women
+wooden yellow young
+"""
 
 PROMPT = (
     "Beschrijf deze foto in het Nederlands, zodat iemand hem later kan "
@@ -37,8 +53,14 @@ PROMPT = (
     "met hooguit één kenmerkend detail. Laat bijzaken en de achtergrond weg. "
     "Neem geen tekst over van kleding, borden, schermen of verpakkingen. Laat "
     "weg wat je niet zeker ziet. Raad geen namen, plaatsnamen of relaties "
-    "tussen mensen. Geef alleen de omschrijving."
+    "tussen mensen. Schrijf foutloos en gewoon Nederlands: gebruik de en het "
+    "goed, schrijf samenstellingen aan elkaar en gebruik geen Engelse woorden. "
+    "Geef alleen de omschrijving."
 )
+
+
+class RejectedText(Exception):
+    """The model answered, but no text passed the check."""
 
 
 def request(url, headers, body=None, method=None, timeout=60):
@@ -93,7 +115,7 @@ class User:
     def describe(self, asset_id):
         """False when the photo no longer needs a description."""
         preview = request(f"{IMMICH}/assets/{asset_id}/thumbnail?size=preview", {**self.headers, "Accept": "*/*"})
-        text = ask_model(shrink(preview), self.people(asset_id))
+        text = write_text(shrink(preview), self.people(asset_id))
         # Someone may have written one, or deleted the photo, since the listing
         if not self.wanted(self.api(f"/assets/{asset_id}")):
             return False
@@ -137,6 +159,31 @@ def ask_model(image, people):
     return text
 
 
+def problem(text, names):
+    """Why the text is not good enough, or None. Never holds the text itself."""
+    words = re.findall(r"[^\W\d_]+(?:['’-][^\W\d_]+)*", text)
+    if len(words) > MAX_WORDS:
+        return "too many words"
+    # A new sentence starts with a capital, so "o.a. een hond" is not an end
+    ends = re.finditer(r"[.!?]+(?:\s+(\S)|\s*$)", text)
+    if sum(end[1] is None or end[1].isupper() for end in ends) > MAX_SENTENCES:
+        return "too many sentences"
+    # Boy is also a Dutch first name
+    if {word.lower() for word in words} & (set(ENGLISH.split()) - {name.lower() for name in names}):
+        return "English words"
+    return None
+
+
+def write_text(image, people):
+    names = [name for _, _, name in people]
+    for _ in range(MAX_TRIES):
+        text = ask_model(image, people)
+        reason = problem(text, names)
+        if reason is None:
+            return text
+    raise RejectedText(reason)
+
+
 def main():
     users = []
     for env, key in sorted(os.environ.items()):
@@ -146,7 +193,7 @@ def main():
         sys.exit("No Immich API key set")
 
     done = {user.name: 0 for user in users}
-    failed = in_a_row = 0
+    failed = rejected = in_a_row = 0
     while users and time.monotonic() < DEADLINE and not (LIMIT and sum(done.values()) >= LIMIT):
         user = users.pop(0)
         asset_id = next(user.todo, None)
@@ -157,6 +204,11 @@ def main():
         try:
             done[user.name] += user.describe(asset_id)
             in_a_row = 0
+        except RejectedText as error:
+            # Immich and the model work. The photo gets another chance next night
+            print(f"{user.name}: {asset_id} rejected: {error}", flush=True)
+            rejected += 1
+            in_a_row = 0
         except (OSError, ValueError, KeyError) as error:
             # The asset ID only: no names or descriptions in the logs
             print(f"{user.name}: {asset_id} skipped: {type(error).__name__}: {error}", flush=True)
@@ -164,7 +216,7 @@ def main():
             in_a_row += 1
             if in_a_row >= MAX_FAILURES:
                 sys.exit(f"Stopped after {in_a_row} failures in a row; described: {done}")
-    print(f"Described: {done}, skipped: {failed}", flush=True)
+    print(f"Described: {done}, rejected: {rejected}, skipped: {failed}", flush=True)
 
 
 if __name__ == "__main__":
