@@ -13,7 +13,7 @@ spec:
     spec:
       url: oci://cr.agentgateway.dev/charts/agentgateway-standalone
       ref:
-        tag: v1.8.1
+        tag: v1.9.0
   interval: 1h
   values:
     # One pod that serves the static config below; no controller or CRDs
