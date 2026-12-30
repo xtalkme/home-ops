@@ -78,10 +78,8 @@ spec:
                 proxy: http://127.0.0.1:8002
                 unloadTimeout: 90
                 cmd: /opt/strata/entrypoint.sh run
+                # API_KEY, the key clients must send, comes from the container
                 env:
-                  # Not a secret: Strata insists on a key, the network policy is
-                  # what keeps others out. ai/agentgateway and Prometheus send it
-                  - API_KEY=strata-behind-agentgateway
                   - CONTEXT=128k
                   - DRAFTING=mtp
                   - FAMILY=qwen4-35b-a3b
@@ -104,6 +102,8 @@ spec:
                   - XDG_STATE_HOME=/data/state
     controllers:
       llama-cpp:
+        annotations:
+          reloader.stakater.com/auto: "true"
         # The GPU fits one instance, so stop the old pod first
         strategy: Recreate
         pod:
@@ -175,6 +175,13 @@ spec:
               - /config/llama-swap.yaml
               - --listen
               - 0.0.0.0:8000
+            env:
+              # Read by Strata. ai/agentgateway and Prometheus send the same key
+              API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: llama-cpp-secret
+                    key: STRATA_API_KEY
             probes:
               liveness: &probe
                 enabled: true
@@ -234,17 +241,11 @@ spec:
             path: /metrics/prometheus
             authorization:
               credentials:
-                name: llama-cpp
-                key: strata-key
+                name: llama-cpp-secret
+                key: STRATA_API_KEY
             relabelings:
               - targetLabel: model
                 replacement: qwen4-35b-a3b
-    secrets:
-      strata:
-        # The same key as API_KEY above, which is not a secret. Prometheus only
-        # reads keys from a Secret
-        stringData:
-          strata-key: strata-behind-agentgateway
     persistence:
       config:
         type: configMap

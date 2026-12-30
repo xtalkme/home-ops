@@ -52,6 +52,12 @@ spec:
           secretKeyRef:
             name: cliproxyapi-secret
             key: API_KEY
+      # The key Strata (ai/llama-cpp) accepts, from its own secret
+      - name: STRATA_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: llama-cpp-secret
+            key: STRATA_API_KEY
       # The bearer token ai/unifi-mcp asks for
       - name: UNIFI_MCP_TOKEN
         valueFrom:
@@ -164,7 +170,7 @@ spec:
           - name: qwen4-35b-a3b
             provider: openAI
             params:
-              apiKey: strata-behind-agentgateway
+              apiKey: $STRATA_API_KEY
               baseUrl: http://llama-cpp.ai.svc.cluster.local:8000/v1
               model: qwen4-35b-a3b
           # Claude models, through CLIProxyAPI (ai/cliproxyapi), as OpenAI-compatible

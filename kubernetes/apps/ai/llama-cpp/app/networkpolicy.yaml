@@ -1,5 +1,5 @@
 ---
-# The model server runs without an API key: only agentgateway, which checks the clients'
+# Muse runs without an API key, Qwen4 with one: only agentgateway, which checks the clients'
 # keys, and Prometheus may connect. It downloads from Hugging Face and GitHub, but
 # cannot reach the cluster or the home network
 apiVersion: cilium.io/v2
