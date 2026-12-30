@@ -127,7 +127,7 @@ spec:
           # name only after the checksum matches. Normally the download job below
           # has done that already; this is for when the node lost its files
           download: &download
-            image:
+            image: &curl
               repository: docker.io/curlimages/curl
               tag: 8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
             command:
@@ -136,8 +136,11 @@ spec:
               - |
                 cd /models
                 mkdir -p bin qwen4
+                # The files of this version, for the cleanup job below
+                echo ./bin/llama-swap-287 > /tmp/wanted
                 # get <sha256> <file> <url>
                 get() {
+                  echo "./$2" >> /tmp/wanted
                   if [ -f "$2" ]; then echo "$2 is present"; return; fi
                   echo "Downloading $2"
                   curl -fsSL --retry 5 -o "$2.part" "$3"
@@ -152,11 +155,11 @@ spec:
                 get 925c5e968328aecf528eaf6a418e928119f6e821b709b328f953d1896dc325ac bin/llama-swap-287.tar.gz https://github.com/mostlygeek/llama-swap/releases/download/v287/llama-swap_287_linux_amd64.tar.gz
                 tar -xzf bin/llama-swap-287.tar.gz -C /tmp llama-swap
                 mv /tmp/llama-swap bin/llama-swap-287
+                cp /tmp/wanted .wanted
             env:
               MUSE_REPO: https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF/resolve/910b6e20c9764098ef08b708df2e2be98a3c8394
               QWEN_REPO: https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/5b8788d17dd22efd7ba0b78c05ac2d02ce35a121
-            securityContext:
-              # Owner of the hostPath directory
+            securityContext: &curlSecurity # Owner of the hostPath directory
               runAsUser: 0
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -231,7 +234,7 @@ spec:
           name: default
         job:
           backoffLimit: 2
-        pod:
+        pod: &jobPod
           automountServiceAccountToken: false
           enableServiceLinks: false
           restartPolicy: Never
@@ -240,6 +243,38 @@ spec:
           securityContext: *podSecurity
         containers:
           download: *download
+      # Helm runs this once the new version is up. It keeps the files of this version
+      # and of the one before, so going back needs no download, and removes older ones
+      cleanup:
+        type: job
+        annotations:
+          helm.sh/hook: post-install,post-upgrade
+          helm.sh/hook-delete-policy: before-hook-creation
+        serviceAccount:
+          name: default
+        pod: *jobPod
+        containers:
+          cleanup:
+            image: *curl
+            # No -e: a failed cleanup must not undo the upgrade
+            command:
+              - /bin/sh
+              - -c
+              - |
+                cd /models && [ -s .wanted ] || exit 0
+                if [ ! -s .current ]; then cp .wanted .current; fi
+                if ! cmp -s .wanted .current; then
+                  cp .current .previous && cp .wanted .current || exit 0
+                fi
+                if [ ! -s .previous ]; then echo "No previous version yet"; exit 0; fi
+                find . -type f \( -name '*.gguf' -o -name '*.part' -o -path './bin/*' \) |
+                  while read -r file; do
+                    if grep -qxF "$file" .current || grep -qxF "$file" .previous; then continue; fi
+                    echo "Removing $file"
+                    rm -f "$file"
+                  done
+                exit 0
+            securityContext: *curlSecurity
     service:
       app:
         controller: llama-cpp
@@ -293,6 +328,9 @@ spec:
                 readOnly: true
           download:
             download:
+              - path: /models
+          cleanup:
+            cleanup:
               - path: /models
       shm:
         type: emptyDir
