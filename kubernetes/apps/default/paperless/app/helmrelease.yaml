@@ -16,7 +16,7 @@ spec:
       paperless:
         annotations:
           configmap.reloader.stakater.com/reload: paperless-bootstrap
-          secret.reloader.stakater.com/reload: paperless-secret,paperless-db-app
+          secret.reloader.stakater.com/reload: paperless-secret,paperless-agentgateway,paperless-db-app
         # data and media are RWO volumes
         strategy: Recreate
         initContainers:
@@ -124,6 +124,21 @@ spec:
               PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP: paperless-admins
               PAPERLESS_DISABLE_REGULAR_LOGIN: "true"
               PAPERLESS_REDIRECT_LOGIN_TO_SSO: "true"
+              # Suggestions by the local model, through the agentgateway (client
+              # paperless). They change nothing until someone accepts them. No
+              # embedding backend, so no document chat
+              PAPERLESS_AI_ENABLED: "true"
+              PAPERLESS_AI_LLM_BACKEND: openai-like
+              PAPERLESS_AI_LLM_ENDPOINT: http://agentgateway.ai.svc.cluster.local:8080/v1
+              PAPERLESS_AI_LLM_MODEL: muse-glimmer-30b
+              PAPERLESS_AI_LLM_OUTPUT_LANGUAGE: nl-nl
+              # Seconds. The model may first have to load, or finish other work
+              PAPERLESS_AI_LLM_REQUEST_TIMEOUT: "300"
+              PAPERLESS_AI_LLM_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: paperless-agentgateway
+                    key: API_KEY
             probes:
               liveness: &probes
                 enabled: true

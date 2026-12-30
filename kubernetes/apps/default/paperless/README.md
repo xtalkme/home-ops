@@ -22,6 +22,18 @@ One shared archive. `app/resources/permissions.py` applies this at every start, 
 - **Private document:** remove the group from its permissions in Paperless. The script does not touch existing documents.
 - **Check:** `kubectl -n default logs deploy/paperless | grep -A3 permissions.sh` shows `Rights of paperless-users applied`.
 
+## Local AI
+
+Paperless can suggest a title, tags, correspondent, document type, storage path and date for a document.
+
+- **Suggestions only:** open a document and ask for suggestions; nothing changes until you accept them and save. No workflow applies them.
+- **Route:** the agentgateway (`ai/agentgateway`) with Paperless's own client key. The key is in two places, `app/agentgateway.sops.yaml` here and `app/paperless.sops.yaml` there: keep the two equal.
+- **Model:** only `muse-glimmer-30b`, on the GPU node (`ai/llama-cpp`). It gets the text that OCR found, not the scan, so it does not improve the OCR. No text goes to a cloud model.
+- **Speed:** about 20 seconds per document, longer when the model has to load first.
+- **Not on:** chatting with documents. That needs an embedding model, and there is none now.
+- **Settings:** those under _Administration → Configuration_ in the web UI win over `app/helmrelease.yaml`; leave the AI fields there empty.
+- **Usage:** in the agentgateway metrics under `client="paperless"`.
+
 ## Backups
 
 - **Database:** `paperless-db` is backed up continuously to Garage (WAL plus a nightly base backup), and Garage goes to the NAS every night. See [CNPG backups](../../database/garage/README.md).
