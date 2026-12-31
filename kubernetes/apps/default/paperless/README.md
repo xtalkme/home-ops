@@ -31,11 +31,11 @@ Paperless can suggest a title, tags, correspondent, document type, storage path 
 - **Route:** the agentgateway (`ai/agentgateway`) with Paperless's own client key. The key is in two places, `app/agentgateway.sops.yaml` here and `app/paperless.sops.yaml` there: keep the two equal.
 - **Model:** only `muse-glimmer-30b`, on the GPU node (`ai/llama-cpp`). It gets the text that OCR found, not the scan, so it does not improve the OCR. No text goes to a cloud model.
 - **Speed:** about 20 seconds per document, longer when the model has to load first.
-- **Not on:** chatting with documents. That needs an embedding model, and there is none now.
+- **Document chat:** ask questions about your documents. `intfloat/multilingual-e5-small` finds the passages, inside Paperless on the CPU, and Muse writes the answer. The index is updated every night at 02:10 and lives in `paperless-data`. Another model means a new index; Paperless rebuilds it by itself.
 - **Settings:** those under _Administration → Configuration_ in the web UI win over `app/helmrelease.yaml`; leave the AI fields there empty.
 - **Usage:** in the agentgateway metrics under `client="paperless"`.
 
 ## Backups
 
 - **Database:** `paperless-db` is backed up continuously to Garage (WAL plus a nightly base backup), and Garage goes to the NAS every night. See [CNPG backups](../../database/garage/README.md).
-- **Documents (`paperless-media`):** every night to the NAS with [VolSync](../../volsync-system/volsync/README.md). `paperless-data` is left out: `document_index reindex` and `document_create_classifier` rebuild its search index and classifier.
+- **Documents (`paperless-media`):** every night to the NAS with [VolSync](../../volsync-system/volsync/README.md). `paperless-data` is left out: `document_index reindex` and `document_create_classifier` rebuild its search index and classifier, and `document_llmindex rebuild` the index for the document chat.
