@@ -43,8 +43,8 @@
       matchManagers: ["renovate-config"],
       matchUpdateTypes: ["minor", "patch"],
       automerge: true,
-      automergeType: "branch",
-      ignoreTests: true,
+      automergeType: "pr",
+      ignoreTests: false,
     },
     {
       // Last, so nothing above can switch it on: a Talos or Kubernetes bump

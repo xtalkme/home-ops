@@ -1,0 +1,3 @@
+# Stefan reviews everything. With "Require review from Code Owners" in the
+# ruleset of main, an approval by a bot does not count
+* @xtalkme
