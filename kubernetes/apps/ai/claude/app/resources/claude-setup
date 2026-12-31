@@ -1,0 +1,15 @@
+#!/bin/bash
+# Signs in once and turns Remote Control on; start.sh takes over from there
+set -uo pipefail
+cd "$HOME/home-ops" || { echo "Still installing, try again in a minute"; exit 1; }
+rm -f "$CLAUDE_CONFIG_DIR/ready"
+claude auth login --claudeai && claude auth status >/dev/null || exit 1
+echo
+echo "Now answer y to the questions, and press Ctrl+C once Remote Control shows a link."
+trap : INT
+claude remote-control --name home-ops --spawn worktree --permission-mode auto
+trap - INT
+read -rp "Did you see the link? [y/N] " answer
+[ "$answer" = y ] || exit 1
+touch "$CLAUDE_CONFIG_DIR/ready"
+echo "Done. home-ops appears in the Claude app within a minute."

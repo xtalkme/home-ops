@@ -1,0 +1,8 @@
+# /etc/mise/config.toml of the container. The tools of the repository itself are
+# in .mise/config.toml. Renovate updates the versions
+[tools]
+"aqua:anthropics/claude-code" = "2.1.358"
+"aqua:cli/cli" = "2.108.0"
+
+[settings]
+trusted_config_paths = ["/home/claude/home-ops"]

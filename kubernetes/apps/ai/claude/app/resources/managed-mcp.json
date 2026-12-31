@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "flux": {
+      "type": "http",
+      "url": "http://agentgateway.ai.svc.cluster.local:8081/mcp/flux",
+      "headers": { "Authorization": "Bearer ${AGENTGATEWAY_API_KEY}" }
+    },
+    "grafana": {
+      "type": "http",
+      "url": "http://agentgateway.ai.svc.cluster.local:8081/mcp/grafana",
+      "headers": { "Authorization": "Bearer ${AGENTGATEWAY_API_KEY}" }
+    },
+    "kubernetes": {
+      "type": "http",
+      "url": "http://agentgateway.ai.svc.cluster.local:8081/mcp/kubernetes",
+      "headers": { "Authorization": "Bearer ${AGENTGATEWAY_API_KEY}" }
+    }
+  }
+}

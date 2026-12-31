@@ -51,6 +51,11 @@ spec:
           secretKeyRef:
             name: agentgateway-paperless
             key: PAPERLESS_API_KEY
+      - name: CLAUDE_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-claude
+            key: CLAUDE_API_KEY
       # The key CLIProxyAPI accepts, from its own secret
       - name: CLIPROXYAPI_API_KEY
         valueFrom:
@@ -241,6 +246,8 @@ spec:
         mcp:
           port: 8081
       routes:
+        # Flux, Kubernetes and Grafana only read. Besides Hermes, Claude Code
+        # (ai/claude) may use these three
         - name: mcp-flux
           gateways:
             - mcp
@@ -263,9 +270,12 @@ spec:
                 - key: $HERMES_API_KEY
                   metadata:
                     client: hermes
+                - key: $CLAUDE_API_KEY
+                  metadata:
+                    client: claude
             mcpAuthorization:
               rules:
-                - apiKey.client == "hermes"
+                - apiKey.client in ["hermes", "claude"]
         - name: mcp-kubernetes
           gateways:
             - mcp
@@ -302,10 +312,13 @@ spec:
                 - key: $HERMES_API_KEY
                   metadata:
                     client: hermes
+                - key: $CLAUDE_API_KEY
+                  metadata:
+                    client: claude
             mcpAuthorization:
               rules:
                 - |
-                  apiKey.client == "hermes" && mcp.tool.name in [
+                  apiKey.client in ["hermes", "claude"] && mcp.tool.name in [
                       "alerting_rules_read",
                       "get_dashboard_panel_queries",
                       "list_datasources",
