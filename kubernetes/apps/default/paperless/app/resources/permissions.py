@@ -1,4 +1,4 @@
-"""Rights of normal Paperless users, applied at every start (permissions.sh).
+"""Rights of normal Paperless users, and the first tags, applied at every start (permissions.sh).
 
 Git wins over the web UI for:
 
@@ -9,12 +9,15 @@ Git wins over the web UI for:
   create in the web UI are visible to the group too.
 
 It leaves the sharing of existing documents alone, so one can be made private.
+
+The tags are only a start: they are created when there is no tag at all. After
+that the web UI decides, so a renamed or deleted tag does not come back.
 """
 
 from django.contrib.auth.models import Group, Permission
 from django.db import transaction
 
-from documents.models import UiSettings, Workflow, WorkflowAction, WorkflowTrigger
+from documents.models import Tag, UiSettings, Workflow, WorkflowAction, WorkflowTrigger
 
 GROUP = "paperless-users"
 WORKFLOW = "Delen met paperless-users"
@@ -41,6 +44,29 @@ CODENAMES = [f"{a}_{m}" for m in MODELS for a in ("add", "change", "delete", "vi
     "change_paperlesstask",
     "view_paperlesstask",
 ]
+
+TAGS = [
+    "Auto",
+    "Bank",
+    "Belasting",
+    "Energie",
+    "Garantie",
+    "Verbouwing",
+    "Verzekering",
+    "Werk",
+    "Wonen",
+    "Zorg",
+]
+
+
+def create_first_tags():
+    if Tag.objects.exists():
+        return
+    for name in TAGS:
+        # No owner: everyone sees them. No matching: Paperless only sets a tag
+        # when someone picks it or accepts a suggestion
+        Tag.objects.create(name=name, matching_algorithm=Tag.MATCH_NONE)
+    print(f"{len(TAGS)} tags created")
 
 
 def apply_permissions():
@@ -84,3 +110,5 @@ def apply_permissions():
 with transaction.atomic():
     apply_permissions()
 print(f"Rights of {GROUP} applied")
+with transaction.atomic():
+    create_first_tags()

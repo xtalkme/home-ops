@@ -46,6 +46,11 @@ spec:
           secretKeyRef:
             name: agentgateway-secret
             key: IMMICH_DESCRIBE_API_KEY
+      - name: PAPERLESS_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-paperless
+            key: PAPERLESS_API_KEY
       # The key CLIProxyAPI accepts, from its own secret
       - name: CLIPROXYAPI_API_KEY
         valueFrom:
@@ -153,6 +158,13 @@ spec:
               - key: $IMMICH_DESCRIBE_API_KEY
                 metadata:
                   client: immich-describe
+                allowedModels:
+                  - muse-glimmer-30b
+              # Paperless-ngx suggests titles, tags and the like from the text of a
+              # document. No Claude models: documents stay in the house
+              - key: $PAPERLESS_API_KEY
+                metadata:
+                  client: paperless
                 allowedModels:
                   - muse-glimmer-30b
         models:
