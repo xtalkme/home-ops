@@ -48,10 +48,10 @@ resource "proxmox_virtual_environment_vm" "k8s_gpu_0" {
     cores = 6
   }
 
-  # Pinned in full by the GPU passthrough, so no ballooning. With the desktop (6,
-  # also pinned) and Home Assistant OS (8) this leaves the 32 GiB host little room
+  # Pinned in full by the GPU passthrough, so no ballooning. With Home Assistant OS
+  # (8) this fills the 32 GiB host, so the desktop (6, also pinned) must stay off
   memory {
-    dedicated = 12288
+    dedicated = 20480
     floating  = 0
   }
 
