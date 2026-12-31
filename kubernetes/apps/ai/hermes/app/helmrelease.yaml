@@ -50,8 +50,15 @@ spec:
               tag: v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
             command:
               - /bin/sh
-              - -c
-              - install -m 600 /config/config.yaml /opt/data/config.yaml
+              - -ec
+              - |
+                install -m 600 /config/config.yaml /opt/data/config.yaml
+                # The agent that writes plans, started from the kanban board
+                planner=/opt/data/profiles/planner
+                mkdir -p "$planner"
+                install -m 600 /config/planner-config.yaml "$planner/config.yaml"
+                install -m 600 /config/planner-SOUL.md "$planner/SOUL.md"
+                install -m 600 /config/planner-profile.yaml "$planner/profile.yaml"
             securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true

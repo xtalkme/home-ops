@@ -78,6 +78,16 @@ providers:
 gateway:
   multiplex_profiles: true
 
+# The board starts an agent when a card is assigned to it, such as "planner"
+# (planner/config.yaml)
+kanban:
+  # Cards in Triage wait for Stefan, instead of being split up by a model
+  auto_decompose: false
+  # One card at a time per agent
+  max_in_progress_per_profile: 1
+  # Stefan does the reviews. By default the agent would review its own work
+  review_dispatch: false
+
 # With several profiles, Hermes no longer reads keys from the pod's environment,
 # so that profiles cannot see each other's. Each profile runs this command
 # instead; "hermes profile create <name> --clone" copies it to a new one

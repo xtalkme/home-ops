@@ -15,6 +15,9 @@ configMapGenerator:
       - ./resources/gitconfig
       - ./resources/github-token.py
       - ./resources/install-gh.sh
+      - planner-SOUL.md=./resources/planner/SOUL.md
+      - planner-config.yaml=./resources/planner/config.yaml
+      - planner-profile.yaml=./resources/planner/profile.yaml
       - ./resources/sops
       - ./resources/speak.py
 generatorOptions:
