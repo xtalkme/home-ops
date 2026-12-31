@@ -1,0 +1,172 @@
+---
+# Claude Code, used from the Claude app through Remote Control. It works on this
+# repository as claude-xtalkme[bot] and has none of Stefan's keys; see ../README.md
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: claude
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.5.2
+  interval: 1h
+  values:
+    controllers:
+      claude:
+        # One home volume
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # Claude looks at the cluster through the MCP servers, never directly
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # Look up names with a dot as-is first, so the CNP's toFQDNs rules match
+          # (with ndots:5 CoreDNS autopath answers under a cluster name)
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          # Hands Claude a GitHub token of one hour. The App's private key stays in
+          # this container, out of Claude's reach
+          github-token:
+            image: &image
+              repository: docker.io/jdxcode/mise
+              tag: 2026.12.22-debian@sha256:a72fb7f95454e00d68ee063456b62ef714d6d23a962247c2a92d6f4a2f501bd0
+            command:
+              - /config/github-token.sh
+            env:
+              GITHUB_APP_CLIENT_ID: Iv23lidGv9FiPGdZMSOW
+              GITHUB_REPOSITORY: xtalkme/home-ops
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+          app:
+            image: *image
+            command:
+              - /config/start.sh
+            # Remote Control is a terminal program
+            stdin: true
+            tty: true
+            env:
+              HOME: /home/claude
+              PATH: /opt/bin:/home/claude/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+              TZ: Europe/Amsterdam
+              CLAUDE_CONFIG_DIR: /home/claude/.claude
+              # The image points these at /mise, which is read-only
+              MISE_CACHE_DIR: /home/claude/.cache/mise
+              MISE_CONFIG_DIR: /home/claude/.config/mise
+              MISE_DATA_DIR: /home/claude/.local/share/mise
+              # For the MCP servers only: this key opens no models
+              AGENTGATEWAY_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: claude-secret
+                    key: AGENTGATEWAY_API_KEY
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 100m
+                memory: 1Gi
+              limits:
+                memory: 4Gi
+    persistence:
+      # The sign-in, sessions, tools and the clone of the repository. No backup:
+      # signing in again brings back everything that is not on GitHub
+      home:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 20Gi
+        retain: true
+        advancedMounts:
+          claude:
+            app:
+              - path: /home/claude
+      config:
+        type: configMap
+        name: claude-config
+        defaultMode: 0555
+        advancedMounts:
+          claude:
+            github-token:
+              - path: /config
+                readOnly: true
+            app:
+              - path: /config
+                readOnly: true
+              - path: /etc/gitconfig
+                subPath: gitconfig
+                readOnly: true
+              - path: /etc/mise/config.toml
+                subPath: mise.toml
+                readOnly: true
+              - path: /opt/bin/claude-setup
+                subPath: claude-setup
+                readOnly: true
+              - path: /opt/bin/gh
+                subPath: gh
+                readOnly: true
+              # Settings that Claude itself can't change
+              - path: /etc/claude-code/CLAUDE.md
+                subPath: CLAUDE.md
+                readOnly: true
+              - path: /etc/claude-code/managed-mcp.json
+                subPath: managed-mcp.json
+                readOnly: true
+              - path: /etc/claude-code/managed-settings.json
+                subPath: managed-settings.json
+                readOnly: true
+      github:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 1Mi
+        advancedMounts:
+          claude:
+            github-token:
+              - path: /github
+            app:
+              - path: /github
+                readOnly: true
+      github-key:
+        type: secret
+        name: claude-secret
+        items:
+          - key: GITHUB_APP_PRIVATE_KEY
+            path: key.pem
+        advancedMounts:
+          claude:
+            github-token:
+              - path: /secrets/github
+                readOnly: true
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          claude:
+            github-token:
+              - path: /tmp
+                subPath: github-token
+            app:
+              - path: /tmp
+                subPath: app

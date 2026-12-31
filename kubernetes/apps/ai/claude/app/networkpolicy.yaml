@@ -1,0 +1,82 @@
+---
+# Nothing connects to Claude: Remote Control only makes outgoing connections. It
+# reaches Anthropic, GitHub, the MCP servers behind the agentgateway, and the
+# places where the repository's tools and Helm charts come from
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: claude
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: claude
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          # Through Cilium's DNS proxy, for the toFQDNs rules below
+          rules:
+            dns:
+              - matchPattern: "*"
+    # The MCP servers, not the models
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: agentgateway
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    # Claude: the model, Remote Control and signing in
+    - toFQDNs:
+        - matchName: api.anthropic.com
+        - matchName: claude.ai
+        - matchName: claude.com
+        - matchName: platform.claude.com
+        # Its documentation
+        - matchName: code.claude.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # GitHub, and the tools released there
+    - toFQDNs:
+        - matchName: api.github.com
+        - matchName: github.com
+        - matchName: raw.githubusercontent.com
+        - matchName: release-assets.githubusercontent.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # mise: versions, the signatures of the tools, helm and kubectl
+    - toFQDNs:
+        - matchName: dl.k8s.io
+        - matchName: get.helm.sh
+        - matchName: mise-versions.jdx.dev
+        - matchName: tuf-repo-cdn.sigstore.dev
+        - matchName: tuf-repo.github.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # flate: the Helm charts of this repository
+    - toFQDNs:
+        - matchName: codeberg.org
+        - matchName: cr.agentgateway.dev
+        - matchName: ghcr.io
+        - matchName: mirror.gcr.io
+        - matchName: pkg-containers.githubusercontent.com
+        - matchName: quay.io
+        - matchPattern: "cdn*.quay.io"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

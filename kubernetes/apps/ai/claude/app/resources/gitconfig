@@ -1,0 +1,9 @@
+# /etc/gitconfig: commits as the GitHub App, and signs in with the token that
+# github-token.sh refreshes
+[user]
+	name = claude-xtalkme[bot]
+	email = 375982974+claude-xtalkme[bot]@users.noreply.github.com
+[credential "https://github.com"]
+	helper = "!f() { test \"$1\" = get && echo username=x-access-token && echo password=$(cat /github/token); }; f"
+[push]
+	autoSetupRemote = true
