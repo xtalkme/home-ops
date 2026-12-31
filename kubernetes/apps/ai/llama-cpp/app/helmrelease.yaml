@@ -343,7 +343,7 @@ spec:
       # Strata (https://github.com/Niko1221/Strata), which runs Qwen4
       strata:
         type: image
-        image: ghcr.io/niko1221/strata:0.2.46-cuda13@sha256:58e4480fd419df339ae6f03533f5caeba315c30189e4a9f901763521272a8c17
+        image: ghcr.io/niko1221/strata:0.2.48-cuda13@sha256:0f6952342bcd189cf592fa5b1c63c4a662c6d94d52962c3561184dcb43b9b32f
         advancedMounts:
           llama-cpp:
             app:
