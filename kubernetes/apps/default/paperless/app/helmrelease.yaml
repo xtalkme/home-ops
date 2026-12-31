@@ -125,8 +125,7 @@ spec:
               PAPERLESS_DISABLE_REGULAR_LOGIN: "true"
               PAPERLESS_REDIRECT_LOGIN_TO_SSO: "true"
               # Suggestions by the local model, through the agentgateway (client
-              # paperless). They change nothing until someone accepts them. No
-              # embedding backend, so no document chat
+              # paperless). They change nothing until someone accepts them
               PAPERLESS_AI_ENABLED: "true"
               PAPERLESS_AI_LLM_BACKEND: openai-like
               PAPERLESS_AI_LLM_ENDPOINT: http://agentgateway.ai.svc.cluster.local:8080/v1
@@ -139,6 +138,13 @@ spec:
                   secretKeyRef:
                     name: paperless-agentgateway
                     key: API_KEY
+              # Finds documents by meaning, for the document chat and the
+              # suggestions. Runs inside Paperless on the CPU; downloaded once from
+              # Hugging Face to the data volume. The default model is for English
+              PAPERLESS_AI_LLM_EMBEDDING_BACKEND: huggingface
+              PAPERLESS_AI_LLM_EMBEDDING_MODEL: intfloat/multilingual-e5-small
+              # The model reads at most 512 tokens at a time and drops the rest
+              PAPERLESS_AI_LLM_EMBEDDING_CHUNK_SIZE: "512"
             probes:
               liveness: &probes
                 enabled: true
@@ -162,9 +168,10 @@ spec:
             resources:
               requests:
                 cpu: 100m
-                memory: 1Gi
+                memory: 2Gi
               limits:
-                memory: 4Gi
+                # Room for the search model, next to OCR
+                memory: 6Gi
       valkey:
         # Task queue only; nothing is persisted
         strategy: Recreate
