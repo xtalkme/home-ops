@@ -10,6 +10,8 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: claude
+  # Default deny: an empty rule in a CiliumNetworkPolicy lets nobody in. (Allowing
+  # everyone would be fromEndpoints: [{}].)
   ingress:
     - {}
   egress:
