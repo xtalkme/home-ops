@@ -12,7 +12,7 @@ spec:
     spec:
       url: oci://ghcr.io/kguardian-dev/charts/kguardian
       ref:
-        tag: 1.29.2
+        tag: 1.30.0
   interval: 1h
   # The chart sets these to 9Gi and 7Gi, whatever the values say. The limit must
   # hold the Grype database, see supplychain.grype.persistence
