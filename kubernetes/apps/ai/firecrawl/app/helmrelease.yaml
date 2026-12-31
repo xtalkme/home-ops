@@ -242,7 +242,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/nuq-postgres
-              tag: latest@sha256:c2e33ff3b8d462800132cb4d9d00ea0069fb046784a85b471293931386b35fc5
+              tag: latest@sha256:0ffb5652a94d54149a4bb2b1947b54b46aa5ec392f6516169df970a7fd65ff88
             # nuq.sql sizes the WAL for production (min_wal_size=4GB), which
             # would outgrow the emptyDir; command-line settings win
             args:
