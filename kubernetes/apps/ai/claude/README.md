@@ -22,7 +22,7 @@ Open the link it shows, sign in, and paste the code back. Then answer `y` to the
 | Reach the addresses in `app/networkpolicy.yaml`                       | Reach the home network or the rest of the internet          |
 
 - **GitHub:** the App `claude-xtalkme`. Its private key is only in the container `github-token`, which hands out a token of one hour for this repository alone. Which branches it may push to is up to the rulesets on GitHub, not to the token: `prevent bypass` refuses everything outside `claude/` and `hermes/`, and `main` needs a pull request with an approval by Stefan.
-- **MCP servers:** through the agentgateway with its own key, which is in two places: `app/secret.sops.yaml` here and `claude.sops.yaml` in `ai/agentgateway`. Keep the two equal.
+- **MCP servers:** through the agentgateway with its own key, from `claude.sops.yaml` in `ai/agentgateway`. All three only read, and none can read Secrets: their service accounts have no such rights.
 - **Fixed settings:** `managed-settings.json`, `managed-mcp.json` and `CLAUDE.md` in `app/resources` are read-only for Claude.
 - **Most sensitive:** the sign-in to Stefan's Claude account, on the volume `claude`. Claude can read it. To revoke it, sign out of all sessions at claude.ai.
 

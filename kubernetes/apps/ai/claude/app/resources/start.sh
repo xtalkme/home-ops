@@ -6,7 +6,8 @@ set -uo pipefail
 repo=$HOME/home-ops
 mkdir -p "$CLAUDE_CONFIG_DIR"
 pid=
-trap 'kill -TERM $pid 2>/dev/null; wait; exit 0' TERM INT
+fetcher=
+trap 'kill -TERM $pid $fetcher 2>/dev/null; wait; exit 0' TERM INT
 
 # In the background, so a stop signal is handled at once
 run() {
@@ -25,13 +26,16 @@ until [ -d "$repo/.git" ]; do
     run git clone --quiet https://github.com/xtalkme/home-ops.git "$repo" || run sleep 60
 done
 cd "$repo" || exit 1
-# New sessions start from the newest main; this fails harmlessly with local changes
-run git pull --quiet --ff-only
+# New sessions start from origin/main, which Claude Code itself fetches only once a day
+while sleep 300; do timeout 60 git fetch --quiet origin main; done &
+fetcher=$!
 # The repository's own tools, and its commit hooks
 run mise install
 
 while true; do
     if [ -e "$CLAUDE_CONFIG_DIR/ready" ]; then
+        # The first session works in the clone itself. Fails harmlessly with local changes
+        run timeout 60 git pull --quiet --ff-only
         # Brings back the sessions of the last four hours
         run claude remote-control --name home-ops --spawn worktree --permission-mode auto
         echo "Remote Control stopped, starting again in 30 seconds"

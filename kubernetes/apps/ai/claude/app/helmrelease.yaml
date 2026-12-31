@@ -78,12 +78,13 @@ spec:
               MISE_CACHE_DIR: /home/claude/.cache/mise
               MISE_CONFIG_DIR: /home/claude/.config/mise
               MISE_DATA_DIR: /home/claude/.local/share/mise
-              # For the MCP servers only: this key opens no models
+              # For the MCP servers only: this key opens no models. From the
+              # gateway's own Secret, so both always have the same key
               AGENTGATEWAY_API_KEY:
                 valueFrom:
                   secretKeyRef:
-                    name: claude-secret
-                    key: AGENTGATEWAY_API_KEY
+                    name: agentgateway-claude
+                    key: CLAUDE_API_KEY
             securityContext: *securityContext
             resources:
               requests:
