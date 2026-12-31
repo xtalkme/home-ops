@@ -15,7 +15,7 @@ resource "proxmox_virtual_environment_vm" "linux_desktop" {
 
   bios                = "ovmf"
   machine             = "q35"
-  on_boot             = true
+  on_boot             = false # Off: k8s-gpu-0 uses its memory
   boot_order          = ["scsi0"]
   scsi_hardware       = "virtio-scsi-single"
   reboot_after_update = false
