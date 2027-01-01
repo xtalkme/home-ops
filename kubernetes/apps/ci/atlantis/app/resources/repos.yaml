@@ -8,5 +8,8 @@ repos:
     # Approved by Stefan, and up to date with main
     apply_requirements: [approved, undiverged]
     import_requirements: [approved, undiverged]
-team_authz:
-  command: /etc/atlantis/authorize.sh
+    # No "commands" here, so it runs before all of them. team_authz does not work: it
+    # asks GitHub for teams, and only an organization has those
+    pre_workflow_hooks:
+      - description: Check who gave the command
+        run: /etc/atlantis/authorize.sh

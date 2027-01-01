@@ -48,6 +48,8 @@ spec:
               ATLANTIS_ALLOW_COMMANDS: version,plan,apply,unlock,cancel,import
               # Only when asked: a plan runs code from the pull request
               ATLANTIS_DISABLE_AUTOPLAN: "true"
+              # Without this, resources/authorize.sh stops nobody
+              ATLANTIS_FAIL_ON_PRE_WORKFLOW_HOOK_ERROR: "true"
               # Plans the result of the merge; "undiverged" needs it
               ATLANTIS_CHECKOUT_STRATEGY: merge
               ATLANTIS_RESTRICT_FILE_LIST: "true"
