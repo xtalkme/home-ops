@@ -74,7 +74,7 @@ spec:
           secretKeyRef:
             name: agentgateway-secret
             key: UNIFI_MCP_TOKEN
-      # Token of Stefan's account in default/opentodo
+      # Token of the agent account Hermes in default/opentodo
       - name: OPENTODO_MCP_TOKEN
         valueFrom:
           secretKeyRef:
@@ -402,9 +402,9 @@ spec:
                       "unifi_tool_index",
                       "unifi_read",
                   ]
-        # OpenTodo (default/opentodo), with Stefan's account, so also the
-        # shared projects. Hermes can add, change and complete tasks, but not
-        # delete them. Changing also needs an "agent" token
+        # OpenTodo (default/opentodo), with Hermes' own agent account: it only sees
+        # the projects Stefan adds it to. It can add, change and complete tasks,
+        # but not delete them
         - name: mcp-opentodo
           gateways:
             - mcp
@@ -445,7 +445,6 @@ spec:
                       "reopen_tasks",
                       "schedule_tasks",
                       "move_tasks",
-                      "add_reminders",
                   ]
         # HA-MCP (homeassistant-ai/ha-mcp), the Marketplace integration that
         # runs in Home Assistant and acts as its "ha-mcp" admin user. Reached on

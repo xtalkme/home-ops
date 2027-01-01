@@ -157,8 +157,8 @@ mcp_servers:
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/unifi-changes
     headers:
       Authorization: Bearer $${AGENTGATEWAY_API_KEY}
-  # Stefan's tasks: read, add, change and complete. Deleting is not possible; the
-  # agentgateway chooses the tools
+  # Tasks in the projects that Hermes' own account may see: read, add, change and
+  # complete. Deleting is not possible; the agentgateway chooses the tools
   opentodo:
     url: http://agentgateway.ai.svc.cluster.local:8081/mcp/opentodo
     headers:

@@ -21,18 +21,20 @@
 
 ## MCP
 
-Hermes can read, add, change and complete Stefan's tasks, but not delete them. It reaches the MCP server (`/mcp`) through the agentgateway, which chooses the tools (route `mcp-opentodo` in `ai/agentgateway/app/helmrelease.yaml`) and knows the token. Hermes sees everything that Stefan sees, also shared projects.
+Hermes has its own agent account in OpenTodo, owned by Stefan. It reaches the MCP server (`/mcp`) through the agentgateway, which chooses the tools (route `mcp-opentodo` in `ai/agentgateway/app/helmrelease.yaml`) and knows the token.
 
-To make the token:
+- **Sees:** only the projects that Stefan adds it to. Not the Inbox, and nothing of anyone else unless that project is added.
+- **Can do:** read, add, change, move and complete tasks there, under its own name. It cannot delete tasks.
+- **Reminders:** not possible. They belong to the account that sets them, so they would go to Hermes.
+
+To connect it:
 
 1. Under _Settings → AI → AI apps_, turn on _AI may change tasks_ and _Let AI apps and agents change my tasks_.
-2. On the same page, step _Token_, choose _Can make changes_ and then _Create token_. With _Read only_, Hermes can only look.
+2. Under _Settings → AI → Agent accounts_, choose _New agent_. Name it `Hermes` and choose its projects. Leave _All your projects in_ off, otherwise it also sees new projects. Copy the token, which is shown once.
 3. Replace the value of `OPENTODO_MCP_TOKEN`:
 
     ```sh
     mise exec -- sops kubernetes/apps/ai/agentgateway/app/opentodo.sops.yaml
     ```
 
-4. Optional, under _Instructions for AI apps_: `My time zone is Europe/Amsterdam.` Without it, "today" counts in UTC.
-
-To stop it at once, turn off one of the two switches or revoke the token.
+To stop it at once, disable the agent account.
