@@ -11,3 +11,4 @@ resources:
   - ./barman-cloud/ks.yaml
   - ./cloudnative-pg/ks.yaml
   - ./garage/ks.yaml
+  - ./garage-operator/ks.yaml

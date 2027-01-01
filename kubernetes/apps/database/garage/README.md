@@ -1,6 +1,6 @@
 # Garage and CNPG backups
 
-Garage is a small S3 server. Here it holds the backups of every CloudNativePG database; it is not meant for app data.
+Garage is a small S3 server. Here it holds the backups of every CloudNativePG database and the state of OpenTofu; it is not meant for app data.
 
 ```
 Postgres (CNPG) ──WAL, continuous; base backup 02:00 UTC──▶ Garage (bucket cnpg, Ceph volume)
@@ -13,6 +13,19 @@ Postgres (CNPG) ──WAL, continuous; base backup 02:00 UTC──▶ Garage (bu
 - **Barman Cloud plugin:** `database/barman-cloud`, next to the CNPG operator. Each database's backups are in `cnpg/<cluster name>/`.
 - **Retention:** 14 days of base backups and WAL (`retentionPolicy` in `components/cnpg-backup/objectstore.yaml`). Within those days a database can be restored to any moment.
 - **Alerts:** `CNPGWALArchivingFailing` (WAL segments waiting to be archived for 30 minutes) and `CNPGWALArchivingErrors` (`barman-cloud/app/prometheusrule.yaml`), sent to ntfy by Alertmanager.
+
+## Buckets and keys
+
+The [garage-operator](https://github.com/rajsinghtech/garage-operator) (`database/garage-operator`) makes them from manifests. It reaches Garage through the admin API, with the token in `app/admin.sops.yaml`; Garage itself still runs from `app/`.
+
+- **`buckets/`:** the connection to Garage, which namespaces may use which bucket, and the buckets.
+    - `cnpg`: the database backups. Garage made it and its key itself (`--default-bucket`). The key stays outside the operator, so that nothing can delete the key of the backups.
+    - `tofu-state`: the state of OpenTofu.
+- **`keys/`:** one folder for each key, each with its own Kustomization in `ks.yaml`. The operator puts the key in a Secret in the namespace of the app: `atlantis` becomes `ci/atlantis-garage`.
+- **Deleting:** removing a manifest from Git deletes nothing (`prune: disabled`). Deleting a `GarageBucket` with kubectl keeps the bucket (`deletionPolicy: Retain`), but deleting a `GarageKey` deletes the key for good.
+- **New app in another namespace:** add the namespace to `watchNamespaces` of the operator and to the grant in `buckets/garage.yaml`.
+
+**`bucketId`:** the operator only takes over a bucket that already exists when its manifest has the ID. `kubectl -n database describe garagebucket cnpg` shows it. A new, empty Garage gives `cnpg` another ID, so change it then.
 
 ## Back up a database
 

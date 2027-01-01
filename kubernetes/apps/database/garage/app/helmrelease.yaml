@@ -16,7 +16,7 @@ spec:
       garage:
         annotations:
           configmap.reloader.stakater.com/reload: garage-config
-          secret.reloader.stakater.com/reload: garage
+          secret.reloader.stakater.com/reload: garage,garage-admin
         # One volume (RWO)
         strategy: Recreate
         pod:
@@ -49,6 +49,9 @@ spec:
             envFrom:
               - secretRef:
                   name: garage
+              # Admin API token, for the garage-operator
+              - secretRef:
+                  name: garage-admin
             probes:
               liveness: &probes
                 enabled: true
