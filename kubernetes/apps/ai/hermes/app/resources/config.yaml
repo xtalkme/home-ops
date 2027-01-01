@@ -14,8 +14,8 @@ agent:
   # Enough for tools and web questions, and much faster than more thinking
   reasoning_effort: low
   # Off: this built-in text ("Following through") tells the model that a question
-  # about something broken is a request to fix it. It also keeps Muse from
-  # answering without using its tools, so environment_hint takes over that part
+  # about something broken is a request to fix it. Without it Muse still changed a
+  # task when only asked about it (4 of 4); with environment_hint it did not (0 of 4)
   tool_use_enforcement: false
   environment_hint: >-
     Use your tools in the same turn to find the answer; never end with a promise
