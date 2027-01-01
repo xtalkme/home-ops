@@ -16,10 +16,10 @@ spec:
       atlantis:
         annotations:
           reloader.stakater.com/auto: "true"
-        # One volume (RWO), and locks that only one process may hold
         # Off until the GitHub App and the secret are filled in (../README.md, "First
         # installation"); then remove this line
         replicas: 0
+        # One volume (RWO), and locks that only one process may hold
         strategy: Recreate
         pod:
           automountServiceAccountToken: false
