@@ -21,4 +21,20 @@
 
 ## MCP
 
-The MCP server is on at `/mcp` (streamable HTTP), read-only. A client needs a token from the app (`Authorization: Bearer ot_…`). No client uses it yet: the agentgateway (`ai/agentgateway`) needs a route and a token for it, and the network policy here must then let it in.
+Hermes has its own agent account in OpenTodo, owned by Stefan. It reaches the MCP server (`/mcp`) through the agentgateway, which chooses the tools (route `mcp-opentodo` in `ai/agentgateway/app/helmrelease.yaml`) and knows the token.
+
+- **Sees:** only the projects that Stefan adds it to. Not the Inbox, and nothing of anyone else unless that project is added.
+- **Can do:** read, add, change, move and complete tasks there, under its own name. It cannot delete tasks.
+- **Reminders:** not possible. They belong to the account that sets them, so they would go to Hermes.
+
+To connect it:
+
+1. Under _Settings → AI → AI apps_, turn on _AI may change tasks_ and _Let AI apps and agents change my tasks_.
+2. Under _Settings → AI → Agent accounts_, choose _New agent_. Name it `Hermes` and choose its projects. Leave _All your projects in_ off, otherwise it also sees new projects. Copy the token, which is shown once.
+3. Replace the value of `OPENTODO_MCP_TOKEN`:
+
+    ```sh
+    mise exec -- sops kubernetes/apps/ai/agentgateway/app/opentodo.sops.yaml
+    ```
+
+To stop it at once, disable the agent account.

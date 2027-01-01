@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ./secret.sops.yaml
   - ./claude.sops.yaml
+  - ./opentodo.sops.yaml
   - ./paperless.sops.yaml
   - ./helmrelease.yaml
   - ./networkpolicy.yaml

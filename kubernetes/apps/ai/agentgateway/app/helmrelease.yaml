@@ -74,6 +74,12 @@ spec:
           secretKeyRef:
             name: agentgateway-secret
             key: UNIFI_MCP_TOKEN
+      # Token of the agent account Hermes in default/opentodo
+      - name: OPENTODO_MCP_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-opentodo
+            key: OPENTODO_MCP_TOKEN
       # Secret path of the HA-MCP server in Home Assistant (private_...); the
       # path is its only credential, so only this gateway knows it
       - name: HA_MCP_PATH
@@ -395,6 +401,50 @@ spec:
                   apiKey.client == "hermes" && mcp.tool.name in [
                       "unifi_tool_index",
                       "unifi_read",
+                  ]
+        # OpenTodo (default/opentodo), with Hermes' own agent account: it only sees
+        # the projects Stefan adds it to. It can add, change and complete tasks,
+        # but not delete them
+        - name: mcp-opentodo
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/opentodo
+          backends:
+            - mcp:
+                targets:
+                  - name: opentodo
+                    mcp:
+                      host: http://opentodo.default.svc.cluster.local:8080/mcp
+                    policies:
+                      backendAuth:
+                        key: $OPENTODO_MCP_TOKEN
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $HERMES_API_KEY
+                  metadata:
+                    client: hermes
+            mcpAuthorization:
+              rules:
+                - |
+                  apiKey.client == "hermes" && mcp.tool.name in [
+                      "list_projects",
+                      "list_tasks",
+                      "get_task",
+                      "search_tasks",
+                      "today_summary",
+                      "create_tasks",
+                      "update_tasks",
+                      "complete_tasks",
+                      "reopen_tasks",
+                      "schedule_tasks",
+                      "move_tasks",
                   ]
         # HA-MCP (homeassistant-ai/ha-mcp), the Marketplace integration that
         # runs in Home Assistant and acts as its "ha-mcp" admin user. Reached on
