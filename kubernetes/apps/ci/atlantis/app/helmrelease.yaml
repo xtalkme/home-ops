@@ -51,6 +51,9 @@ spec:
               # Plans the result of the merge; "undiverged" needs it
               ATLANTIS_CHECKOUT_STRATEGY: merge
               ATLANTIS_RESTRICT_FILE_LIST: "true"
+              # Required with a GitHub App, to clone the repository. Goes to the volume
+              # "home"
+              ATLANTIS_WRITE_GIT_CREDS: "true"
               ATLANTIS_HIDE_PREV_PLAN_COMMENTS: "true"
               ATLANTIS_ENABLE_DIFF_MARKDOWN_FORMAT: "true"
               ATLANTIS_WEB_BASIC_AUTH: "true"
