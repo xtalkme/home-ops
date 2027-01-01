@@ -196,6 +196,9 @@ dashboard:
       # Public PKCE client from the Authentik blueprint app-hermes.yaml
       issuer: https://auth.${SECRET_DOMAIN}/application/o/hermes/
       client_id: hermes
+      # Hermes leaves out offline_access by default. Without it there is no
+      # refresh token, and every login ends after an hour
+      scopes: openid profile email offline_access
   # Envoy's X-Forwarded-Proto/-For are trusted from pod addresses only; the
   # network policy lets just envoy-internal reach the Webapp
   trusted_proxies:

@@ -723,6 +723,9 @@ data:
           grant_types:
             - authorization_code
             - refresh_token
+          # Every renewal starts these days again, so a device stays signed in
+          # until Hermes goes unused for a week (the default is 30 days)
+          refresh_token_validity: days=7
           # offline_access is needed for a refresh token, which Hermes uses
           # to renew the session silently
           property_mappings:
