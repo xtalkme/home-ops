@@ -3,7 +3,7 @@
 [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) keeps to-do lists.
 
 - **URL:** `https://todo.<domain>`, LAN only (envoy-internal).
-- **Login:** a local owner account, and Authentik (OIDC) for members of the group `opentodo-users` (`stefan`, `stefan.home` and the household member). An Authentik login doesn't create an account.
+- **Login:** a local owner account, and Authentik (OIDC) for members of the group `opentodo-users` (`stefan`, `stefan.home` and Ylona). An Authentik login doesn't create an account.
 - **Data:** SQLite database and attachments in the volume `opentodo` (5Gi, `ceph-block`), every night to the NAS (`components/volsync`).
 - **Secret:** `OPENTODO_OIDC_CLIENT_SECRET` in `opentodo-secret` must be equal to `OPENTODO_CLIENT_SECRET` in `authentik-apps-secret`.
 

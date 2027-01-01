@@ -1137,7 +1137,7 @@ data:
           identifiers:
             name: home-ops - Webtop
           required: true
-      # Creates the household member (HASS_USER_USERNAME)
+      # Creates Ylona's user (HASS_USER_USERNAME)
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
