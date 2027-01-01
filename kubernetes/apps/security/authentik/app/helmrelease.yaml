@@ -17,6 +17,9 @@ spec:
       envFrom:
         - secretRef:
             name: authentik-secret
+        # The client secrets of Forgejo and OpenTodo
+        - secretRef:
+            name: authentik-apps-secret
       env:
         - name: AUTHENTIK_POSTGRESQL__PASSWORD
           valueFrom:
@@ -24,7 +27,7 @@ spec:
               name: authentik-db-app
               key: password
       podAnnotations:
-        secret.reloader.stakater.com/reload: authentik-secret,authentik-db-app
+        secret.reloader.stakater.com/reload: authentik-secret,authentik-apps-secret,authentik-db-app
     authentik:
       # Non-secret connection settings; the password comes from CNPG via global.env
       postgresql:

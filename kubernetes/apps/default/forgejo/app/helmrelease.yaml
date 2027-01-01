@@ -1,0 +1,154 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: forgejo
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.5.2
+  interval: 1h
+  values:
+    controllers:
+      forgejo:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # One volume (RWO)
+        strategy: Recreate
+        pod:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        initContainers:
+          bootstrap:
+            image: &image
+              repository: codeberg.org/forgejo/forgejo
+              tag: 17.0.5-rootless@sha256:721c0b67b67233cb5055ecd9203867aeb96a55d6a40b9011636649ee709ca9c9
+            command:
+              - /bin/bash
+              - /bootstrap/bootstrap.sh
+            # Written to app.ini, as FORGEJO__<section>__<key>
+            env: &env
+              FORGEJO__DEFAULT__APP_NAME: Forgejo
+              FORGEJO__cron_0X2E_update_checker__ENABLED: "false"
+              FORGEJO__database__DB_TYPE: postgres
+              FORGEJO__database__HOST: forgejo-db-rw:5432
+              FORGEJO__database__NAME: forgejo
+              FORGEJO__database__USER: forgejo
+              FORGEJO__database__PASSWD:
+                valueFrom:
+                  secretKeyRef:
+                    name: forgejo-db-app
+                    key: password
+              # The first login through Authentik creates the account
+              FORGEJO__oauth2_client__ENABLE_AUTO_REGISTRATION: "true"
+              FORGEJO__oauth2_client__USERNAME: nickname
+              FORGEJO__openid__ENABLE_OPENID_SIGNIN: "false"
+              FORGEJO__repository__DEFAULT_PRIVATE: private
+              FORGEJO__security__INSTALL_LOCK: "true"
+              # Envoy runs in the pod network
+              FORGEJO__security__REVERSE_PROXY_TRUSTED_PROXIES: 10.242.0.0/16
+              # Git over HTTPS only
+              FORGEJO__server__DISABLE_SSH: "true"
+              FORGEJO__server__DOMAIN: git.${SECRET_DOMAIN}
+              FORGEJO__server__LFS_START_SERVER: "true"
+              FORGEJO__server__ROOT_URL: https://git.${SECRET_DOMAIN}/
+              # New accounts only through Authentik
+              FORGEJO__service__ALLOW_ONLY_EXTERNAL_REGISTRATION: "true"
+              FORGEJO__service__DISABLE_REGISTRATION: "false"
+              FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
+              OIDC_DISCOVERY_URL: https://auth.${SECRET_DOMAIN}/application/o/forgejo/.well-known/openid-configuration
+              TZ: Europe/Amsterdam
+            # The key that encrypts secrets in the database, and the OIDC secret
+            envFrom: &envFrom
+              - secretRef:
+                  name: forgejo-secret
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
+            env: *env
+            envFrom: *envFrom
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/healthz
+                    port: &port 3000
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/healthz
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+            securityContext: *securityContext
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames:
+          - git.${SECRET_DOMAIN}
+        # LAN only
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      bootstrap:
+        type: configMap
+        name: forgejo-bootstrap
+        advancedMounts:
+          forgejo:
+            bootstrap:
+              - path: /bootstrap
+                readOnly: true
+      # Repositories, LFS, packages (container images) and app.ini; backed up
+      # nightly (../ks.yaml)
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 50Gi
+        retain: true
+        globalMounts:
+          - path: /var/lib/gitea
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
