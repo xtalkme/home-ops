@@ -8,4 +8,5 @@ components:
 
 resources:
   - ./namespace.yaml
+  - ./atlantis/ks.yaml
   - ./forgejo-runner/ks.yaml

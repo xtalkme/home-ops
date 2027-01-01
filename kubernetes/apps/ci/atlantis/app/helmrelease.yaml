@@ -1,0 +1,159 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: atlantis
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.5.2
+  interval: 1h
+  values:
+    controllers:
+      atlantis:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # One volume (RWO), and locks that only one process may hold
+        strategy: Recreate
+        pod:
+          automountServiceAccountToken: false
+          # Kubernetes would set ATLANTIS_PORT for the service, which Atlantis reads
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          # A running apply may finish first
+          terminationGracePeriodSeconds: 600
+        containers:
+          app:
+            image:
+              repository: ghcr.io/runatlantis/atlantis
+              tag: v0.50.0@sha256:83570c831dd301871704b02375a20914a2d14cdb3192ea66170877e4aad05832
+            args:
+              - server
+            env:
+              ATLANTIS_ATLANTIS_URL: https://atlantis.${SECRET_DOMAIN}
+              ATLANTIS_PORT: &port 4141
+              ATLANTIS_DATA_DIR: /data
+              ATLANTIS_REPO_ALLOWLIST: github.com/xtalkme/home-ops
+              ATLANTIS_REPO_CONFIG: /etc/atlantis/repos.yaml
+              ATLANTIS_ALLOW_COMMANDS: version,plan,apply,unlock,cancel,import
+              # Only when asked: a plan runs code from the pull request
+              ATLANTIS_DISABLE_AUTOPLAN: "true"
+              # Plans the result of the merge; "undiverged" needs it
+              ATLANTIS_CHECKOUT_STRATEGY: merge
+              ATLANTIS_RESTRICT_FILE_LIST: "true"
+              ATLANTIS_HIDE_PREV_PLAN_COMMENTS: "true"
+              ATLANTIS_ENABLE_DIFF_MARKDOWN_FORMAT: "true"
+              ATLANTIS_WEB_BASIC_AUTH: "true"
+              ATLANTIS_WEB_USERNAME: stefan
+              ATLANTIS_WEBSOCKET_CHECK_ORIGIN: "true"
+              # The image has no OpenTofu: it comes from the image volume below
+              ATLANTIS_DEFAULT_TF_DISTRIBUTION: opentofu
+              ATLANTIS_TF_DOWNLOAD: "false"
+              PATH: /opt/tofu/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+              # The state (terraform/backend.tf)
+              AWS_ENDPOINT_URL_S3: http://garage.database.svc.cluster.local:3900
+            envFrom:
+              # GitHub App, web password, Proxmox token, state passphrase and
+              # Garage key; see ../README.md
+              - secretRef:
+                  name: atlantis-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 30
+              readiness: *probe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      # LAN only, with a password
+      app:
+        hostnames:
+          - atlantis.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+      # From the internet only GitHub's webhook, which Atlantis checks the signature
+      # of. Its own hostname, so the LAN never ends up here for the web interface
+      webhook:
+        hostnames:
+          - atlantis-webhook.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-external
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+            matches:
+              - path:
+                  type: Exact
+                  value: /events
+    persistence:
+      config:
+        type: configMap
+        name: atlantis-config
+        defaultMode: 0555
+        globalMounts:
+          - path: /etc/atlantis
+            readOnly: true
+      # Plans, locks and checkouts. Nothing to back up: plan again after a loss
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        retain: true
+        globalMounts:
+          - path: /data
+      # Atlantis writes its Git configuration here
+      home:
+        type: emptyDir
+        globalMounts:
+          - path: /home/atlantis
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      # Keep this at the version in .mise/config.toml
+      tofu:
+        type: image
+        image: ghcr.io/opentofu/opentofu:1.13.14-minimal@sha256:4a7279de70791ed245ae136f5434632a18b34443549557d806fde49124806368
+        globalMounts:
+          - path: /opt/tofu
+            readOnly: true

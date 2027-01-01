@@ -1,0 +1,12 @@
+---
+# Settings a pull request cannot change: no overrides and no own workflows
+repos:
+  - id: github.com/xtalkme/home-ops
+    branch: /^main$/
+    allowed_overrides: []
+    allow_custom_workflows: false
+    # Approved by Stefan, and up to date with main
+    apply_requirements: [approved, undiverged]
+    import_requirements: [approved, undiverged]
+team_authz:
+  command: /etc/atlantis/authorize.sh
