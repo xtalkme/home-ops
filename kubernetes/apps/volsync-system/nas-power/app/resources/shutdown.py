@@ -15,6 +15,8 @@ import os
 import socket
 import ssl
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import UTC, date, datetime
@@ -26,6 +28,8 @@ JELLYFIN_URL = os.environ["JELLYFIN_URL"].rstrip("/")
 # YYYY-MM-DD: leave the NAS on through this date (UTC), e.g. for one night
 STAY_ON_UNTIL = os.environ.get("STAY_ON_UNTIL", "").strip()
 SA = "/var/run/secrets/kubernetes.io/serviceaccount"
+# Seconds to wait before each new try
+RETRY_WAITS = (5, 15, 30)
 
 
 def log(msg: str) -> None:
@@ -41,14 +45,27 @@ def nas_up() -> bool:
         return False
 
 
+def get_json(service: str, req: urllib.request.Request, ctx: ssl.SSLContext | None = None):
+    """Tries again when the service is busy or unreachable, and names it in the error."""
+    for wait in (*RETRY_WAITS, None):
+        try:
+            with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+                return json.load(resp)
+        except OSError as e:  # includes HTTPError, URLError and timeouts
+            refused = isinstance(e, urllib.error.HTTPError) and e.code != 429 and e.code < 500
+            if refused or wait is None:
+                raise RuntimeError(f"{service}: {e}") from e
+            log(f"{service}: {e}, trying again in {wait}s")
+            time.sleep(wait)
+
+
 def kube_get(path: str) -> dict:
     with open(f"{SA}/token") as f:
         token = f.read()
     ctx = ssl.create_default_context(cafile=f"{SA}/ca.crt")
     host, port = os.environ["KUBERNETES_SERVICE_HOST"], os.environ["KUBERNETES_SERVICE_PORT"]
     req = urllib.request.Request(f"https://{host}:{port}{path}", headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
-        return json.load(resp)
+    return get_json("Kubernetes", req, ctx)
 
 
 def backup_work() -> list[str]:
@@ -69,8 +86,7 @@ def streams() -> list[str]:
         f"{JELLYFIN_URL}/Sessions?activeWithinSeconds=900",
         headers={"Authorization": f'MediaBrowser Token="{os.environ["JELLYFIN_API_KEY"]}"'},
     )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        sessions = json.load(resp)
+    sessions = get_json("Jellyfin", req)
     return [
         f"{s.get('UserName', '?')} on {s.get('DeviceName', '?')}: {s['NowPlayingItem'].get('Name', '?')}"
         for s in sessions
