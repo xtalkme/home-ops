@@ -1,0 +1,17 @@
+---
+# Backups of every CNPG database (components/cnpg-backup). Garage made this bucket
+# and its key itself (--default-bucket in ../app/helmrelease.yaml); the key stays
+# there.
+# TODO: set bucketId. Until then the operator leaves the bucket alone, and its
+# status shows the ID.
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageBucket
+metadata:
+  name: cnpg
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  clusterRef:
+    name: garage
+  # Removing this manifest never removes the bucket
+  deletionPolicy: Retain

@@ -1,0 +1,32 @@
+---
+# Connects the operator to the running Garage (../app). With only connectTo it
+# doesn't create or change any pods or volumes
+apiVersion: garage.rajsingh.info/v1beta2
+kind: GarageCluster
+metadata:
+  name: garage
+spec:
+  connectTo:
+    adminApiEndpoint: http://garage.database.svc.cluster.local:3903
+    adminTokenSecretRef:
+      name: garage-admin
+      key: GARAGE_ADMIN_TOKEN
+    # New keys are derived from it
+    rpcSecretRef:
+      name: garage
+      key: GARAGE_RPC_SECRET
+---
+# Lets keys in the namespace ci use the bucket tofu-state, and no other
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageReferenceGrant
+metadata:
+  name: ci
+spec:
+  from:
+    - kind: GarageKey
+      namespace: ci
+  to:
+    - kind: GarageCluster
+      name: garage
+    - kind: GarageBucket
+      name: tofu-state

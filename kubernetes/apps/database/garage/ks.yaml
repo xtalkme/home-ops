@@ -27,3 +27,57 @@ spec:
     name: garage
   targetNamespace: database
   wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: garage-buckets
+spec:
+  dependsOn:
+    - name: garage
+    # CRDs and webhooks
+    - name: garage-operator
+  # Not the bucket cnpg yet: it has no bucketId (buckets/cnpg.yaml)
+  healthChecks:
+    - apiVersion: garage.rajsingh.info/v1beta2
+      kind: GarageCluster
+      name: garage
+      namespace: database
+    - apiVersion: garage.rajsingh.info/v1beta1
+      kind: GarageBucket
+      name: tofu-state
+      namespace: database
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/database/garage/buckets
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: garage
+  targetNamespace: database
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: garage-key-atlantis
+spec:
+  dependsOn:
+    - name: garage-buckets
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/database/garage/keys/atlantis
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: garage
+  # The Secret must be next to Atlantis
+  targetNamespace: ci
+  wait: true

@@ -1,0 +1,26 @@
+---
+# The operator makes the key and puts it in the Secret atlantis-garage. Deleting
+# this also deletes the key, and Garage never accepts the same key again
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageKey
+metadata:
+  name: atlantis
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  clusterRef:
+    name: garage
+    namespace: database
+  neverExpires: true
+  bucketPermissions:
+    - bucketRef:
+        name: tofu-state
+        namespace: database
+      read: true
+      write: true
+  secretTemplate:
+    name: atlantis-garage
+    accessKeyIdKey: AWS_ACCESS_KEY_ID
+    secretAccessKeyKey: AWS_SECRET_ACCESS_KEY
+    includeEndpoint: false
+    includeRegion: false

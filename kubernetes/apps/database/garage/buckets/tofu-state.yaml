@@ -1,0 +1,13 @@
+---
+# State of OpenTofu (terraform/)
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageBucket
+metadata:
+  name: tofu-state
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  clusterRef:
+    name: garage
+  # Removing this manifest never removes the bucket
+  deletionPolicy: Retain

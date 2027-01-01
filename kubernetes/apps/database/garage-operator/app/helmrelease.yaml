@@ -1,0 +1,35 @@
+---
+# Manages buckets and keys in Garage from the manifests in ../garage. It doesn't
+# run Garage itself
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: garage-operator
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/rajsinghtech/charts/garage-operator
+      ref:
+        tag: 0.10.0
+  interval: 1h
+  values:
+    # Never remove the CRDs while buckets exist
+    crds:
+      install: true
+      keep: true
+    image:
+      repository: ghcr.io/rajsinghtech/garage-operator
+      tag: v0.10.0
+      digest: sha256:0ebccc38344859f6540b137b96ef82963d30ac739125c56abeea3e09ee1b293c
+    # Rights only in its own namespace and in those with a GarageKey
+    watchNamespaces:
+      - ci
+    serviceMonitor:
+      enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
+      limits:
+        memory: 256Mi
