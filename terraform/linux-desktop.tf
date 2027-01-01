@@ -16,6 +16,7 @@ resource "proxmox_virtual_environment_vm" "linux_desktop" {
   bios                = "ovmf"
   machine             = "q35"
   on_boot             = false # Off: k8s-gpu-0 uses its memory
+  started             = false
   boot_order          = ["scsi0"]
   scsi_hardware       = "virtio-scsi-single"
   reboot_after_update = false
@@ -30,9 +31,8 @@ resource "proxmox_virtual_environment_vm" "linux_desktop" {
     sockets = 2
   }
 
-  # Pinned in full by the GPU passthrough
   memory {
-    dedicated = 6144
+    dedicated = 8192
     floating  = 0
   }
 
@@ -63,36 +63,18 @@ resource "proxmox_virtual_environment_vm" "linux_desktop" {
   network_device {
     bridge      = "vmbr0"
     mac_address = "BC:24:11:1B:A6:40"
-  }
-
-  # RTX 2060
-  hostpci {
-    device = "hostpci0"
-    id     = "0000:02:00"
-    pcie   = true
-    rombar = true
-    xvga   = true
+    vlan_id     = 10
   }
 
   vga {
-    type = "none"
+    type = "virtio"
   }
 
   usb {
-    host = "1-10.2"
-  }
-  usb {
-    host = "1-10.4"
-  }
-  usb {
-    host = "046d:c541"
-  }
-  usb {
-    host = "1038:22a1"
-    usb3 = true
-  }
-  usb {
     host = "046d:c08d"
+  }
+  usb {
+    host = "0951:1643"
   }
 
   lifecycle {
