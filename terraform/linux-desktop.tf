@@ -70,6 +70,13 @@ resource "proxmox_virtual_environment_vm" "linux_desktop" {
     type = "virtio"
   }
 
+  usb {
+    host = "046d:c08d"
+  }
+  usb {
+    host = "0951:1643"
+  }
+
   lifecycle {
     prevent_destroy = true
   }
