@@ -57,6 +57,7 @@ rules:
       - events.k8s.io
       - externaldns.k8s.io
       - fluxcd.controlplane.io
+      - garage.rajsingh.info
       - gateway.envoyproxy.io
       - gateway.networking.k8s.io
       - gateway.networking.x-k8s.io
