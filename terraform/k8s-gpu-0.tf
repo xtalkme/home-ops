@@ -12,7 +12,9 @@ resource "proxmox_hardware_mapping_pci" "rtx_3080_ti" {
     path         = "0000:01:00"
     id           = "10de:2208"
     subsystem_id = "1462:389b"
-    iommu_group  = 14
+    # Can change with the hardware or BIOS. Look it up on Proxmox:
+    # readlink /sys/bus/pci/devices/0000:01:00.0/iommu_group
+    iommu_group = 14
   }]
 }
 
