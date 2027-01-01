@@ -8,7 +8,7 @@ terraform {
     }
   }
 
-  # The state is committed, so it must never be written unencrypted
+  # The state holds secrets, so it must never be written unencrypted
   encryption {
     key_provider "pbkdf2" "passphrase" {
       passphrase = var.state_passphrase

@@ -1,8 +1,18 @@
-# secrets.sops.yaml holds the Proxmox API token and the state passphrase. Commit
-# terraform.tfstate (encrypted) after every apply.
+# secrets.sops.yaml holds the Proxmox API token, the state passphrase and the key
+# of the state in Garage. Normally Atlantis plans and applies, from a pull request
+# (kubernetes/apps/ci/atlantis). These tasks do it by hand and need a tunnel:
+# kubectl -n database port-forward svc/garage 3900
+[env]
+AWS_ENDPOINT_URL_S3 = "http://localhost:3900"
+
 [tasks.init]
 description = "Download the OpenTofu providers"
 run = "sops exec-env secrets.sops.yaml 'tofu init'"
+
+[tasks.migrate]
+description = "Move the state to the backend in backend.tf (asks first)"
+interactive = true
+run = "sops exec-env secrets.sops.yaml 'tofu init -migrate-state'"
 
 [tasks.plan]
 description = "Show what OpenTofu would change on Proxmox"
