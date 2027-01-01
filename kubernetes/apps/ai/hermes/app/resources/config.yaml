@@ -13,6 +13,15 @@ model:
 agent:
   # Enough for tools and web questions, and much faster than more thinking
   reasoning_effort: low
+  # Off: this built-in text ("Following through") tells the model that a question
+  # about something broken is a request to fix it. It also keeps Muse from
+  # answering without using its tools, so environment_hint takes over that part
+  tool_use_enforcement: false
+  environment_hint: >-
+    Use your tools in the same turn to find the answer; never end with a promise
+    to look something up. A question or complaint about something broken is not a
+    request to change it: find the cause, report it and propose the fix. Change
+    something only when the user asks for that change or gave you the task.
   disabled_toolsets:
     - browser
     - code_execution
