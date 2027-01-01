@@ -19,6 +19,24 @@
 2. As owner, make an invitation under _Settings → People → Users and invitations_ and send the link.
 3. The person makes an account with it, and links Authentik under _Settings → Account → Security → Linked accounts_.
 
+## Assistant
+
+The assistant in the app uses Muse, the local model, through the agentgateway (`ai/agentgateway`). Tasks stay in the house. It proposes changes, and someone has to approve them.
+
+Its settings are only in the app. As owner, go to _Settings → AI → Assistant → Configure_:
+
+1. Under _Compatible endpoint_, turn on _Allow this provider_, _Allow private endpoints_ and _This model reads images_.
+    - **Base URL:** `http://agentgateway.ai.svc.cluster.local:8080/v1`
+    - **Model:** `muse-glimmer-30b`
+    - **Key:** `OPENTODO_API_KEY`, from:
+
+        ```sh
+        mise exec -- sops decrypt kubernetes/apps/ai/agentgateway/app/opentodo-llm.sops.yaml
+        ```
+
+2. Choose _Test connection_.
+3. Choose it as _Provider everyone uses_, set _Monthly tokens per person_ to `0` (no limit), turn on the assistant and save.
+
 ## MCP
 
 Hermes has its own agent account in OpenTodo, owned by Stefan. It reaches the MCP server (`/mcp`) through the agentgateway, which chooses the tools (route `mcp-opentodo` in `ai/agentgateway/app/helmrelease.yaml`) and knows the token.

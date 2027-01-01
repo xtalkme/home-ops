@@ -2,8 +2,8 @@
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
 # The gateway holds the client keys and routes to the model and MCP servers,
 # so it accepts calls only from Hermes (LLM + MCP ports), Claude Code (MCP), Karakeep,
-# Immich's description job, Paperless and envoy-internal (the LLM port, for Obsidian and
-# Home Assistant on the LAN), and connects only to those servers and HA-MCP
+# Immich's description job, Paperless, OpenTodo and envoy-internal (the LLM port, for
+# Obsidian and Home Assistant on the LAN), and connects only to those servers and HA-MCP
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -33,7 +33,7 @@ spec:
         - ports:
             - port: "8081"
               protocol: TCP
-    # The LLM port only: Karakeep, Immich's description job, Paperless, and
+    # The LLM port only: Karakeep, Immich's description job, Paperless, OpenTodo, and
     # envoy-internal for ai.<domain>. The client key decides which models each may use
     - fromEndpoints:
         - matchLabels:
@@ -47,6 +47,9 @@ spec:
             k8s:io.kubernetes.pod.namespace: default
             app.kubernetes.io/name: paperless
             app.kubernetes.io/controller: paperless
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: default
+            app.kubernetes.io/name: opentodo
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             gateway.envoyproxy.io/owning-gateway-name: envoy-internal
