@@ -1,8 +1,6 @@
 ---
-# Backups go to the NAS, which is not always on. A mover then waits for the
-# NFS share, so a missed backup usually means: turn the NAS on.
-# Notifications are not wired up yet (Alertmanager is off): firing alerts show
-# in Prometheus.
+# Backups go to the NAS, which nas-power turns on every night. Alertmanager sends
+# these alerts to ntfy.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -13,17 +11,17 @@ spec:
       rules:
         - alert: VolSyncVolumeOutOfSync
           expr: volsync_volume_out_of_sync == 1
-          # The schedule is daily: this fires after about two days without a backup
-          for: 24h
+          # VolSync sets this when a second night passes without a backup. It fires four
+          # hours later, in the morning. Also for a new app that waits for its first night
+          for: 4h
           labels:
             severity: warning
           annotations:
             summary: No recent backup of {{ $labels.obj_namespace }}/{{ $labels.obj_name }}
             description: >-
               The last scheduled backup did not finish before the next one was
-              due. Is the NAS on? Check the mover job in {{ $labels.obj_namespace }}
-              (kubectl -n {{ $labels.obj_namespace }} get pods -l
-              app.kubernetes.io/created-by=volsync).
+              due. Was the NAS on? If so, a snapshot may be stuck. See "Stuck backup" in
+              kubernetes/apps/volsync-system/volsync/README.md.
         - alert: VolSyncMetricsMissing
           expr: absent(volsync_volume_out_of_sync)
           for: 1h
