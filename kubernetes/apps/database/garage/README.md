@@ -25,7 +25,7 @@ The [garage-operator](https://github.com/rajsinghtech/garage-operator) (`databas
 - **Deleting:** removing a manifest from Git deletes nothing (`prune: disabled`). Deleting a `GarageBucket` with kubectl keeps the bucket (`deletionPolicy: Retain`), but deleting a `GarageKey` deletes the key for good.
 - **New app in another namespace:** add the namespace to `watchNamespaces` of the operator and to the grant in `buckets/garage.yaml`.
 
-**`bucketId`:** the operator only takes over a bucket that already exists when its manifest has the ID. `kubectl -n database describe garagebucket cnpg` shows it. A new, empty Garage gives `cnpg` another ID, so change it then.
+**`bucketId`:** the operator only takes over a bucket that already exists when its manifest has the ID. A new, empty Garage gives `cnpg` another ID. Remove the old one then, and `kubectl -n database describe garagebucket cnpg` shows the new one.
 
 ## Back up a database
 
