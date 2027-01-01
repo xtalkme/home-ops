@@ -1137,6 +1137,12 @@ data:
           identifiers:
             name: home-ops - Webtop
           required: true
+      # Creates Ylona's user (HASS_USER_USERNAME)
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: home-ops - Home Assistant
+          required: true
       - model: authentik_providers_oauth2.oauth2provider
         id: opentodo-provider
         identifiers:
@@ -1176,6 +1182,7 @@ data:
           users:
             - !Find [authentik_core.user, [username, stefan]]
             - !Find [authentik_core.user, [username, stefan.home]]
+            - !Find [authentik_core.user, [username, !Env HASS_USER_USERNAME]]
       # Without a binding every user may use the app; this limits it to the group
       - model: authentik_policies.policybinding
         identifiers:
