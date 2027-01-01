@@ -3,9 +3,9 @@
 Turns the Synology NAS on for the nightly backups and off again afterwards. The NAS is usually off; the backups need it from 03:00 UTC.
 
 - **On, `nas-power-wake` (02:45 UTC):** a CronJob sends a Wake-on-LAN packet ([`wake.py`](app/resources/wake.py)).
-- **Off, `nas-power-shutdown` (every 15 minutes, 04:00–07:45 UTC):** a CronJob shuts the NAS down through the DSM API when it is on, no VolSync backup or Kopia maintenance is running and no Jellyfin stream is playing ([`shutdown.py`](app/resources/shutdown.py)). Otherwise the next run checks again. If it can't tell (Kubernetes, Jellyfin or DSM unreachable), it leaves the NAS on.
+- **Off, `nas-power-shutdown` (every 15 minutes, 04:00–07:45 UTC):** a CronJob shuts the NAS down through the DSM API when it is on and no VolSync backup or Kopia maintenance is running ([`shutdown.py`](app/resources/shutdown.py)). Otherwise the next run checks again. If it can't tell (Kubernetes or DSM unreachable), it leaves the NAS on. It first asks Kubernetes up to four times.
 - **Keep it on:** set `STAY_ON_UNTIL` in `app/helmrelease.yaml` to a date (`YYYY-MM-DD`, UTC). Up to and including that date the shutdown job leaves the NAS on; after it, the normal schedule applies again without another change. For one night, use the date of the next morning.
-- **Always off after the backups:** a NAS you turned on by hand is also turned off in the morning, unless something is streaming. Still running after 07:45? It stays on until the next night.
+- **Always off after the backups:** a NAS you turned on by hand is also turned off in the morning, even while something is streaming from it. Still running after 07:45? It stays on until the next night.
 - **Logs:** `kubectl -n volsync-system logs job/<job>`; the last run of each is kept.
 
 ## Security
@@ -24,5 +24,4 @@ The two jobs are split so neither has both: `nas-power-wake` gets a second inter
 
 - **LAN interface:** `nas-power-wake` attaches to `kube-system/lan` (macvlan on bond0, [`multus/networks/lan.yaml`](../../kube-system/multus/networks/lan.yaml)) as `10.42.15.210` with MAC `ae:93:ab:46:a7:00` (`app/helmrelease.yaml`). That address must stay outside the router's DHCP pool.
 - **NAS:** DSM → Control Panel → Hardware & Power → General → _Enable WOL on LAN 1_. Its MAC address is `NAS_MAC` in the secret.
-- **Jellyfin:** an API key with app name `GiveStorage` (Dashboard → API Keys, `JELLYFIN_API_KEY`), only to see whether something is playing.
-- **Secret:** [`app/secret.sops.yaml`](app/secret.sops.yaml): `NAS_MAC`, `DSM_USER`, `DSM_PASSWORD`, `DSM_CERT_SHA256`, `JELLYFIN_API_KEY`.
+- **Secret:** [`app/secret.sops.yaml`](app/secret.sops.yaml): `NAS_MAC`, `DSM_USER`, `DSM_PASSWORD`, `DSM_CERT_SHA256`.

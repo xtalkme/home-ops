@@ -1,9 +1,9 @@
 """Turns the NAS off after the nightly backups (CronJob nas-power-shutdown).
 
 Runs every 15 minutes in the early morning. Shuts the NAS down through the DSM
-API when it is on, no VolSync backup or Kopia maintenance is running and nobody
-is streaming from Jellyfin. Otherwise it does nothing and the next run checks
-again. When it can't tell, it leaves the NAS on.
+API when it is on and no VolSync backup or Kopia maintenance is running.
+Otherwise it does nothing and the next run checks again. When it can't tell, it
+leaves the NAS on.
 
 DSM's certificate must match DSM_CERT_SHA256 before the password is sent.
 """
@@ -15,6 +15,8 @@ import os
 import socket
 import ssl
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import UTC, date, datetime
@@ -22,10 +24,11 @@ from datetime import UTC, date, datetime
 NAS_IP = os.environ["NAS_IP"]
 DSM_PORT = int(os.environ.get("DSM_PORT", "5001"))
 DSM_CERT_SHA256 = os.environ.get("DSM_CERT_SHA256", "").replace(":", "").lower()
-JELLYFIN_URL = os.environ["JELLYFIN_URL"].rstrip("/")
 # YYYY-MM-DD: leave the NAS on through this date (UTC), e.g. for one night
 STAY_ON_UNTIL = os.environ.get("STAY_ON_UNTIL", "").strip()
 SA = "/var/run/secrets/kubernetes.io/serviceaccount"
+# Seconds to wait before each new try
+RETRY_WAITS = (5, 15, 30)
 
 
 def log(msg: str) -> None:
@@ -42,13 +45,22 @@ def nas_up() -> bool:
 
 
 def kube_get(path: str) -> dict:
+    """Tries again when the API server is busy or unreachable."""
     with open(f"{SA}/token") as f:
         token = f.read()
     ctx = ssl.create_default_context(cafile=f"{SA}/ca.crt")
     host, port = os.environ["KUBERNETES_SERVICE_HOST"], os.environ["KUBERNETES_SERVICE_PORT"]
     req = urllib.request.Request(f"https://{host}:{port}{path}", headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
-        return json.load(resp)
+    for wait in (*RETRY_WAITS, None):
+        try:
+            with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+                return json.load(resp)
+        except OSError as e:  # includes HTTPError, URLError and timeouts
+            refused = isinstance(e, urllib.error.HTTPError) and e.code != 429 and e.code < 500
+            if refused or wait is None:
+                raise RuntimeError(f"Kubernetes: {e}") from e
+            log(f"Kubernetes: {e}, trying again in {wait}s")
+            time.sleep(wait)
 
 
 def backup_work() -> list[str]:
@@ -62,20 +74,6 @@ def backup_work() -> list[str]:
         if job.get("status", {}).get("active"):
             work.append(f"maintenance {job['metadata']['name']}")
     return work
-
-
-def streams() -> list[str]:
-    req = urllib.request.Request(
-        f"{JELLYFIN_URL}/Sessions?activeWithinSeconds=900",
-        headers={"Authorization": f'MediaBrowser Token="{os.environ["JELLYFIN_API_KEY"]}"'},
-    )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        sessions = json.load(resp)
-    return [
-        f"{s.get('UserName', '?')} on {s.get('DeviceName', '?')}: {s['NowPlayingItem'].get('Name', '?')}"
-        for s in sessions
-        if s.get("NowPlayingItem")
-    ]
 
 
 def dsm_shutdown() -> None:
@@ -131,11 +129,7 @@ def main() -> None:
     if work:
         log(f"NAS stays on, still running: {', '.join(work)}")
         return
-    playing = streams()
-    if playing:
-        log(f"NAS stays on, Jellyfin stream: {'; '.join(playing)}")
-        return
-    log("Backups done and no Jellyfin stream: shutting the NAS down")
+    log("Backups done: shutting the NAS down")
     dsm_shutdown()
     log("Shutdown sent")
 
@@ -146,6 +140,6 @@ if __name__ == "__main__":
     except SystemExit:
         raise
     except Exception as e:  # noqa: BLE001
-        # Any doubt (Kubernetes, Jellyfin or DSM unreachable) leaves the NAS on
+        # Any doubt (Kubernetes or DSM unreachable) leaves the NAS on
         log(f"NAS left on: {e}")
         sys.exit(1)
