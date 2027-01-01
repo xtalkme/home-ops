@@ -22,6 +22,12 @@ spec:
           automountServiceAccountToken: false
           # Kubernetes would set ATLANTIS_PORT for the service, which Atlantis reads
           enableServiceLinks: false
+          # Look up names with a dot as-is first, so the toFQDNs rule matches (with
+          # ndots:5 CoreDNS autopath answers under a cluster name)
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
           securityContext:
             runAsNonRoot: true
             runAsUser: 100
