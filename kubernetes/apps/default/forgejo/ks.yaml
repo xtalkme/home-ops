@@ -1,0 +1,72 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: forgejo-db
+spec:
+  # Continuous backup to Garage (WAL + nightly base backup)
+  components:
+    - ../../../../components/cnpg-backup
+  # Needs the CNPG CRDs and operator
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: database
+    # ObjectStore CRD, and the S3 endpoint the WAL goes to
+    - name: barman-cloud
+      namespace: database
+    - name: garage
+      namespace: database
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: forgejo-db
+      namespace: default
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/default/forgejo/db
+  postBuild:
+    substitute:
+      CNPG_CLUSTER: forgejo-db
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: forgejo
+  targetNamespace: default
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: forgejo
+spec:
+  # Nightly backup of the repositories and packages to the NAS
+  components:
+    - ../../../../components/volsync
+  dependsOn:
+    # Both read one artifact, so this waits for the database to apply the same commit
+    - name: forgejo-db
+    # Forgejo signs users in against Authentik (OIDC)
+    - name: authentik
+      namespace: security
+    # ReplicationSource CRD
+    - name: volsync
+      namespace: volsync-system
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/default/forgejo/app
+  postBuild:
+    substitute:
+      APP: forgejo
+      VOLSYNC_CLAIM: forgejo
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: forgejo
+  targetNamespace: default
+  wait: true

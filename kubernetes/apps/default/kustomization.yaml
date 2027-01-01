@@ -9,12 +9,14 @@ components:
 resources:
   - ./namespace.yaml
   - ./bambuddy/ks.yaml
+  - ./forgejo/ks.yaml
   - ./home-assistant/ks.yaml
   - ./immich/ks.yaml
   - ./jellyfin/ks.yaml
   - ./karakeep/ks.yaml
   - ./music-assistant/ks.yaml
   - ./obsidian-livesync/ks.yaml
+  - ./opentodo/ks.yaml
   - ./paperless/ks.yaml
   - ./scanservjs/ks.yaml
   - ./syncthing/ks.yaml

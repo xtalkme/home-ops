@@ -1,0 +1,32 @@
+---
+# Forgejo database. CNPG creates the forgejo-db-app Secret
+# (host, username, password, dbname) and the forgejo-db-rw Service.
+# Single instance on Ceph (2 copies). Backups: WAL and nightly base backups to
+# Garage (components/cnpg-backup, set up in ../ks.yaml).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: forgejo-db
+  annotations:
+    # Flux never deletes the database; its volume would go with it
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  instances: 1
+  # A single-instance primary PDB allows 0 disruptions, which blocks every
+  # node drain (Talos upgrades). Without it the pod is evicted and CNPG starts
+  # it again on another node with the same Ceph PVC: a short database outage.
+  enablePDB: false
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:2c01920338218c98ca3187ab7a7af35e2398dce8cfda934c37defffbb602843c
+  bootstrap:
+    initdb:
+      database: forgejo
+      owner: forgejo
+  storage:
+    storageClass: ceph-block
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
