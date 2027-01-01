@@ -15,7 +15,7 @@
 
 The repository is public, and Atlantis advises against that. A plan can already run code from the pull request, next to the Proxmox token. Therefore:
 
-- only `xtalkme` may give commands (`resources/authorize.sh`);
+- only `xtalkme` may give commands (`resources/authorize.sh`). Anyone else gets an error as an answer;
 - nothing is planned automatically, and pull requests from forks are refused. **Read the changes in `terraform/` before you comment `atlantis plan`**, also in pull requests from bots;
 - a pull request cannot change these settings (`resources/repos.yaml`);
 - the network policy only allows GitHub, the provider registry, Garage and Proxmox;
