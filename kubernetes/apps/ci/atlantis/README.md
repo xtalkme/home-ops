@@ -27,7 +27,7 @@ The repository is public, and Atlantis advises against that. A plan can already 
 
 ## First installation
 
-Do all of this on the branch, before the merge.
+Do all of this on one branch. Atlantis is off until then: also remove `replicas: 0` from `app/helmrelease.yaml` there.
 
 1. **State.** The [garage-operator](../../database/garage/README.md) has already made the bucket `tofu-state` and the key. Show the key:
 
