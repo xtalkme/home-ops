@@ -63,10 +63,14 @@ spec:
               # The state (terraform/backend.tf)
               AWS_ENDPOINT_URL_S3: http://garage.database.svc.cluster.local:3900
             envFrom:
-              # GitHub App, web password, Proxmox token, state passphrase and
-              # Garage key; see ../README.md
+              # GitHub App, web password, Proxmox token and state passphrase; see
+              # ../README.md
               - secretRef:
                   name: atlantis-secret
+              # Key of the state in Garage, made by the garage-operator
+              # (database/garage/keys/atlantis)
+              - secretRef:
+                  name: atlantis-garage
             probes:
               liveness: &probe
                 enabled: true

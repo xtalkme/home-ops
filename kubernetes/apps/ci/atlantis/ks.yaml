@@ -5,8 +5,8 @@ metadata:
   name: atlantis
 spec:
   dependsOn:
-    # Holds the OpenTofu state
-    - name: garage
+    # The key of the OpenTofu state in Garage
+    - name: garage-key-atlantis
       namespace: database
   interval: 1h
   patches: []

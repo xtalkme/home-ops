@@ -29,13 +29,10 @@ The repository is public, and Atlantis advises against that. A plan can already 
 
 Do all of this on the branch, before the merge.
 
-1. **State.** Make a bucket and a key in Garage:
+1. **State.** The [garage-operator](../../database/garage/README.md) has already made the bucket `tofu-state` and the key. Show the key:
 
     ```sh
-    garage() { kubectl -n database exec deploy/garage -- /garage "$@"; }
-    garage bucket create tofu-state
-    garage key create atlantis # shows the key ID and the secret key
-    garage bucket allow --read --write tofu-state --key atlantis
+    kubectl -n ci get secret atlantis-garage -o json | jq '.data | map_values(@base64d)'
     ```
 
     Add both to `terraform/secrets.sops.yaml` as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (`mise exec -- sops terraform/secrets.sops.yaml`). Then move the state:
@@ -43,12 +40,13 @@ Do all of this on the branch, before the merge.
     ```sh
     kubectl -n database port-forward svc/garage 3900 & # keep this running
     cd terraform
+    cp terraform.tfstate ~/terraform.tfstate.backup # first: migrate empties the file
     mise run migrate # answer yes
-    mise run plan # must not want to create the VMs
-    git rm --cached terraform.tfstate && rm terraform.tfstate
+    mise run plan # must not want to create, replace or destroy a VM
+    git rm terraform.tfstate # only when the plan above is right
     ```
 
-    Commit both changes. Atlantis refuses to work while `terraform.tfstate` is still in the repository.
+    Keep the backup until Atlantis works. Commit both changes. Atlantis refuses to work while `terraform.tfstate` is still in the repository.
 
 2. **Proxmox token.** Use the one from `terraform/secrets.sops.yaml`.
 
@@ -58,12 +56,12 @@ Do all of this on the branch, before the merge.
     - events: Issue comment, Pull request, Pull request review, Push;
     - only on this account. Generate a private key and install the app on `home-ops` only.
 
-4. **Secret.** Replace every `FILL_IN`:
+4. **Secret.** Remove the two `AWS_*` lines (that key comes from `atlantis-garage`) and replace every other `FILL_IN`:
 
     ```sh
     mise exec -- sops kubernetes/apps/ci/atlantis/app/secret.sops.yaml
     ```
 
-    `ATLANTIS_GH_APP_KEY` is the whole private key file. `TF_VAR_state_passphrase` and the `AWS_*` keys are those of `terraform/secrets.sops.yaml`.
+    `ATLANTIS_GH_APP_KEY` is the whole private key file. `TF_VAR_state_passphrase` is the one from `terraform/secrets.sops.yaml`.
 
 After the merge, test it with a comment `atlantis plan` in a pull request that changes `terraform/`.
