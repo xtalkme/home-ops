@@ -1,6 +1,7 @@
 ---
 # Reached through envoy-internal, and by the agentgateway for its MCP server. It
-# reaches Authentik and the push services of Apple, Google and Mozilla
+# reaches Authentik, the push services of Apple, Google and Mozilla, and the
+# agentgateway for its assistant
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -30,6 +31,15 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
+    # Local AI, for the assistant
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: agentgateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
     # The internet, but not the LAN. Authentik is reached through its public address
     - toCIDRSet:
         - cidr: 0.0.0.0/0

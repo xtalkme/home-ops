@@ -51,6 +51,11 @@ spec:
           secretKeyRef:
             name: agentgateway-paperless
             key: PAPERLESS_API_KEY
+      - name: OPENTODO_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-opentodo-llm
+            key: OPENTODO_API_KEY
       - name: CLAUDE_API_KEY
         valueFrom:
           secretKeyRef:
@@ -176,6 +181,12 @@ spec:
               - key: $PAPERLESS_API_KEY
                 metadata:
                   client: paperless
+                allowedModels:
+                  - muse-glimmer-30b
+              # The assistant in OpenTodo. No Claude models: tasks stay in the house
+              - key: $OPENTODO_API_KEY
+                metadata:
+                  client: opentodo
                 allowedModels:
                   - muse-glimmer-30b
         models:
