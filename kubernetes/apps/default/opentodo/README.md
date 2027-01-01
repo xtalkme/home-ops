@@ -21,4 +21,18 @@
 
 ## MCP
 
-The MCP server is on at `/mcp` (streamable HTTP), read-only. A client needs a token from the app (`Authorization: Bearer ot_…`). No client uses it yet: the agentgateway (`ai/agentgateway`) needs a route and a token for it, and the network policy here must then let it in.
+Hermes can read, add, change and complete Stefan's tasks, but not delete them. It reaches the MCP server (`/mcp`) through the agentgateway, which chooses the tools (route `mcp-opentodo` in `ai/agentgateway/app/helmrelease.yaml`) and knows the token. Hermes sees everything that Stefan sees, also shared projects.
+
+To make the token:
+
+1. Under _Settings → AI → AI apps_, turn on _AI may change tasks_ and _Let AI apps and agents change my tasks_.
+2. On the same page, step _Token_, choose _Can make changes_ and then _Create token_. With _Read only_, Hermes can only look.
+3. Replace the value of `OPENTODO_MCP_TOKEN`:
+
+    ```sh
+    mise exec -- sops kubernetes/apps/ai/agentgateway/app/opentodo.sops.yaml
+    ```
+
+4. Optional, under _Instructions for AI apps_: `My time zone is Europe/Amsterdam.` Without it, "today" counts in UTC.
+
+To stop it at once, turn off one of the two switches or revoke the token.

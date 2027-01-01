@@ -117,6 +117,15 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    # The MCP server of OpenTodo
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: default
+            app.kubernetes.io/name: opentodo
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
     # HA-MCP in the Home Assistant pod
     - toEndpoints:
         - matchLabels:
