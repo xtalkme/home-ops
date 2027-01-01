@@ -13,7 +13,7 @@ Nightly backups of app volumes to the NAS, with [perfectra1n's fork](https://per
 - **Shared folder:** `volsync`, NFS rule for the cluster nodes with _Read/Write_ and squash **_Map all users to admin_**. Movers run as the app's own uid (Immich: 1000), so the share must accept any uid. Restored files then keep the app's owner.
 - **Recycle Bin:** turn it off for this share. Maintenance deletes old repository files; in the recycle bin they would keep using space.
 - **On and off:** [nas-power](../nas-power/README.md) turns the NAS on at 02:45 UTC and off again when the backups and maintenance are done.
-- **NAS off:** a mover waits for the NFS share and runs as soon as the NAS is back. Nothing is lost, the backup is just late. After about two days without a backup, `VolSyncVolumeOutOfSync` fires (in Prometheus; notifications are not set up yet).
+- **NAS off:** a mover waits for the NFS share and runs as soon as the NAS is back. Nothing is lost, the backup is just late. When a second night passes without a backup, `VolSyncVolumeOutOfSync` sends a message through ntfy in the morning.
 - **Not off-site:** the NAS is in the same house as the cluster. A copy elsewhere (e.g. Hyper Backup from the NAS) is a separate step.
 
 ## Back up an app
@@ -47,6 +47,30 @@ kubectl -n volsync-system get kopiamaintenance volsync-repository -o yaml
 ```
 
 A backup outside the schedule: set `spec.trigger.manual` on the ReplicationSource in git (any new value) instead of the schedule, and put the schedule back afterwards.
+
+## Stuck backup
+
+`describe replicationsource` says `data PVC not available`, and the NAS was on. Then last night's snapshot was probably never cleaned up: the CSI provisioner sometimes fails to remove its finalizer (`Failed to remove snapshot finalizer` in its log). VolSync waits for that snapshot and makes no new backup.
+
+1. Find it. Only snapshots with a time under `DELETING` are stuck:
+
+    ```sh
+    kubectl get volumesnapshot -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,DELETING:.metadata.deletionTimestamp,CONTENT:.status.boundVolumeSnapshotContentName
+    ```
+
+2. Check that the snapshot in Ceph is gone. This must say `NotFound`:
+
+    ```sh
+    kubectl get volumesnapshotcontent <content>
+    ```
+
+3. Remove the finalizer. The app's volume and the backups on the NAS are not touched:
+
+    ```sh
+    kubectl -n <namespace> patch volumesnapshot <name> --type=merge -p '{"metadata":{"finalizers":null}}'
+    ```
+
+The backup then starts again and waits for the NAS if it is off.
 
 ## Web UI
 
