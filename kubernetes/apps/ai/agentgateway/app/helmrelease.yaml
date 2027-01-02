@@ -85,6 +85,78 @@ spec:
           secretKeyRef:
             name: agentgateway-opentodo
             key: OPENTODO_MCP_TOKEN
+      # The other agents: the key each one shows here, and the token of its agent
+      # account in default/opentodo
+      - name: CLAUDE_PC_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: CLAUDE_PC_API_KEY
+      - name: OPENTODO_CLAUDE_PC_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: OPENTODO_CLAUDE_PC_TOKEN
+      - name: PLANNER_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: PLANNER_API_KEY
+      - name: OPENTODO_PLANNER_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: OPENTODO_PLANNER_TOKEN
+      - name: ONTWERPER_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: ONTWERPER_API_KEY
+      - name: OPENTODO_ONTWERPER_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: OPENTODO_ONTWERPER_TOKEN
+      - name: REVIEWER_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: REVIEWER_API_KEY
+      - name: OPENTODO_REVIEWER_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: OPENTODO_REVIEWER_TOKEN
+      - name: BOUWER_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: BOUWER_API_KEY
+      - name: OPENTODO_BOUWER_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: OPENTODO_BOUWER_TOKEN
+      - name: BEDIENER_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: BEDIENER_API_KEY
+      - name: OPENTODO_BEDIENER_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: OPENTODO_BEDIENER_TOKEN
+      - name: STARTSCRIPT_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: STARTSCRIPT_API_KEY
+      - name: OPENTODO_STARTSCRIPT_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: OPENTODO_STARTSCRIPT_TOKEN
       # Secret path of the HA-MCP server in Home Assistant (private_...); the
       # path is its only credential, so only this gateway knows it
       - name: HA_MCP_PATH
@@ -413,9 +485,244 @@ spec:
                       "unifi_tool_index",
                       "unifi_read",
                   ]
-        # OpenTodo (default/opentodo), with Hermes' own agent account: it only sees
-        # the projects Stefan adds it to. It can add, change and complete tasks,
-        # but not delete them
+        # OpenTodo (default/opentodo), one route per agent, because each has its own
+        # agent account there, which only sees the project Home-Ops. Every agent may
+        # read and comment. Nobody can complete or delete tasks, and only Stefan moves
+        # them to Build. The ids below are columns (sections) of Home-Ops:
+        # New fe2b606b, Refinement 2384ab9a, Design bf04fd00, Approval 2e2d736b,
+        # Review c3d57ae1. A column that is deleted and made again gets a new id.
+        # Longer paths first: /mcp/opentodo is Hermes
+        # Claude Code on Stefan's computer
+        - name: mcp-opentodo-claude-pc
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/opentodo-claude-pc
+          backends:
+            - mcp:
+                targets:
+                  - name: opentodo
+                    mcp:
+                      host: http://opentodo.default.svc.cluster.local:8080/mcp
+                    policies:
+                      backendAuth:
+                        key: $OPENTODO_CLAUDE_PC_TOKEN
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $CLAUDE_PC_API_KEY
+                  metadata:
+                    client: claude-pc
+            mcpAuthorization:
+              rules:
+                - &opentodoRead |
+                  mcp.tool.name in [
+                      "list_projects",
+                      "list_tasks",
+                      "get_task",
+                      "search_tasks",
+                      "add_comment",
+                  ]
+                - mcp.tool.name in ["create_tasks"]
+            mcpGuardrails:
+              processors:
+                - methods:
+                    tools/call: request
+                  kind: expression
+                  condition: |
+                    mcp.params.name == "create_tasks" && !mcp.params.arguments.items.all(
+                        item, has(item.section_id) && item.section_id in [
+                            "fe2b606b-edab-42fa-837a-033fe2fe79fc",
+                        ] && !has(item.parent_id)
+                    )
+                  reject: Tasks can only be made in New
+        - name: mcp-opentodo-planner
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/opentodo-planner
+          backends:
+            - mcp:
+                targets:
+                  - name: opentodo
+                    mcp:
+                      host: http://opentodo.default.svc.cluster.local:8080/mcp
+                    policies:
+                      backendAuth:
+                        key: $OPENTODO_PLANNER_TOKEN
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $PLANNER_API_KEY
+                  metadata:
+                    client: planner
+            mcpAuthorization:
+              rules:
+                - *opentodoRead
+        - name: mcp-opentodo-ontwerper
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/opentodo-ontwerper
+          backends:
+            - mcp:
+                targets:
+                  - name: opentodo
+                    mcp:
+                      host: http://opentodo.default.svc.cluster.local:8080/mcp
+                    policies:
+                      backendAuth:
+                        key: $OPENTODO_ONTWERPER_TOKEN
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $ONTWERPER_API_KEY
+                  metadata:
+                    client: ontwerper
+            mcpAuthorization:
+              rules:
+                - *opentodoRead
+        - name: mcp-opentodo-reviewer
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/opentodo-reviewer
+          backends:
+            - mcp:
+                targets:
+                  - name: opentodo
+                    mcp:
+                      host: http://opentodo.default.svc.cluster.local:8080/mcp
+                    policies:
+                      backendAuth:
+                        key: $OPENTODO_REVIEWER_TOKEN
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $REVIEWER_API_KEY
+                  metadata:
+                    client: reviewer
+            mcpAuthorization:
+              rules:
+                - *opentodoRead
+        - name: mcp-opentodo-bouwer
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/opentodo-bouwer
+          backends:
+            - mcp:
+                targets:
+                  - name: opentodo
+                    mcp:
+                      host: http://opentodo.default.svc.cluster.local:8080/mcp
+                    policies:
+                      backendAuth:
+                        key: $OPENTODO_BOUWER_TOKEN
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $BOUWER_API_KEY
+                  metadata:
+                    client: bouwer
+            mcpAuthorization:
+              rules:
+                - *opentodoRead
+        - name: mcp-opentodo-bediener
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/opentodo-bediener
+          backends:
+            - mcp:
+                targets:
+                  - name: opentodo
+                    mcp:
+                      host: http://opentodo.default.svc.cluster.local:8080/mcp
+                    policies:
+                      backendAuth:
+                        key: $OPENTODO_BEDIENER_TOKEN
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $BEDIENER_API_KEY
+                  metadata:
+                    client: bediener
+            mcpAuthorization:
+              rules:
+                - *opentodoRead
+        # The script that starts the agents
+        - name: mcp-opentodo-startscript
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/opentodo-startscript
+          backends:
+            - mcp:
+                targets:
+                  - name: opentodo
+                    mcp:
+                      host: http://opentodo.default.svc.cluster.local:8080/mcp
+                    policies:
+                      backendAuth:
+                        key: $OPENTODO_STARTSCRIPT_TOKEN
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: $STARTSCRIPT_API_KEY
+                  metadata:
+                    client: startscript
+            mcpAuthorization:
+              rules:
+                - *opentodoRead
+                - mcp.tool.name in ["move_tasks"]
+            mcpGuardrails:
+              processors:
+                - methods:
+                    tools/call: request
+                  kind: expression
+                  condition: |
+                    mcp.params.name == "move_tasks" && !(mcp.params.arguments.section_id in [
+                        "bf04fd00-8abd-4e86-b736-fae9c7b3a6d7",
+                        "2e2d736b-a51f-46f1-bea9-6bba1c2b46e1",
+                        "c3d57ae1-2992-4b6d-a9ec-1a3af7d46589",
+                    ])
+                  reject: Tasks can only be moved to Design, Approval and Review
         - name: mcp-opentodo
           gateways:
             - mcp
@@ -443,20 +750,21 @@ spec:
                     client: hermes
             mcpAuthorization:
               rules:
-                - |
-                  apiKey.client == "hermes" && mcp.tool.name in [
-                      "list_projects",
-                      "list_tasks",
-                      "get_task",
-                      "search_tasks",
-                      "today_summary",
-                      "create_tasks",
-                      "update_tasks",
-                      "complete_tasks",
-                      "reopen_tasks",
-                      "schedule_tasks",
-                      "move_tasks",
-                  ]
+                - *opentodoRead
+                - mcp.tool.name in ["today_summary", "create_tasks", "update_tasks", "schedule_tasks"]
+            mcpGuardrails:
+              processors:
+                - methods:
+                    tools/call: request
+                  kind: expression
+                  condition: |
+                    mcp.params.name == "create_tasks" && !mcp.params.arguments.items.all(
+                        item, has(item.section_id) && item.section_id in [
+                            "fe2b606b-edab-42fa-837a-033fe2fe79fc",
+                            "2384ab9a-eece-4eec-bf72-49c44efe297f",
+                        ] && !has(item.parent_id)
+                    )
+                  reject: Tasks can only be made in New and Refinement
         # HA-MCP (homeassistant-ai/ha-mcp), the Marketplace integration that
         # runs in Home Assistant and acts as its "ha-mcp" admin user. Reached on
         # its local-network port 9584 (remote access through the public

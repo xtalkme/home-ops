@@ -39,20 +39,34 @@ Its settings are only in the app. As owner, go to _Settings → AI → Assistant
 
 ## MCP
 
-Hermes has its own agent account in OpenTodo, owned by Stefan. It reaches the MCP server (`/mcp`) through the agentgateway, which chooses the tools (route `mcp-opentodo` in `ai/agentgateway/app/helmrelease.yaml`) and knows the token.
+Every AI agent has its own agent account in OpenTodo, owned by Stefan. It reaches the MCP server (`/mcp`) through the agentgateway, which knows the token and decides what each agent may do (routes `mcp-opentodo*` in `ai/agentgateway/app/helmrelease.yaml`).
 
-- **Sees:** only the projects that Stefan adds it to. Not the Inbox, and nothing of anyone else unless that project is added.
-- **Can do:** read, add, change, move and complete tasks there, under its own name. It cannot delete tasks.
-- **Reminders:** not possible. They belong to the account that sets them, so they would go to Hermes.
+Every agent can read, search and comment. Besides that:
 
-To connect it:
+| Agent account | Path                        | Also allowed                                               |
+| ------------- | --------------------------- | ---------------------------------------------------------- |
+| Hermes        | `/mcp/opentodo`             | add tasks in New and Refinement, change and schedule tasks |
+| Claude        | `/mcp/opentodo-claude-pc`   | add tasks in New                                           |
+| Planner       | `/mcp/opentodo-planner`     |                                                            |
+| Ontwerper     | `/mcp/opentodo-ontwerper`   |                                                            |
+| Reviewer      | `/mcp/opentodo-reviewer`    |                                                            |
+| Bouwer        | `/mcp/opentodo-bouwer`      |                                                            |
+| Bediener      | `/mcp/opentodo-bediener`    |                                                            |
+| Startscript   | `/mcp/opentodo-startscript` | move tasks to Design, Approval and Review                  |
+
+- **Sees:** only the project Home-Ops. Not the Inbox, and nothing of anyone else.
+- **Nobody:** can complete, reopen or delete tasks, or move them to Build. Stefan does that.
+- **Columns:** the gateway knows them by id. Renaming one is fine. After deleting one and making it again, change its id in the routes.
+- **Reminders:** not possible. They belong to the account that sets them, so they would go to the agent.
+
+To connect an agent:
 
 1. Under _Settings → AI → AI apps_, turn on _AI may change tasks_ and _Let AI apps and agents change my tasks_.
-2. Under _Settings → AI → Agent accounts_, choose _New agent_. Name it `Hermes` and choose its projects. Leave _All your projects in_ off, otherwise it also sees new projects. Copy the token, which is shown once.
-3. Replace the value of `OPENTODO_MCP_TOKEN`:
+2. Under _Settings → AI → Agent accounts_, choose _New agent_. Fill in the name and turn on only Home-Ops. Leave _All your projects in_ off, otherwise it also sees new projects. Copy the token, which is shown once.
+3. Replace the value of `OPENTODO_<AGENT>_TOKEN` (`OPENTODO_MCP_TOKEN` in `opentodo.sops.yaml` for Hermes):
 
     ```sh
-    mise exec -- sops kubernetes/apps/ai/agentgateway/app/opentodo.sops.yaml
+    mise exec -- sops kubernetes/apps/ai/agentgateway/app/agents.sops.yaml
     ```
 
-To stop it at once, disable the agent account.
+To stop one at once, disable its agent account.
