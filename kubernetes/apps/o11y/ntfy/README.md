@@ -1,6 +1,6 @@
 # ntfy
 
-Push notifications to the phone. Alertmanager (kube-prometheus-stack) posts every alert to the topic `alerts`, Flux posts updates to `updates`, CrowdSec posts bans to `security`; the ntfy app subscribes to all three.
+Push notifications to the phone. Alertmanager (kube-prometheus-stack) posts every alert to the topic `alerts`, Flux posts updates to `updates`, CrowdSec posts bans to `security`, and the dispatcher of the AI agents posts to `tasks` when a task waits for Stefan; the ntfy app subscribes to all four.
 
 - **URL:** `https://ntfy.<domain>`, on envoy-internal and envoy-external (outside the LAN too), with CrowdSec bans through `app/securitypolicy.yaml`.
 - **Private:** `auth-default-access: deny-all`, no sign-up. Nothing works without a login or token.
@@ -9,6 +9,7 @@ Push notifications to the phone. Alertmanager (kube-prometheus-stack) posts ever
     - `alertmanager`: write-only on `alerts`, through a token. The same token is in `kube-prometheus-stack/app/alertmanager-ntfy.sops.yaml`.
     - `flux`: write-only on `updates`, through a token. The same token is in `flux-system/flux-operator/instance/notifications.sops.yaml`.
     - `crowdsec`: write-only on `security`, through a token. The same token is in `security/crowdsec/app/ntfy.sops.yaml`.
+    - `dispatcher`: write-only on `tasks`, through a token. The same token is in `ai/agents/dispatcher/ntfy.sops.yaml`.
 - **iPhone:** Apple push needs `upstream-base-url: https://ntfy.sh`. Per message only its ID and a SHA-256 hash of the topic URL go to ntfy.sh; the app then fetches the message from this server with its login. The CNP allows ntfy.sh on 443 and nothing else outside the cluster.
 - **Storage:** `/var/lib/ntfy` (1Gi `ceph-block`): the message cache (12 hours) and the auth database, rebuilt from the config on every start. No backup needed.
 - **Metrics:** port 9090, ServiceMonitor.
@@ -17,7 +18,7 @@ Push notifications to the phone. Alertmanager (kube-prometheus-stack) posts ever
 
 1. Install the ntfy app.
 2. Settings → Users → add `https://ntfy.<domain>` with user `stefan` and the password.
-3. Subscribe to the topics `alerts`, `updates` and `security` on server `https://ntfy.<domain>` (not ntfy.sh).
+3. Subscribe to the topics `alerts`, `updates`, `security` and `tasks` on server `https://ntfy.<domain>` (not ntfy.sh).
 
 ## Alerts
 

@@ -1,0 +1,48 @@
+---
+# Nothing connects to the dispatcher. It reaches OpenTodo through the agentgateway, the
+# port of the agents that starts a run, and ntfy: no internet
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: dispatcher
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: dispatcher
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: agentgateway
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: designer
+        - matchLabels:
+            app.kubernetes.io/name: planner
+        - matchLabels:
+            app.kubernetes.io/name: reviewer
+      toPorts:
+        - ports:
+            - port: "8642"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: o11y
+            app.kubernetes.io/name: ntfy
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

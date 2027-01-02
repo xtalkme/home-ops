@@ -1,6 +1,6 @@
 ---
-# In: Envoy (both gateways), Alertmanager, Flux, CrowdSec's LAPI, and
-# Prometheus for metrics.
+# In: Envoy (both gateways), Alertmanager, Flux, CrowdSec's LAPI, the
+# dispatcher (ai/agents), and Prometheus for metrics.
 # Out: DNS and ntfy.sh (iOS push relay) only.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -28,6 +28,9 @@ spec:
             k8s:io.kubernetes.pod.namespace: security
             k8s-app: crowdsec
             type: lapi
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: dispatcher
       toPorts:
         - ports:
             - port: "8080"

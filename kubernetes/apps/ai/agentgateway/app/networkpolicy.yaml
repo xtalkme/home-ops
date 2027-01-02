@@ -77,6 +77,14 @@ spec:
         - ports:
             - port: "15020"
               protocol: TCP
+    # Only tasks (MCP), no models
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: dispatcher
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
   egress:
     # DNS, for the MCP servers' service names
     - toEndpoints:
