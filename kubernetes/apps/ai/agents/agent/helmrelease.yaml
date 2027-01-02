@@ -36,11 +36,6 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
             seccompProfile:
               type: RuntimeDefault
-          # Keeps login checks inside the cluster (see ai/hermes)
-          hostAliases:
-            - ip: 10.42.15.203
-              hostnames:
-                - auth.${SECRET_DOMAIN}
         initContainers:
           # Hermes wants to own its home directory, and a new emptyDir belongs to root
           data-owner:
@@ -69,7 +64,7 @@ spec:
               - -ec
               - |
                 sed -e 's#@AGENT@#${AGENT}#g' -e 's#@MODEL@#${AGENT_MODEL}#g' \
-                  -e 's#@DOMAIN@#${SECRET_DOMAIN}#g' /config/config.yaml > /opt/data/config.yaml
+                  /config/config.yaml > /opt/data/config.yaml
                 chmod 600 /opt/data/config.yaml
                 install -m 600 /config/${AGENT}.md /opt/data/SOUL.md
             securityContext: &securityContext
@@ -95,6 +90,12 @@ spec:
                   secretKeyRef:
                     name: agents-secret
                     key: ${AGENT_KEY}_RUN_KEY
+              # Opens its page, for Hermes
+              HERMES_DASHBOARD_SESSION_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: agents-secret
+                    key: ${AGENT_KEY}_WEB_KEY
               # Its client key for the agentgateway, which decides what it may use
               AGENTGATEWAY_API_KEY:
                 valueFrom:
@@ -158,18 +159,6 @@ spec:
             port: *port
           runs:
             port: *runs
-    route:
-      app:
-        hostnames:
-          - ${AGENT}.${SECRET_DOMAIN}
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
     persistence:
       # Nothing is kept: every task starts clean, and the results are in OpenTodo
       data:

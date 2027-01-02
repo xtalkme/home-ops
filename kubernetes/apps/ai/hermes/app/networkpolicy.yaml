@@ -1,6 +1,6 @@
 ---
 # Only envoy-internal reaches the Webapp. The agent itself reaches only the
-# model and tool gateway, SearXNG/Firecrawl, PyPI (for the Python packages
+# model and tool gateway, SearXNG/Firecrawl, the agents (ai/agents), PyPI (for the Python packages
 # Hermes installs on first use) and, for sign-in checks, Authentik through
 # envoy-external: no other internet and no other cluster services
 apiVersion: cilium.io/v2
@@ -61,6 +61,18 @@ spec:
       toPorts:
         - ports:
             - port: "3002"
+              protocol: TCP
+    # The pages of the agents, not the port that starts a run
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: designer
+        - matchLabels:
+            app.kubernetes.io/name: planner
+        - matchLabels:
+            app.kubernetes.io/name: reviewer
+      toPorts:
+        - ports:
+            - port: "9120"
               protocol: TCP
     # Text to speech
     - toEndpoints:

@@ -13,6 +13,8 @@ spec:
     - name: authentik
       namespace: security
     - name: agentgateway
+    # Its keys for the pages of the agents
+    - name: agents-shared
     # ReplicationSource CRD
     - name: volsync
       namespace: volsync-system

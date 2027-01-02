@@ -1,7 +1,7 @@
 ---
-# The Webapp is for envoy-internal, and starting a run for the dispatcher. The agent
-# reaches the model and tool gateway, the search services, GitHub, PyPI (Hermes
-# installs firecrawl-py on first use) and the login page: nothing else
+# The page is for Hermes, and starting a run for the dispatcher. The agent reaches the
+# model and tool gateway, the search services, GitHub and PyPI (Hermes installs
+# firecrawl-py on first use): nothing else
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -13,8 +13,7 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: network
-            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+            app.kubernetes.io/name: hermes
       toPorts:
         - ports:
             - port: "9120"
@@ -71,8 +70,3 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
-    # auth.${SECRET_DOMAIN} (see the pod's hostAliases)
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: network
-            gateway.envoyproxy.io/owning-gateway-name: envoy-external

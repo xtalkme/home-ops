@@ -87,20 +87,8 @@ web:
   keyless_fallback: false
   keyless_rescue: false
 
+# Hermes shows this page; signing in goes with the key HERMES_DASHBOARD_SESSION_TOKEN
 webapp:
   enabled: true
   host: 0.0.0.0
   port: 9120
-  public_url: https://@AGENT@.@DOMAIN@
-
-dashboard:
-  oauth:
-    provider: self-hosted
-    self_hosted:
-      # Public PKCE client from the Authentik blueprint app-agents.yaml
-      issuer: https://auth.@DOMAIN@/application/o/@AGENT@/
-      client_id: "@AGENT@"
-      scopes: openid profile email offline_access
-  # Pod addresses; the network policy lets just envoy-internal reach the Webapp
-  trusted_proxies:
-    - 10.242.0.0/16
