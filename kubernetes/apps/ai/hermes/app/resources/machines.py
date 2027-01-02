@@ -10,7 +10,7 @@ sys.path.insert(0, "/opt/hermes")
 
 from hermes_cli.gateway_connections import save_connection  # noqa: E402
 
-for name in ("planner", "designer", "reviewer"):
+for name in ("analyst", "planner", "designer", "reviewer"):
     save_connection(
         {
             "id": name,

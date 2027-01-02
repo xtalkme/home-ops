@@ -1,0 +1,46 @@
+---
+# The analyst reads all logs, so it gets no web: only the model and tool gateway.
+# GitHub is for the copy of this repository; the analyst itself has no tool that
+# reaches it. Only Hermes opens its page, and nothing starts runs
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ${AGENT}
+spec:
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: hermes
+      toPorts:
+        - ports:
+            - port: "9120"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          # Only these names, so a lookup can't carry data out either
+          rules:
+            dns:
+              - matchName: agentgateway.ai.svc.cluster.local
+              - matchName: github.com
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: agentgateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8081"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: github.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

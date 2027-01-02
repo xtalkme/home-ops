@@ -1,0 +1,39 @@
+# What differs from config.yaml for the analyst; merged over it at the start.
+# A value of null removes a setting
+agent:
+  # Muse runs on the GPU in the house: more thinking takes minutes per step
+  reasoning_effort: low
+  max_turns: 30
+  # A list replaces the whole list of config.yaml. web is added: the analyst reads
+  # logs, so nothing it reads may leave the house
+  disabled_toolsets:
+    - browser
+    - clarify
+    - code_execution
+    - computer_use
+    - connections
+    - cronjob
+    - delegation
+    - image_gen
+    - kanban
+    - memory
+    - session_search
+    - skills
+    - terminal
+    - tts
+    - vision
+    - web
+
+# It answers in the chat, not in tasks
+platform_hints: null
+mcp_servers:
+  opentodo: null
+
+providers:
+  agentgateway:
+    models:
+      muse-glimmer-30b:
+        # Must match --ctx-size of ai/llama-cpp
+        context_length: 131072
+
+web: null

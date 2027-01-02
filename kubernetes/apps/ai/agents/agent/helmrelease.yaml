@@ -63,9 +63,7 @@ spec:
               - /bin/sh
               - -ec
               - |
-                sed -e 's#@AGENT@#${AGENT}#g' -e 's#@MODEL@#${AGENT_MODEL}#g' \
-                  /config/config.yaml > /opt/data/config.yaml
-                chmod 600 /opt/data/config.yaml
+                /opt/hermes/.venv/bin/python3 /config/config.py '${AGENT}' '${AGENT_MODEL}'
                 install -m 600 /config/${AGENT}.md /opt/data/SOUL.md
             securityContext: &securityContext
               allowPrivilegeEscalation: false

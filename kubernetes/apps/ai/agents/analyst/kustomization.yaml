@@ -1,0 +1,8 @@
+---
+# The same agent as the others, with less network
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../agent
+patches:
+  - path: ./networkpolicy.yaml

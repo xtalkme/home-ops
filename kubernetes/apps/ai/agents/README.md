@@ -1,6 +1,6 @@
 # Agents
 
-Agents that prepare the tasks of the project Home-Ops in OpenTodo. Each one is a Hermes with its own pod and keys, made from the same files in `agent`.
+Agents for the home cluster. Three prepare the tasks of the project Home-Ops in OpenTodo; the Analyst answers questions in a chat. Each one is a Hermes with its own pod and keys, made from the same files in `agent`.
 
 | Agent    | Does                                               | Model      | Column     |
 | -------- | -------------------------------------------------- | ---------- | ---------- |
@@ -8,7 +8,16 @@ Agents that prepare the tasks of the project Home-Ops in OpenTodo. Each one is a
 | Designer | Works out how                                      | Opus 5.6   | Design     |
 | Reviewer | Checks the design                                  | Sonnet 5.6 | Design     |
 
-The dispatcher starts them: a small script, no AI, in `dispatcher/resources/dispatcher.py`. They are also in Hermes, each as a machine (Settings > Machines), to read along or talk to them.
+The dispatcher starts these three: a small script, no AI, in `dispatcher/resources/dispatcher.py`. They are also in Hermes, each as a machine (Settings > Machines), to read along or talk to them.
+
+## The Analyst
+
+For small investigations, such as "why did this restart last night". Open it in Hermes as the machine Analyst and ask.
+
+- **Model:** Muse, on the GPU in the house. It waits for other work on that GPU, and pushes Qwen4 off the card.
+- **Reads:** what the others read, plus all logs in VictoriaLogs and of running pods.
+- **Nothing leaves the house:** its key only works for Muse, and it has no web search and no OpenTodo. What differs from the others is in `shared/resources/analyst.yaml` and `analyst/networkpolicy.yaml`.
+- **Nothing is kept:** copy what you need before a restart.
 
 ## What happens to a task
 
@@ -24,7 +33,7 @@ Build and Review are not automated yet.
 - **Limits:** one task at a time per agent, 30 minutes per run, two tries if an agent breaks off. After that the task goes to Approval with the reason.
 - **"Done" has to show:** without a new comment on the task, it counts as failed.
 
-## Rights
+## Rights of the Planner, Designer and Reviewer
 
 | They can                                                 | They can't                                                      |
 | -------------------------------------------------------- | --------------------------------------------------------------- |

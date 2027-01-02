@@ -117,6 +117,12 @@ spec:
           secretKeyRef:
             name: agentgateway-agents
             key: OPENTODO_REVIEWER_TOKEN
+      # No OpenTodo token: the analyst answers in its chat
+      - name: ANALYST_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway-agents
+            key: ANALYST_API_KEY
       - name: BUILDER_API_KEY
         valueFrom:
           secretKeyRef:
@@ -216,6 +222,13 @@ spec:
                 allowedModels:
                   - claude/opus-5.6
                   - claude/sonnet-5.6
+              # The analyst (ai/agents) reads logs. No Claude models: those stay in
+              # the house
+              - key: $ANALYST_API_KEY
+                metadata:
+                  client: analyst
+                allowedModels:
+                  - muse-glimmer-30b
               # Karakeep tags and summarizes bookmarks; the model also reads
               # images (vision), so it tags image bookmarks too
               - key: $KARAKEEP_API_KEY
@@ -369,13 +382,16 @@ spec:
                 - key: $REVIEWER_API_KEY
                   metadata:
                     client: reviewer
+                - key: $ANALYST_API_KEY
+                  metadata:
+                    client: analyst
             mcpAuthorization:
               rules:
                 - apiKey.client in ["hermes", "claude"]
-                # No logs for the agents: those can hold private data, and what an
+                # No logs for these agents: those can hold private data, and what an
                 # agent reads goes to Claude
                 - |
-                  apiKey.client in ["planner", "designer", "reviewer"] && mcp.tool.name in [
+                  apiKey.client in ["planner", "designer", "reviewer", "analyst"] && mcp.tool.name in [
                       "api_resources_list",
                       "events_list",
                       "get_flux_instance",
@@ -395,6 +411,12 @@ spec:
                       "resources_get",
                       "resources_list",
                       "trace_kubernetes_resource",
+                  ]
+                # The analyst may read logs, because its model runs in the house
+                - |
+                  apiKey.client == "analyst" && mcp.tool.name in [
+                      "get_kubernetes_logs",
+                      "pods_log",
                   ]
         - name: mcp-kubernetes
           gateways:
@@ -444,6 +466,9 @@ spec:
                 - key: $REVIEWER_API_KEY
                   metadata:
                     client: reviewer
+                - key: $ANALYST_API_KEY
+                  metadata:
+                    client: analyst
             mcpAuthorization:
               rules:
                 - |
@@ -460,7 +485,7 @@ spec:
                       "search_dashboards",
                   ]
                 - |
-                  apiKey.client in ["planner", "designer", "reviewer"] && mcp.tool.name in [
+                  apiKey.client in ["planner", "designer", "reviewer", "analyst"] && mcp.tool.name in [
                       "alerting_rules_read",
                       "get_dashboard_panel_queries",
                       "list_datasources",
@@ -468,6 +493,12 @@ spec:
                       "list_prometheus_metric_names",
                       "query_prometheus",
                       "search_dashboards",
+                  ]
+                - |
+                  apiKey.client == "analyst" && mcp.tool.name in [
+                      "list_loki_label_names",
+                      "list_loki_label_values",
+                      "query_loki_logs",
                   ]
         # UniFi, one server on two routes. Hermes asks the user before every call
         # on the first (trust: untrusted); the second can only look
