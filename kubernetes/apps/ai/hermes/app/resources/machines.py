@@ -8,9 +8,13 @@ import sys
 
 sys.path.insert(0, "/opt/hermes")
 
-from hermes_cli.gateway_connections import save_connection  # noqa: E402
+from hermes_cli.gateway_connections import find_connection, remove_connection, save_connection  # noqa: E402
 
-for name in ("planner", "designer", "reviewer"):
+# The refiner was called planner until January 2027
+if find_connection("planner"):
+    remove_connection("planner")
+
+for name in ("refiner", "designer", "reviewer"):
     save_connection(
         {
             "id": name,

@@ -8,12 +8,12 @@ model:
   default: "@MODEL@"
 
 agent:
-  reasoning_effort: high
+  reasoning_effort: "@REASONING@"
   # Stops an agent that goes round in circles
   max_turns: 60
   # Off: this built-in text calls a question about a problem a request to fix it
   tool_use_enforcement: false
-  # Off: this one tells the model not to stop at a plan, which is what a planner makes
+  # Off: this one tells the model not to stop at a plan, which is what these agents make
   task_completion_guidance: false
   # What is left: files (read only, see approvals), the web, a to-do list and the MCP
   # servers below
@@ -61,6 +61,10 @@ providers:
     key_env: AGENTGATEWAY_API_KEY
     transport: chat_completions
     discover_models: true
+    models:
+      muse-glimmer-30b:
+        # Must match --ctx-size of ai/llama-cpp
+        context_length: 131072
 
 # The agentgateway decides which tools each agent gets
 mcp_servers:

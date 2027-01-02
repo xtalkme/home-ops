@@ -2,21 +2,25 @@
 
 Agents that prepare the tasks of the project Home-Ops in OpenTodo. Each one is a Hermes with its own pod and keys, made from the same files in `agent`.
 
-| Agent    | Does                                               | Model      | Column     |
-| -------- | -------------------------------------------------- | ---------- | ---------- |
-| Planner  | Writes down what should happen, and when it's done | Sonnet 5.6 | Refinement |
-| Designer | Works out how                                      | Opus 5.6   | Design     |
-| Reviewer | Checks the design                                  | Sonnet 5.6 | Design     |
+| Agent    | Does                                          | Model      | Column     |
+| -------- | --------------------------------------------- | ---------- | ---------- |
+| Refiner  | Asks what is unclear and makes the task sharp | Muse       | Refinement |
+| Designer | Chooses the approach                          | Opus 5.6   | Design     |
+| Reviewer | Judges the approach and its risks             | Sonnet 5.6 | Design     |
 
 The dispatcher starts them: a small script, no AI, in `dispatcher/resources/dispatcher.py`. They are also in Hermes, each as a machine (Settings > Machines), to read along or talk to them.
 
 ## What happens to a task
 
-1. **Refinement:** the Planner writes the assignment as a comment. The task goes to Design, or to Approval if the Planner has a question.
+1. **Refinement:** the Refiner first asks what only Stefan can decide; the task then goes to Approval. With nothing left to ask, it writes the assignment as a comment and the task goes to Design.
 2. **Design:** the Designer writes the design and the Reviewer checks it. With objections, the Designer gets one more round.
 3. **Approval:** Stefan gets a message on his phone (ntfy, topic `tasks`) and decides. An answer goes in a comment; then move the task back to Refinement or Design.
 
-Build and Review are not automated yet.
+Build and Review are not automated: Stefan builds together with Claude Code.
+
+Each agent has one job and a point where it must hand over: the Refiner at a question, the Designer at details that only show when building, the Reviewer after about 15 lookups.
+
+The Refiner runs on Muse, on the GPU in the house, and costs no Claude tokens. It waits for other work on that GPU, and pushes Qwen4 (speech) off the card.
 
 - **Every minute** the dispatcher looks at both columns. It starts an agent at the second look, so there is time to undo a wrong drag.
 - **Stop one task:** move it to another column. The agent stops within a minute.

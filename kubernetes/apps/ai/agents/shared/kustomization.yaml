@@ -8,7 +8,7 @@ configMapGenerator:
     files:
       - ./resources/config.yaml
       - ./resources/designer.md
-      - ./resources/planner.md
+      - ./resources/refiner.md
       - ./resources/repo.sh
       - ./resources/reviewer.md
 generatorOptions:

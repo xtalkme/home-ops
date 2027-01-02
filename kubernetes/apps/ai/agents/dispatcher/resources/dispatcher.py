@@ -29,8 +29,8 @@ PROJECT = os.environ["PROJECT_ID"]
 REFINEMENT = os.environ["SECTION_REFINEMENT"]
 DESIGN = os.environ["SECTION_DESIGN"]
 APPROVAL = os.environ["SECTION_APPROVAL"]
-FIRST_STEP = {REFINEMENT: "planner", DESIGN: "designer"}
-AGENTS = ("planner", "designer", "reviewer")
+FIRST_STEP = {REFINEMENT: "refiner", DESIGN: "designer"}
+AGENTS = ("refiner", "designer", "reviewer")
 AGENT_URL = os.environ["AGENT_URL"]
 RUN_KEYS = {a: os.environ[f"{a.upper()}_RUN_KEY"] for a in AGENTS}
 
@@ -41,7 +41,7 @@ BROKE_OFF = ("failed", "interrupted")
 STOPPED = ("cancelled", "stopped")
 RESULT = re.compile(r"RESULT:\W*(done|question|failed|approved|changes)\b")
 ALLOWED = {
-    "planner": ("done", "question", "failed"),
+    "refiner": ("done", "question", "failed"),
     "designer": ("done", "question", "failed"),
     "reviewer": ("approved", "changes", "failed"),
 }
@@ -153,6 +153,9 @@ class Dispatcher:
         self.state = {"tasks": {}, "messages": [], "stopped": False}
         if STATE.exists():
             self.state.update(json.loads(STATE.read_text()))
+            # An agent that was renamed or removed: its tasks start again
+            tasks = self.state["tasks"]
+            self.state["tasks"] = {t: e for t, e in tasks.items() if e["step"] in AGENTS}
         self.failures = 0
 
     def save(self):
@@ -236,8 +239,8 @@ class Dispatcher:
     def start(self, task, title, entry):
         step, turn = entry["step"], entry["round"]
         text = f'Task "{title[:100]}", id {task}. '
-        if step == "planner":
-            text += "Write the assignment."
+        if step == "refiner":
+            text += "Ask what only Stefan can decide, or write the assignment if nothing is left to ask."
         elif step == "designer" and turn == 1:
             text += "Write the design."
         elif step == "designer":
@@ -308,7 +311,7 @@ class Dispatcher:
             comment = f"{news}. Lees de laatste reacties en beslis zelf."
         else:
             news = "Plan en ontwerp liggen klaar"
-        to = DESIGN if step == "planner" and result == "done" else APPROVAL
+        to = DESIGN if step == "refiner" and result == "done" else APPROVAL
         entry["finish"] = {"to": to, "comment": comment, "news": news if to == APPROVAL else None}
         self.finish(todo, task, title, entry)
 

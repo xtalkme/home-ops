@@ -90,11 +90,11 @@ spec:
                   secretKeyRef:
                     name: agents-secret
                     key: DESIGNER_WEB_KEY
-              PLANNER_WEB_KEY:
+              REFINER_WEB_KEY:
                 valueFrom:
                   secretKeyRef:
                     name: agents-secret
-                    key: PLANNER_WEB_KEY
+                    key: REFINER_WEB_KEY
               REVIEWER_WEB_KEY:
                 valueFrom:
                   secretKeyRef:
