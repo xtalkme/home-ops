@@ -15,6 +15,7 @@ configMapGenerator:
       - ./resources/gitconfig
       - ./resources/github-token.py
       - ./resources/install-gh.sh
+      - ./resources/machines.py
       - ./resources/sops
       - ./resources/speak.py
 generatorOptions:

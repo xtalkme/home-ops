@@ -199,6 +199,23 @@ spec:
                   - claude/sonnet-5.5
                   - claude/opus-5.6
                   - claude/sonnet-5.6
+              # The agents that prepare tasks (ai/agents)
+              - key: $PLANNER_API_KEY
+                metadata:
+                  client: planner
+                allowedModels:
+                  - claude/sonnet-5.6
+              - key: $DESIGNER_API_KEY
+                metadata:
+                  client: designer
+                allowedModels:
+                  - claude/opus-5.6
+              - key: $REVIEWER_API_KEY
+                metadata:
+                  client: reviewer
+                allowedModels:
+                  - claude/opus-5.6
+                  - claude/sonnet-5.6
               # Karakeep tags and summarizes bookmarks; the model also reads
               # images (vision), so it tags image bookmarks too
               - key: $KARAKEEP_API_KEY
@@ -262,7 +279,8 @@ spec:
           # Claude models, through CLIProxyAPI (ai/cliproxyapi), as OpenAI-compatible
           # entries: the gateway name (claude/opus-5.5) is separate
           # from the upstream model ID (claude-opus-5-5). No wildcard, so
-          # /v1/models lists only these six. Only Hermes may use them
+          # /v1/models lists only these six. Only Hermes and the agents
+          # may use them
           - name: claude/fable-5.2
             provider: openAI
             params:
@@ -316,7 +334,7 @@ spec:
           port: 8081
       routes:
         # Flux, Kubernetes and Grafana only read. Besides Hermes, Claude Code
-        # (ai/claude) may use these three
+        # (ai/claude) and the agents (ai/agents) may use these three
         - name: mcp-flux
           gateways:
             - mcp
@@ -342,9 +360,42 @@ spec:
                 - key: $CLAUDE_API_KEY
                   metadata:
                     client: claude
+                - key: $PLANNER_API_KEY
+                  metadata:
+                    client: planner
+                - key: $DESIGNER_API_KEY
+                  metadata:
+                    client: designer
+                - key: $REVIEWER_API_KEY
+                  metadata:
+                    client: reviewer
             mcpAuthorization:
               rules:
                 - apiKey.client in ["hermes", "claude"]
+                # No logs for the agents: those can hold private data, and what an
+                # agent reads goes to Claude
+                - |
+                  apiKey.client in ["planner", "designer", "reviewer"] && mcp.tool.name in [
+                      "api_resources_list",
+                      "events_list",
+                      "get_flux_instance",
+                      "get_kubernetes_api_versions",
+                      "get_kubernetes_events",
+                      "get_kubernetes_metrics",
+                      "get_kubernetes_resources",
+                      "list_flux_artifact_files",
+                      "namespaces_list",
+                      "nodes_stats_summary",
+                      "nodes_top",
+                      "pods_get",
+                      "pods_list",
+                      "pods_list_in_namespace",
+                      "pods_top",
+                      "read_flux_artifact_files",
+                      "resources_get",
+                      "resources_list",
+                      "trace_kubernetes_resource",
+                  ]
         - name: mcp-kubernetes
           gateways:
             - mcp
@@ -384,6 +435,15 @@ spec:
                 - key: $CLAUDE_API_KEY
                   metadata:
                     client: claude
+                - key: $PLANNER_API_KEY
+                  metadata:
+                    client: planner
+                - key: $DESIGNER_API_KEY
+                  metadata:
+                    client: designer
+                - key: $REVIEWER_API_KEY
+                  metadata:
+                    client: reviewer
             mcpAuthorization:
               rules:
                 - |
@@ -396,6 +456,16 @@ spec:
                       "list_prometheus_label_values",
                       "list_prometheus_metric_names",
                       "query_loki_logs",
+                      "query_prometheus",
+                      "search_dashboards",
+                  ]
+                - |
+                  apiKey.client in ["planner", "designer", "reviewer"] && mcp.tool.name in [
+                      "alerting_rules_read",
+                      "get_dashboard_panel_queries",
+                      "list_datasources",
+                      "list_prometheus_label_values",
+                      "list_prometheus_metric_names",
                       "query_prometheus",
                       "search_dashboards",
                   ]

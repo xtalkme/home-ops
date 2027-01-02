@@ -78,6 +78,29 @@ spec:
                   - ALL
                 add:
                   - CHOWN
+          # Puts the agents of ai/agents under Settings > Machines
+          machines:
+            image: *image
+            command:
+              - /opt/hermes/.venv/bin/python3
+              - /config/machines.py
+            env:
+              DESIGNER_WEB_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: agents-secret
+                    key: DESIGNER_WEB_KEY
+              PLANNER_WEB_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: agents-secret
+                    key: PLANNER_WEB_KEY
+              REVIEWER_WEB_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: agents-secret
+                    key: REVIEWER_WEB_KEY
+            securityContext: *securityContext
           gh:
             image: *image
             command:
@@ -195,6 +218,9 @@ spec:
               - path: /config
                 readOnly: true
             gh:
+              - path: /config
+                readOnly: true
+            machines:
               - path: /config
                 readOnly: true
             github-token:

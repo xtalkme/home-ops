@@ -1,6 +1,7 @@
 ---
 # The API has no authentication of its own (USE_DB_AUTHENTICATION is not read
-# in v2), so who may reach it is decided here: Hermes only.
+# in v2), so who may reach it is decided here: Hermes and the
+# agents (ai/agents).
 # api, nuq-worker and playwright fetch pages from the internet, but never
 # from the cluster or the home network (private ranges are excluded).
 apiVersion: cilium.io/v2
@@ -16,6 +17,12 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: hermes
+        - matchLabels:
+            app.kubernetes.io/name: planner
+        - matchLabels:
+            app.kubernetes.io/name: designer
+        - matchLabels:
+            app.kubernetes.io/name: reviewer
       toPorts:
         - ports:
             - port: "3002"

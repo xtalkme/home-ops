@@ -1,0 +1,72 @@
+---
+# The page is for Hermes, and starting a run for the dispatcher. The agent reaches the
+# model and tool gateway, the search services, GitHub and PyPI (Hermes installs
+# firecrawl-py on first use): nothing else
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ${AGENT}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: ${AGENT}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: hermes
+      toPorts:
+        - ports:
+            - port: "9120"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: dispatcher
+      toPorts:
+        - ports:
+            - port: "8642"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          # Through Cilium's DNS proxy, so toFQDNs learns the addresses
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: agentgateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8081"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: searxng
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: firecrawl
+            app.kubernetes.io/controller: api
+      toPorts:
+        - ports:
+            - port: "3002"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

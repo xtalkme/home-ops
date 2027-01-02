@@ -1,0 +1,91 @@
+---
+# Keys, settings and instructions, which the agents below share
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agents-shared
+spec:
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/agents/shared
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: agents
+  targetNamespace: ai
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: planner
+spec:
+  # Models and tools, and the files above
+  dependsOn:
+    - name: agentgateway
+    - name: agents-shared
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/agents/agent
+  postBuild:
+    substitute:
+      AGENT: planner
+      # Name of its keys in the secrets
+      AGENT_KEY: PLANNER
+      AGENT_MODEL: claude/sonnet-5.6
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: agents
+  targetNamespace: ai
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: designer
+spec:
+  # Models and tools, and the files above
+  dependsOn:
+    - name: agentgateway
+    - name: agents-shared
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/agents/agent
+  postBuild:
+    substitute:
+      AGENT: designer
+      # Name of its keys in the secrets
+      AGENT_KEY: DESIGNER
+      AGENT_MODEL: claude/opus-5.6
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: agents
+  targetNamespace: ai
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: reviewer
+spec:
+  # Models and tools, and the files above
+  dependsOn:
+    - name: agentgateway
+    - name: agents-shared
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/agents/agent
+  postBuild:
+    substitute:
+      AGENT: reviewer
+      # Name of its keys in the secrets
+      AGENT_KEY: REVIEWER
+      AGENT_MODEL: claude/sonnet-5.6
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: agents
+  targetNamespace: ai
+  wait: true
