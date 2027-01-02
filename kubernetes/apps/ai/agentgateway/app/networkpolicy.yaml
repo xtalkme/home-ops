@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
 # The gateway holds the client keys and routes to the model and MCP servers,
-# so it accepts calls only from Hermes (LLM + MCP ports), Claude Code (MCP), Karakeep,
+# so it accepts calls only from Hermes and the agents (LLM + MCP ports), Claude Code (MCP), Karakeep,
 # Immich's description job, Paperless, OpenTodo and envoy-internal (the LLM port, for
 # Obsidian and Home Assistant on the LAN), and connects only to those servers and HA-MCP
 apiVersion: cilium.io/v2
@@ -13,11 +13,21 @@ spec:
     matchLabels:
       app.kubernetes.io/name: agentgateway
   ingress:
-    # Hermes only: LLM (8080) and MCP (8081), not the whole ai namespace
+    # Hermes and the agents of ai/agents: LLM (8080) and MCP (8081), not the whole
+    # ai namespace
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
             app.kubernetes.io/name: hermes
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: planner
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: designer
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: reviewer
       toPorts:
         - ports:
             - port: "8080"

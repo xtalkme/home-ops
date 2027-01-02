@@ -1,5 +1,5 @@
 ---
-# Only Hermes and Firecrawl search through it. It queries public search
+# Only Hermes, the agents (ai/agents) and Firecrawl search through it. It queries public search
 # engines, but cannot reach the cluster or the home network
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -13,6 +13,12 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: hermes
+        - matchLabels:
+            app.kubernetes.io/name: planner
+        - matchLabels:
+            app.kubernetes.io/name: designer
+        - matchLabels:
+            app.kubernetes.io/name: reviewer
         - matchLabels:
             app.kubernetes.io/name: firecrawl
             app.kubernetes.io/controller: api

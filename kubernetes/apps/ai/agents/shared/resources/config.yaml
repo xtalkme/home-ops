@@ -1,0 +1,106 @@
+# Hermes settings of every agent in this folder. The init container fills in the words
+# between @ and installs this at every start, so git stays the source: a change in
+# the Webapp lasts until the next restart
+_config_version: 69
+
+model:
+  provider: agentgateway
+  default: "@MODEL@"
+
+agent:
+  reasoning_effort: high
+  # Stops an agent that goes round in circles
+  max_turns: 60
+  # Off: this built-in text calls a question about a problem a request to fix it
+  tool_use_enforcement: false
+  # Off: this one tells the model not to stop at a plan, which is what a planner makes
+  task_completion_guidance: false
+  # What is left: files (read only, see approvals), the web, a to-do list and the MCP
+  # servers below
+  disabled_toolsets:
+    - browser
+    - clarify
+    - code_execution
+    - computer_use
+    - connections
+    - cronjob
+    - delegation
+    - image_gen
+    - kanban
+    - memory
+    - session_search
+    - skills
+    - terminal
+    - tts
+    - vision
+
+# Replaces the built-in text, which forbids Markdown; the comments use it
+platform_hints:
+  api_server:
+    replace: A program started this task and nobody reads along, so nobody can answer a question here.
+
+# Refused at once. Without this, a write to its own instructions waits for an approval
+# that nobody gives
+approvals:
+  tools:
+    patch: deny
+    write_file: deny
+
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+
+tools:
+  tool_search:
+    enabled: "off"
+
+providers:
+  agentgateway:
+    name: agentgateway
+    api: http://agentgateway.ai.svc.cluster.local:8080/v1
+    key_env: AGENTGATEWAY_API_KEY
+    transport: chat_completions
+    discover_models: true
+
+# The agentgateway decides which tools each agent gets
+mcp_servers:
+  opentodo:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/opentodo-@AGENT@
+    headers:
+      Authorization: Bearer ${AGENTGATEWAY_API_KEY}
+  flux:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/flux
+    headers:
+      Authorization: Bearer ${AGENTGATEWAY_API_KEY}
+  kubernetes:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/kubernetes
+    headers:
+      Authorization: Bearer ${AGENTGATEWAY_API_KEY}
+  grafana:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/grafana
+    headers:
+      Authorization: Bearer ${AGENTGATEWAY_API_KEY}
+
+web:
+  search_backend: searxng
+  extract_backend: firecrawl
+  keyless_fallback: false
+  keyless_rescue: false
+
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
+  public_url: https://@AGENT@.@DOMAIN@
+
+dashboard:
+  oauth:
+    provider: self-hosted
+    self_hosted:
+      # Public PKCE client from the Authentik blueprint app-agents.yaml
+      issuer: https://auth.@DOMAIN@/application/o/@AGENT@/
+      client_id: "@AGENT@"
+      scopes: openid profile email offline_access
+  # Pod addresses; the network policy lets just envoy-internal reach the Webapp
+  trusted_proxies:
+    - 10.242.0.0/16
