@@ -45,15 +45,15 @@ An account stands for a role, not for a program: whoever does the work of a role
 
 Every agent can read, search and comment. Besides that:
 
-| Agent account | Path                        | Also allowed                                               |
-| ------------- | --------------------------- | ---------------------------------------------------------- |
-| Hermes        | `/mcp/opentodo`             | add tasks in New and Refinement, change and schedule tasks |
-| Planner       | `/mcp/opentodo-planner`     |                                                            |
-| Ontwerper     | `/mcp/opentodo-ontwerper`   |                                                            |
-| Reviewer      | `/mcp/opentodo-reviewer`    |                                                            |
-| Bouwer        | `/mcp/opentodo-bouwer`      |                                                            |
-| Bediener      | `/mcp/opentodo-bediener`    |                                                            |
-| Startscript   | `/mcp/opentodo-startscript` | move tasks to Design, Approval and Review                  |
+| Agent account | Path                       | Also allowed                                               |
+| ------------- | -------------------------- | ---------------------------------------------------------- |
+| Hermes        | `/mcp/opentodo`            | add tasks in New and Refinement, change and schedule tasks |
+| Planner       | `/mcp/opentodo-planner`    |                                                            |
+| Designer      | `/mcp/opentodo-designer`   |                                                            |
+| Reviewer      | `/mcp/opentodo-reviewer`   |                                                            |
+| Builder       | `/mcp/opentodo-builder`    |                                                            |
+| Operator      | `/mcp/opentodo-operator`   |                                                            |
+| Dispatcher    | `/mcp/opentodo-dispatcher` | move tasks to Design, Approval and Review                  |
 
 - **Sees:** only the project Home-Ops. Not the Inbox, and nothing of anyone else.
 - **Nobody:** can complete, reopen or delete tasks, or move them to Build. Stefan does that.

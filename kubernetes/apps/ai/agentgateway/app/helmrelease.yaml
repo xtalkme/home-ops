@@ -97,16 +97,16 @@ spec:
           secretKeyRef:
             name: agentgateway-agents
             key: OPENTODO_PLANNER_TOKEN
-      - name: ONTWERPER_API_KEY
+      - name: DESIGNER_API_KEY
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: ONTWERPER_API_KEY
-      - name: OPENTODO_ONTWERPER_TOKEN
+            key: DESIGNER_API_KEY
+      - name: OPENTODO_DESIGNER_TOKEN
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: OPENTODO_ONTWERPER_TOKEN
+            key: OPENTODO_DESIGNER_TOKEN
       - name: REVIEWER_API_KEY
         valueFrom:
           secretKeyRef:
@@ -117,36 +117,36 @@ spec:
           secretKeyRef:
             name: agentgateway-agents
             key: OPENTODO_REVIEWER_TOKEN
-      - name: BOUWER_API_KEY
+      - name: BUILDER_API_KEY
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: BOUWER_API_KEY
-      - name: OPENTODO_BOUWER_TOKEN
+            key: BUILDER_API_KEY
+      - name: OPENTODO_BUILDER_TOKEN
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: OPENTODO_BOUWER_TOKEN
-      - name: BEDIENER_API_KEY
+            key: OPENTODO_BUILDER_TOKEN
+      - name: OPERATOR_API_KEY
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: BEDIENER_API_KEY
-      - name: OPENTODO_BEDIENER_TOKEN
+            key: OPERATOR_API_KEY
+      - name: OPENTODO_OPERATOR_TOKEN
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: OPENTODO_BEDIENER_TOKEN
-      - name: STARTSCRIPT_API_KEY
+            key: OPENTODO_OPERATOR_TOKEN
+      - name: DISPATCHER_API_KEY
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: STARTSCRIPT_API_KEY
-      - name: OPENTODO_STARTSCRIPT_TOKEN
+            key: DISPATCHER_API_KEY
+      - name: OPENTODO_DISPATCHER_TOKEN
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: OPENTODO_STARTSCRIPT_TOKEN
+            key: OPENTODO_DISPATCHER_TOKEN
       # Secret path of the HA-MCP server in Home Assistant (private_...); the
       # path is its only credential, so only this gateway knows it
       - name: HA_MCP_PATH
@@ -517,12 +517,12 @@ spec:
                       "search_tasks",
                       "add_comment",
                   ]
-        - name: mcp-opentodo-ontwerper
+        - name: mcp-opentodo-designer
           gateways:
             - mcp
           matches:
             - path:
-                pathPrefix: /mcp/opentodo-ontwerper
+                pathPrefix: /mcp/opentodo-designer
           backends:
             - mcp:
                 targets:
@@ -531,7 +531,7 @@ spec:
                       host: http://opentodo.default.svc.cluster.local:8080/mcp
                     policies:
                       backendAuth:
-                        key: $OPENTODO_ONTWERPER_TOKEN
+                        key: $OPENTODO_DESIGNER_TOKEN
           policies:
             urlRewrite:
               path:
@@ -539,9 +539,9 @@ spec:
             apiKey:
               mode: strict
               keys:
-                - key: $ONTWERPER_API_KEY
+                - key: $DESIGNER_API_KEY
                   metadata:
-                    client: ontwerper
+                    client: designer
             mcpAuthorization:
               rules:
                 - *opentodoRead
@@ -573,12 +573,12 @@ spec:
             mcpAuthorization:
               rules:
                 - *opentodoRead
-        - name: mcp-opentodo-bouwer
+        - name: mcp-opentodo-builder
           gateways:
             - mcp
           matches:
             - path:
-                pathPrefix: /mcp/opentodo-bouwer
+                pathPrefix: /mcp/opentodo-builder
           backends:
             - mcp:
                 targets:
@@ -587,7 +587,7 @@ spec:
                       host: http://opentodo.default.svc.cluster.local:8080/mcp
                     policies:
                       backendAuth:
-                        key: $OPENTODO_BOUWER_TOKEN
+                        key: $OPENTODO_BUILDER_TOKEN
           policies:
             urlRewrite:
               path:
@@ -595,18 +595,18 @@ spec:
             apiKey:
               mode: strict
               keys:
-                - key: $BOUWER_API_KEY
+                - key: $BUILDER_API_KEY
                   metadata:
-                    client: bouwer
+                    client: builder
             mcpAuthorization:
               rules:
                 - *opentodoRead
-        - name: mcp-opentodo-bediener
+        - name: mcp-opentodo-operator
           gateways:
             - mcp
           matches:
             - path:
-                pathPrefix: /mcp/opentodo-bediener
+                pathPrefix: /mcp/opentodo-operator
           backends:
             - mcp:
                 targets:
@@ -615,7 +615,7 @@ spec:
                       host: http://opentodo.default.svc.cluster.local:8080/mcp
                     policies:
                       backendAuth:
-                        key: $OPENTODO_BEDIENER_TOKEN
+                        key: $OPENTODO_OPERATOR_TOKEN
           policies:
             urlRewrite:
               path:
@@ -623,19 +623,19 @@ spec:
             apiKey:
               mode: strict
               keys:
-                - key: $BEDIENER_API_KEY
+                - key: $OPERATOR_API_KEY
                   metadata:
-                    client: bediener
+                    client: operator
             mcpAuthorization:
               rules:
                 - *opentodoRead
         # The script that starts the agents
-        - name: mcp-opentodo-startscript
+        - name: mcp-opentodo-dispatcher
           gateways:
             - mcp
           matches:
             - path:
-                pathPrefix: /mcp/opentodo-startscript
+                pathPrefix: /mcp/opentodo-dispatcher
           backends:
             - mcp:
                 targets:
@@ -644,7 +644,7 @@ spec:
                       host: http://opentodo.default.svc.cluster.local:8080/mcp
                     policies:
                       backendAuth:
-                        key: $OPENTODO_STARTSCRIPT_TOKEN
+                        key: $OPENTODO_DISPATCHER_TOKEN
           policies:
             urlRewrite:
               path:
@@ -652,9 +652,9 @@ spec:
             apiKey:
               mode: strict
               keys:
-                - key: $STARTSCRIPT_API_KEY
+                - key: $DISPATCHER_API_KEY
                   metadata:
-                    client: startscript
+                    client: dispatcher
             mcpAuthorization:
               rules:
                 - *opentodoRead
