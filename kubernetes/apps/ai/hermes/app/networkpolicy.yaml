@@ -65,6 +65,8 @@ spec:
     # The pages of the agents, not the port that starts a run
     - toEndpoints:
         - matchLabels:
+            app.kubernetes.io/name: analyst
+        - matchLabels:
             app.kubernetes.io/name: designer
         - matchLabels:
             app.kubernetes.io/name: planner

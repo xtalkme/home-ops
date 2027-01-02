@@ -85,6 +85,11 @@ spec:
               - /opt/hermes/.venv/bin/python3
               - /config/machines.py
             env:
+              ANALYST_WEB_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: agents-secret
+                    key: ANALYST_WEB_KEY
               DESIGNER_WEB_KEY:
                 valueFrom:
                   secretKeyRef:

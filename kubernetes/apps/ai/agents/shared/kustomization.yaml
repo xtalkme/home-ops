@@ -6,6 +6,9 @@ resources:
 configMapGenerator:
   - name: agents-config
     files:
+      - ./resources/analyst.md
+      - ./resources/analyst.yaml
+      - ./resources/config.py
       - ./resources/config.yaml
       - ./resources/designer.md
       - ./resources/planner.md
