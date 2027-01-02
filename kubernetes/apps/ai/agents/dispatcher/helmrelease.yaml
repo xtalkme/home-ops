@@ -47,7 +47,7 @@ spec:
               SECTION_REFINEMENT: 2384ab9a-eece-4eec-bf72-49c44efe297f
               SECTION_DESIGN: bf04fd00-8abd-4e86-b736-fae9c7b3a6d7
               SECTION_APPROVAL: 2e2d736b-a51f-46f1-bea9-6bba1c2b46e1
-              # AGENT becomes planner, designer or reviewer
+              # AGENT becomes refiner, designer or reviewer
               AGENT_URL: http://AGENT.ai.svc.cluster.local:8642
               OPENTODO_MCP_URL: http://agentgateway.ai.svc.cluster.local:8081/mcp/opentodo-dispatcher
               NTFY_URL: http://ntfy.o11y.svc.cluster.local:8080/
@@ -67,11 +67,11 @@ spec:
                   secretKeyRef:
                     name: agents-secret
                     key: DESIGNER_RUN_KEY
-              PLANNER_RUN_KEY:
+              REFINER_RUN_KEY:
                 valueFrom:
                   secretKeyRef:
                     name: agents-secret
-                    key: PLANNER_RUN_KEY
+                    key: REFINER_RUN_KEY
               REVIEWER_RUN_KEY:
                 valueFrom:
                   secretKeyRef:

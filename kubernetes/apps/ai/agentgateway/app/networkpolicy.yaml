@@ -21,7 +21,7 @@ spec:
             app.kubernetes.io/name: hermes
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
-            app.kubernetes.io/name: planner
+            app.kubernetes.io/name: refiner
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
             app.kubernetes.io/name: designer

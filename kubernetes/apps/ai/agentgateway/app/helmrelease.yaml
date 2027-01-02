@@ -87,16 +87,16 @@ spec:
             key: OPENTODO_MCP_TOKEN
       # The other agents: the key each one shows here, and the token of its agent
       # account in default/opentodo
-      - name: PLANNER_API_KEY
+      - name: REFINER_API_KEY
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: PLANNER_API_KEY
-      - name: OPENTODO_PLANNER_TOKEN
+            key: REFINER_API_KEY
+      - name: OPENTODO_REFINER_TOKEN
         valueFrom:
           secretKeyRef:
             name: agentgateway-agents
-            key: OPENTODO_PLANNER_TOKEN
+            key: OPENTODO_REFINER_TOKEN
       - name: DESIGNER_API_KEY
         valueFrom:
           secretKeyRef:
@@ -200,11 +200,11 @@ spec:
                   - claude/opus-5.6
                   - claude/sonnet-5.6
               # The agents that prepare tasks (ai/agents)
-              - key: $PLANNER_API_KEY
+              - key: $REFINER_API_KEY
                 metadata:
-                  client: planner
+                  client: refiner
                 allowedModels:
-                  - claude/sonnet-5.6
+                  - muse-glimmer-30b
               - key: $DESIGNER_API_KEY
                 metadata:
                   client: designer
@@ -360,9 +360,9 @@ spec:
                 - key: $CLAUDE_API_KEY
                   metadata:
                     client: claude
-                - key: $PLANNER_API_KEY
+                - key: $REFINER_API_KEY
                   metadata:
-                    client: planner
+                    client: refiner
                 - key: $DESIGNER_API_KEY
                   metadata:
                     client: designer
@@ -373,9 +373,10 @@ spec:
               rules:
                 - apiKey.client in ["hermes", "claude"]
                 # No logs for the agents: those can hold private data, and what an
-                # agent reads goes to Claude
+                # agent reads goes to Claude. The refiner runs on Muse, but the others
+                # read its comments and it can reach the web
                 - |
-                  apiKey.client in ["planner", "designer", "reviewer"] && mcp.tool.name in [
+                  apiKey.client in ["refiner", "designer", "reviewer"] && mcp.tool.name in [
                       "api_resources_list",
                       "events_list",
                       "get_flux_instance",
@@ -435,9 +436,9 @@ spec:
                 - key: $CLAUDE_API_KEY
                   metadata:
                     client: claude
-                - key: $PLANNER_API_KEY
+                - key: $REFINER_API_KEY
                   metadata:
-                    client: planner
+                    client: refiner
                 - key: $DESIGNER_API_KEY
                   metadata:
                     client: designer
@@ -460,7 +461,7 @@ spec:
                       "search_dashboards",
                   ]
                 - |
-                  apiKey.client in ["planner", "designer", "reviewer"] && mcp.tool.name in [
+                  apiKey.client in ["refiner", "designer", "reviewer"] && mcp.tool.name in [
                       "alerting_rules_read",
                       "get_dashboard_panel_queries",
                       "list_datasources",
@@ -542,12 +543,12 @@ spec:
         # New fe2b606b, Refinement 2384ab9a, Design bf04fd00, Approval 2e2d736b,
         # Review c3d57ae1. A column that is deleted and made again gets a new id.
         # Longer paths first: /mcp/opentodo is Hermes
-        - name: mcp-opentodo-planner
+        - name: mcp-opentodo-refiner
           gateways:
             - mcp
           matches:
             - path:
-                pathPrefix: /mcp/opentodo-planner
+                pathPrefix: /mcp/opentodo-refiner
           backends:
             - mcp:
                 targets:
@@ -556,7 +557,7 @@ spec:
                       host: http://opentodo.default.svc.cluster.local:8080/mcp
                     policies:
                       backendAuth:
-                        key: $OPENTODO_PLANNER_TOKEN
+                        key: $OPENTODO_REFINER_TOKEN
           policies:
             urlRewrite:
               path:
@@ -564,9 +565,9 @@ spec:
             apiKey:
               mode: strict
               keys:
-                - key: $PLANNER_API_KEY
+                - key: $REFINER_API_KEY
                   metadata:
-                    client: planner
+                    client: refiner
             mcpAuthorization:
               rules:
                 - &opentodoRead |

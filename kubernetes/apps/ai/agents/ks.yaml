@@ -18,7 +18,7 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: planner
+  name: refiner
 spec:
   # Models and tools, and the files above
   dependsOn:
@@ -29,10 +29,12 @@ spec:
   path: ./kubernetes/apps/ai/agents/agent
   postBuild:
     substitute:
-      AGENT: planner
+      AGENT: refiner
       # Name of its keys in the secrets
-      AGENT_KEY: PLANNER
-      AGENT_MODEL: claude/sonnet-5.6
+      AGENT_KEY: REFINER
+      # On the GPU in the house, where more thinking takes minutes per step
+      AGENT_MODEL: muse-glimmer-30b
+      AGENT_REASONING: low
   prune: true
   sourceRef:
     kind: ExternalArtifact
@@ -58,6 +60,7 @@ spec:
       # Name of its keys in the secrets
       AGENT_KEY: DESIGNER
       AGENT_MODEL: claude/opus-5.6
+      AGENT_REASONING: high
   prune: true
   sourceRef:
     kind: ExternalArtifact
@@ -83,6 +86,7 @@ spec:
       # Name of its keys in the secrets
       AGENT_KEY: REVIEWER
       AGENT_MODEL: claude/sonnet-5.6
+      AGENT_REASONING: high
   prune: true
   sourceRef:
     kind: ExternalArtifact
@@ -100,7 +104,7 @@ spec:
     - name: agentgateway
     - name: agents-shared
     - name: designer
-    - name: planner
+    - name: refiner
     - name: reviewer
     - name: ntfy
       namespace: o11y

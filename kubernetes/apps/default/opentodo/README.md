@@ -48,7 +48,7 @@ Every agent can read, search and comment. Besides that:
 | Agent account | Path                       | Also allowed                                               |
 | ------------- | -------------------------- | ---------------------------------------------------------- |
 | Hermes        | `/mcp/opentodo`            | add tasks in New and Refinement, change and schedule tasks |
-| Planner       | `/mcp/opentodo-planner`    |                                                            |
+| Refiner       | `/mcp/opentodo-refiner`    |                                                            |
 | Designer      | `/mcp/opentodo-designer`   |                                                            |
 | Reviewer      | `/mcp/opentodo-reviewer`   |                                                            |
 | Builder       | `/mcp/opentodo-builder`    |                                                            |

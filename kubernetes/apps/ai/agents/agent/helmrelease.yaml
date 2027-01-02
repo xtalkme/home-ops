@@ -64,6 +64,7 @@ spec:
               - -ec
               - |
                 sed -e 's#@AGENT@#${AGENT}#g' -e 's#@MODEL@#${AGENT_MODEL}#g' \
+                  -e 's#@REASONING@#${AGENT_REASONING}#g' \
                   /config/config.yaml > /opt/data/config.yaml
                 chmod 600 /opt/data/config.yaml
                 install -m 600 /config/${AGENT}.md /opt/data/SOUL.md
