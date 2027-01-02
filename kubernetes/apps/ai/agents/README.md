@@ -8,7 +8,21 @@ Agents that prepare the tasks of the project Home-Ops in OpenTodo. Each one is a
 | Designer | Works out how                                      | Opus 5.6   | Design     |
 | Reviewer | Checks the design                                  | Sonnet 5.6 | Design     |
 
-Nothing starts them yet: that will be the job of the dispatcher, a small program that looks at the columns. Until then, you can talk to them in Hermes: each is a machine there (Settings > Machines).
+The dispatcher starts them: a small script, no AI, in `dispatcher/resources/dispatcher.py`. They are also in Hermes, each as a machine (Settings > Machines), to read along or talk to them.
+
+## What happens to a task
+
+1. **Refinement:** the Planner writes the assignment as a comment. The task goes to Design, or to Approval if the Planner has a question.
+2. **Design:** the Designer writes the design and the Reviewer checks it. With objections, the Designer gets one more round.
+3. **Approval:** Stefan gets a message on his phone (ntfy, topic `tasks`) and decides. An answer goes in a comment; then move the task back to Refinement or Design.
+
+Build and Review are not automated yet.
+
+- **Every minute** the dispatcher looks at both columns. It starts an agent at the second look, so there is time to undo a wrong drag.
+- **Stop one task:** move it to another column. The agent stops within a minute.
+- **Stop everything:** make a task called `STOP` in Home-Ops. Running agents stop and nothing starts until it is ticked off. The running tasks then start again from the first step of their column.
+- **Limits:** one task at a time per agent, 30 minutes per run, two tries if an agent breaks off. After that the task goes to Approval with the reason.
+- **"Done" has to show:** without a new comment on the task, it counts as failed.
 
 ## Rights
 
@@ -21,6 +35,7 @@ Nothing starts them yet: that will be the job of the dispatcher, a small program
 
 - **The agentgateway decides** which models and tools each key gets (`ai/agentgateway`). The settings here only keep out what an agent doesn't need.
 - **Hermes holds the key of each page,** put there by `machines.py` in `ai/hermes`. So Hermes could act as one of these agents; that is fine while they can only read and comment. Do not link an agent with more rights this way.
+- **The dispatcher** can read and comment, and move tasks to Design, Approval and Review. It can't start a build: only Stefan moves a task to Build.
 - **Starting a run** (port 8642) needs the key of that agent from `shared/secret.sops.yaml`, and the network policy lets only the dispatcher reach it.
 
 ## Maintenance

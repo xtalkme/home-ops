@@ -89,3 +89,31 @@ spec:
     name: agents
   targetNamespace: ai
   wait: true
+---
+# Starts the agents above
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: dispatcher
+spec:
+  dependsOn:
+    - name: agentgateway
+    - name: agents-shared
+    - name: designer
+    - name: planner
+    - name: reviewer
+    - name: ntfy
+      namespace: o11y
+  interval: 1h
+  patches: []
+  path: ./kubernetes/apps/ai/agents/dispatcher
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: agents
+  targetNamespace: ai
+  wait: true

@@ -19,6 +19,7 @@ auth-access:
   - "alertmanager:alerts:write-only"
   - "flux:updates:write-only"
   - "crowdsec:security:write-only"
+  - "dispatcher:tasks:write-only"
 
 # iOS push: per message only its ID and a hash of the topic URL go to ntfy.sh,
 # which wakes the app through Apple; the app then fetches the message here
