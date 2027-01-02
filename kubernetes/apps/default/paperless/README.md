@@ -11,7 +11,8 @@
     - `paperless-admins` (`stefan`, `stefan.home`) become Paperless superusers;
     - `paperless-users` (the household member from `HASS_USER_USERNAME`) get the rights under [Rights](#rights).
 - **Break-glass:** local superuser `admin`, at `https://paperless.<domain>/admin/`. Its password is `PAPERLESS_ADMIN_PASSWORD` in `app/secret.sops.yaml` (`sops -d` from the repo).
-- **Mobile apps:** create an API token under your profile in Paperless and sign in to the app with that.
+- **Swift Paperless (iOS):** sign in with Authentik. The app can't keep a client secret, so the Authentik client is public, with PKCE.
+- **Other mobile apps:** create an API token under your profile in Paperless and sign in to the app with that.
 
 ## Rights
 

@@ -786,10 +786,15 @@ data:
         attrs:
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
-          client_type: confidential
+          # Swift Paperless uses this client too and can't keep a secret; both use PKCE
+          client_type: public
           client_id: paperless
           client_secret: !Env PAPERLESS_CLIENT_SECRET
           redirect_uris:
+            # Swift Paperless (iOS app)
+            - matching_mode: strict
+              url: x-paperless://oidc-callback
+              redirect_uri_type: authorization
             - matching_mode: strict
               url: https://paperless.${SECRET_DOMAIN}/accounts/oidc/authentik/login/callback/
               redirect_uri_type: authorization
