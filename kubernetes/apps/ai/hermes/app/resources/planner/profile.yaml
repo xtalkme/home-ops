@@ -1,0 +1,2 @@
+description: Writes a plan on a card, for a question about the cluster or this repository. Reads only; changes nothing. Its cards go to Claude, outside the house.
+description_auto: false

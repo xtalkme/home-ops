@@ -1,0 +1,101 @@
+# The agent "planner": writes plans on cards of the kanban board. Hermes starts it
+# when a card is assigned to it. Installed at every start, like ../config.yaml
+_config_version: 57
+
+model:
+  provider: agentgateway
+  default: claude/opus-5.6
+
+agent:
+  reasoning_effort: high
+  # Stops a plan that goes round in circles
+  max_turns: 60
+  # Reads only. Without terminal and file it can't reach the rest of the pod,
+  # such as the GitHub token and the other agents. This list wins over any switch
+  # in the Webapp
+  disabled_toolsets:
+    - browser
+    - clarify
+    - code_execution
+    - computer_use
+    - connections
+    - cronjob
+    - delegation
+    - file
+    - image_gen
+    - memory
+    - session_search
+    - skills
+    - terminal
+    - tts
+    - vision
+
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+
+tools:
+  tool_search:
+    enabled: "off"
+
+# The same gateway and client key as the main agent (../config.yaml)
+providers:
+  agentgateway:
+    name: agentgateway
+    api: http://agentgateway.ai.svc.cluster.local:8080/v1
+    key_env: AGENTGATEWAY_API_KEY
+    transport: chat_completions
+    discover_models: true
+
+secrets:
+  command:
+    enabled: true
+    command: |
+      set -eu
+      printf 'AGENTGATEWAY_API_KEY='
+      cat /secrets/agentgateway/key
+      printf '\nSEARXNG_URL=http://searxng.ai.svc.cluster.local:8080'
+      printf '\nFIRECRAWL_API_URL=http://firecrawl-api.ai.svc.cluster.local:3002\n'
+    override_existing: true
+
+# Only servers that read, and no logs: those can hold private data, and what the
+# planner reads goes to Claude
+mcp_servers:
+  flux:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/flux
+    headers:
+      Authorization: Bearer $${AGENTGATEWAY_API_KEY}
+    tools:
+      exclude:
+        - get_kubeconfig_contexts
+        - get_kubernetes_logs
+        - read_flux_doc
+        - search_flux_docs
+        - set_kubeconfig_context
+  kubernetes:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/kubernetes
+    headers:
+      Authorization: Bearer $${AGENTGATEWAY_API_KEY}
+    tools:
+      exclude:
+        - nodes_log
+        - pods_log
+  grafana:
+    url: http://agentgateway.ai.svc.cluster.local:8081/mcp/grafana
+    headers:
+      Authorization: Bearer $${AGENTGATEWAY_API_KEY}
+    tools:
+      include:
+        - alerting_rules_read
+        - get_dashboard_panel_queries
+        - list_datasources
+        - list_prometheus_label_values
+        - list_prometheus_metric_names
+        - query_prometheus
+        - search_dashboards
+
+web:
+  search_backend: searxng
+  extract_backend: firecrawl
+  keyless_fallback: false
+  keyless_rescue: false
