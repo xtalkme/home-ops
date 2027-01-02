@@ -52,7 +52,6 @@ Every agent can read, search and comment. Besides that:
 | Designer      | `/mcp/opentodo-designer`   |                                                            |
 | Reviewer      | `/mcp/opentodo-reviewer`   |                                                            |
 | Builder       | `/mcp/opentodo-builder`    |                                                            |
-| Operator      | `/mcp/opentodo-operator`   |                                                            |
 | Dispatcher    | `/mcp/opentodo-dispatcher` | move tasks to Design, Approval and Review                  |
 
 - **Sees:** only the project Home-Ops. Not the Inbox, and nothing of anyone else.

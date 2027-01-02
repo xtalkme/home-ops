@@ -127,16 +127,6 @@ spec:
           secretKeyRef:
             name: agentgateway-agents
             key: OPENTODO_BUILDER_TOKEN
-      - name: OPERATOR_API_KEY
-        valueFrom:
-          secretKeyRef:
-            name: agentgateway-agents
-            key: OPERATOR_API_KEY
-      - name: OPENTODO_OPERATOR_TOKEN
-        valueFrom:
-          secretKeyRef:
-            name: agentgateway-agents
-            key: OPENTODO_OPERATOR_TOKEN
       - name: DISPATCHER_API_KEY
         valueFrom:
           secretKeyRef:
@@ -598,34 +588,6 @@ spec:
                 - key: $BUILDER_API_KEY
                   metadata:
                     client: builder
-            mcpAuthorization:
-              rules:
-                - *opentodoRead
-        - name: mcp-opentodo-operator
-          gateways:
-            - mcp
-          matches:
-            - path:
-                pathPrefix: /mcp/opentodo-operator
-          backends:
-            - mcp:
-                targets:
-                  - name: opentodo
-                    mcp:
-                      host: http://opentodo.default.svc.cluster.local:8080/mcp
-                    policies:
-                      backendAuth:
-                        key: $OPENTODO_OPERATOR_TOKEN
-          policies:
-            urlRewrite:
-              path:
-                prefix: /mcp
-            apiKey:
-              mode: strict
-              keys:
-                - key: $OPERATOR_API_KEY
-                  metadata:
-                    client: operator
             mcpAuthorization:
               rules:
                 - *opentodoRead
