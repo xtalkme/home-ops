@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ./secret.sops.yaml
   - ./claude.sops.yaml
+  - ./agents.sops.yaml
   - ./opentodo.sops.yaml
   - ./opentodo-llm.sops.yaml
   - ./paperless.sops.yaml
