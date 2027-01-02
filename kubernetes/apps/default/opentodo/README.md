@@ -41,12 +41,13 @@ Its settings are only in the app. As owner, go to _Settings → AI → Assistant
 
 Every AI agent has its own agent account in OpenTodo, owned by Stefan. It reaches the MCP server (`/mcp`) through the agentgateway, which knows the token and decides what each agent may do (routes `mcp-opentodo*` in `ai/agentgateway/app/helmrelease.yaml`).
 
+An account stands for a role, not for a program: whoever does the work of a role, such as Claude Code on Stefan's computer, uses the key of that role.
+
 Every agent can read, search and comment. Besides that:
 
 | Agent account | Path                        | Also allowed                                               |
 | ------------- | --------------------------- | ---------------------------------------------------------- |
 | Hermes        | `/mcp/opentodo`             | add tasks in New and Refinement, change and schedule tasks |
-| Claude        | `/mcp/opentodo-claude-pc`   | add tasks in New                                           |
 | Planner       | `/mcp/opentodo-planner`     |                                                            |
 | Ontwerper     | `/mcp/opentodo-ontwerper`   |                                                            |
 | Reviewer      | `/mcp/opentodo-reviewer`    |                                                            |
