@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/searxng/searxng
-              tag: 2027.1.1-c9002a053@sha256:58f124c10dedf5c383b7a01f222139626fbe36644d887e428d34dbae2a6fe7fd
+              tag: 2027.1.2-010a6fd67@sha256:aea004fd5a798763c4549a0f454413a2b0e651e742365d4183d9dea1dcc3266e
             env:
               SEARXNG_PORT: &port 8080
               SEARXNG_BASE_URL: http://searxng.ai.svc.cluster.local:8080/
